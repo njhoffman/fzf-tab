@@ -1,6 +1,8 @@
 # TODO
 
-Open work on the `njhoffman/fzf-tab` fork. Reviewed: 2026-11-26
+Open work on the `njhoffman/fzf-tab` fork.
+
+Reviewed: 2026-12-03
 
 Categories: bug feature refactor docs test chore perf
 
@@ -10,8 +12,8 @@ Scanned 2026-11-22: upstream's 88 open issues and 27 open PRs (the fork has issu
 ## Upstream overlap
 
 - [ ] **Check upstream for new issues, PRs and commits.** (p3) [chore] Recurring, every week or
-  two. Last checked 2026-11-26: 88 open issues, 27 open PRs (one new since 2026-11-22: PR #605,
-  item below), upstream/master at 24105b1 (all merged). `git fetch upstream; git log
+  two. Last checked 2026-12-03: 88 open issues, 27 open PRs, nothing updated since 2026-11-26,
+  upstream/master at 24105b1 (all merged). `git fetch upstream; git log
   master..upstream/master`; `gh issue list -R Aloxaf/fzf-tab --search "updated:>DATE"` and the
   same for `gh pr list`. Add an item for each one that affects this setup, merge new commits as
   CLAUDE.md says, then update the date here. Never comment, open PRs or file issues upstream.
