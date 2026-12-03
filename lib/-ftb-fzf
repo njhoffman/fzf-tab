@@ -62,6 +62,14 @@ local focus_reporting
   return
 }
 
+# preview-dump: the completing shell's aliases, functions or parameters, which the
+# preview's own zsh does not have, as files it finds through $ftb_dump_* (removed
+# with the others below)
+local -a preview_dump
+if [[ -n $fzf_preview ]] && -ftb-zstyle -a preview-dump preview_dump; then
+  -ftb-preview-dump $tmp_dir $preview_dump && ftb_preview_init+=$REPLY
+fi
+
 # styles as separate words (bold underline, upstream's form) or comma-separated
 # (bold,underline): a whole comma-separated word matched no style name and was
 # dropped, which left the active group with none

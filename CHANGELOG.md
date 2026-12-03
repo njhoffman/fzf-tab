@@ -7,6 +7,19 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.25] - 2026-12-03
+
+### Added
+
+- `preview-dump` zstyle (`aliases`, `functions`, `parameters`): fzf-preview runs in a zsh of its
+  own, which has none of the completing shell's aliases, functions or unexported parameters. The
+  styles it names are written to fzf-tab's temporary directory when the list opens, as
+  NUL-separated records, and the preview finds them through `$ftb_dump_aliases`,
+  `$ftb_dump_functions` (with `$ftb_dump_functions_source` and `$ftb_dump_fpath`) and
+  `$ftb_dump_parameters`. They are removed when the list closes. Parameter values are cut to 300
+  characters or 100 elements, `typeset -H` values are left out, and so are the locals of
+  completion itself. All three take about 60ms with 8000 functions and 1700 parameters.
+
 ## [1.3.0+nj.24] - 2026-11-27
 
 ### Changed

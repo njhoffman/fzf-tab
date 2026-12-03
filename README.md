@@ -198,6 +198,22 @@ Focus reporting:
 zstyle ':fzf-tab:*' focus-reporting restore
 ```
 
+Preview of the shell's own definitions:
+
+```zsh
+# fzf-preview runs in a zsh of its own, without this shell's aliases, functions or unexported
+# parameters. preview-dump writes those it names to fzf-tab's temporary directory when the list
+# opens (removed when it closes) and exports their files to the preview: $ftb_dump_aliases,
+# $ftb_dump_functions with $ftb_dump_functions_source and $ftb_dump_fpath, $ftb_dump_parameters.
+# Each is NUL-separated records: aliases name, kind (alias, global, suffix), value; functions
+# name, body; functions_source name, file; parameters name, type, value (cut to 300 characters
+# or 100 elements; none for typeset -H). lib/-ftb-preview-dump has the details. About 60ms with
+# 8000 functions and 1700 parameters. Default: none
+zstyle ':fzf-tab:complete:-command-:*' preview-dump aliases functions parameters
+zstyle ':fzf-tab:complete:-command-:*' fzf-preview \
+  'local -a r=("${(@0)"$(<$ftb_dump_functions)"}"); print -r -- ${r[${r[(ie)$word]}+1]}'
+```
+
 tmux popup (`fzf-command ftb-tmux-popup`), next to upstream's `popup-pad`, `popup-min-size` and
 `popup-smart-tab`:
 

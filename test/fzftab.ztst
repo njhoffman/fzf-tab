@@ -478,6 +478,86 @@
 >line: {: di}{}
 >word=dir1 realpath=dir1
 
+  (
+    autoload -Uz $ZTST_srcdir/../lib/-ftb-preview-dump
+    mkdir -p dumpdir
+    alias ftbal='echo hi'
+    alias -g FTBG='| less'
+    ftbfn() { print one }
+    typeset -g ftb_s=plain ftb_n=$'a\0b'
+    typeset -ga ftb_a=({1..105})
+    typeset -gA ftb_h=(k2 v2 k1 v1)
+    typeset -gH ftb_hidden=secret
+    f() { local ftb_loc=x; -ftb-preview-dump $PWD/dumpdir aliases functions parameters nonsense }
+    f
+    print -rl -- ${${(f)REPLY}%%=*}
+    print -rl -- dumpdir/*(N:t:r)
+    # rec FILE N NAME: the N-1 fields after NAME, when the file is whole records of N fields
+    rec() {
+      local -a r=("${(@0)"$(<$1)"}")
+      (( ($#r - 1) % $2 == 0 )) || { print -r -- "$1: $#r fields"; return }
+      local i=${r[(ie)$3]}
+      (( i <= $#r && i % $2 == 1 )) || { print -r -- "$3: none"; return }
+      print -r -- "$3: ${(j:|:)${(@)r[i+1,i+$2-1]//$'\n'/,}}"
+    }
+    rec dumpdir/aliases.$$ 3 ftbal
+    rec dumpdir/aliases.$$ 3 FTBG
+    rec dumpdir/functions.$$ 2 ftbfn
+    rec dumpdir/parameters.$$ 3 ftb_s
+    rec dumpdir/parameters.$$ 3 ftb_n
+    rec dumpdir/parameters.$$ 3 ftb_h
+    rec dumpdir/parameters.$$ 3 ftb_hidden
+    rec dumpdir/parameters.$$ 3 ftb_loc
+    local -a r=("${(@0)"$(<dumpdir/parameters.$$)"}")
+    local a=${r[${r[(ie)ftb_a]}+2]}
+    print -r -- "ftb_a: ${#${(f)a}} lines, ${${(f)a}[1]} to ${${(f)a}[-1]}"
+  )
+  rm -rf dumpdir
+0:preview-dump writes aliases, functions and parameters as NUL-separated records and exports their files
+>export ftb_dump_aliases
+>export ftb_dump_functions_source
+>export ftb_dump_functions
+>export ftb_dump_parameters
+>aliases
+>functions
+>functions_source
+>parameters
+>ftbal: alias|echo hi
+>FTBG: global|| less
+>ftbfn: 	print one
+>ftb_s: scalar|plain
+>ftb_n: scalar|a\0b
+>ftb_h: association|k1=v1,k2=v2
+>ftb_hidden: scalar-hideval|(value hidden: typeset -H)
+>ftb_loc: none
+>ftb_a: 101 lines, 1 to ... (5 more)
+
+  mkdir -p popup-bin
+  ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
+  ln -sf $ZTST_srcdir/select popup-bin/fzf
+  print -r -- 'print -r -- "aliases=${+ftb_dump_aliases} parameters=${+ftb_dump_parameters}"; local -a r=("${(@0)"$(<$ftb_dump_aliases)"}"); print -r -- "ftbal=${r[${r[(ie)ftbal]}+2]}"' > dumpcheck
+  comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:complete:*' fzf-preview '. $PWD/dumpcheck'; zstyle ':fzf-tab:complete:*' preview-dump aliases; alias ftbal='echo hi'"
+  comptest $': di\t'
+  comptesteval "zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:complete:*' fzf-preview; zstyle -d ':fzf-tab:complete:*' preview-dump; unalias ftbal; unset TMUX_PANE"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  local -a fzfargs=(${(Q)${(z)"$(<popup.log)"}})
+  local preview=${${(M)fzfargs:#--preview=*}[1]#--preview=}
+  print -rl -- popup.log.tmp/*.<->(N:t:r)
+  grep -a 'dir1' popup.log.rows | head -1 > row
+  preview=${preview//${TMPPREFIX:-\/tmp\/zsh}-fzf-tab-$USER/$PWD/popup.log.tmp}
+  SHELL=zsh zsh -fc "${preview//\{f\}/$PWD/row}" 2>&1
+  rm -rf popup-bin popup.log popup.log.rows popup.log.tmp row dumpcheck
+0:preview-dump aliases: the preview reads the completing shell's aliases from $ftb_dump_aliases
+>line: {: di}{}
+>aliases
+>compcap
+>completions
+>ftb_preview_init
+>groups
+>aliases=1 parameters=0
+>ftbal=echo hi
+
 
   comptesteval $'_tst() { local -a d=(\'alpha one\' \'beta two\'); compadd -Q -d d -- \'alpha\\\\ one\' \'beta\\\\ two\' }'
   comptest $'tst \t'

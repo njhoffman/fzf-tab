@@ -1,0 +1,80 @@
+#!/hint/zsh
+# -ftb-preview-dump DIR KIND...: the completing shell's aliases, functions or parameters
+# (preview-dump) for fzf-preview, which runs in another zsh that has none of them. Each KIND is
+# written to DIR/KIND.$$ as NUL-separated records, and REPLY is set to the lines that export the
+# file names to the preview:
+#
+#   aliases     ftb_dump_aliases           name, kind (alias, global or suffix), value
+#   functions   ftb_dump_functions         name, body ($functions)
+#               ftb_dump_functions_source  name, the file it was defined in ($functions_source;
+#                                          an autoload not loaded yet has none)
+#               ftb_dump_fpath             $FPATH, to find the file of an autoload not loaded yet
+#   parameters  ftb_dump_parameters        name, type ($parameters), value: 300 characters of a
+#                                          scalar, 100 elements of an array, one per line, or
+#                                          100 keys of an association as key=value lines, then
+#                                          "... (N more)"; none for a hideval (typeset -H) one
+#
+# A NUL in an alias or a parameter (IFS has one) is written as \0, which keeps the records in
+# step; function bodies are deparsed code, written as they are.
+#
+# Parameters leave out the locals of the completion system and fzf-tab (every local) and the
+# shell's associations and read-only arrays (aliases, functions, history, mapfile, ...). The
+# files go when completion ends, with fzf-tab's others (DIR is the user's own, mode 700). Bulk
+# prints keep the functions to about 30ms with 8000 of them.
+
+emulate -L zsh -o extended_glob
+zmodload -F zsh/parameter p:aliases p:galiases p:saliases p:functions p:functions_source \
+  p:parameters 2>/dev/null
+local _ftb_dir=$1 _ftb_kind _ftb_k _ftb_v _ftb_s _ftb_type _ftb_val
+local -a _ftb_a
+local -A _ftb_h
+shift
+REPLY=
+for _ftb_kind; do
+  _ftb_v=$_ftb_dir/$_ftb_kind.$$
+  case $_ftb_kind in
+    aliases)
+      {
+        for _ftb_k _ftb_val in "${(@kv)aliases}"; do print -rN -- "$_ftb_k" alias "${_ftb_val//$'\0'/\\0}"; done
+        for _ftb_k _ftb_val in "${(@kv)galiases}"; do print -rN -- "$_ftb_k" global "${_ftb_val//$'\0'/\\0}"; done
+        for _ftb_k _ftb_val in "${(@kv)saliases}"; do print -rN -- "$_ftb_k" suffix "${_ftb_val//$'\0'/\\0}"; done
+      } > $_ftb_v
+      ;;
+    functions)
+      print -rN -- "${(@kv)functions}" > $_ftb_v
+      _ftb_s=$_ftb_dir/functions_source.$$
+      print -rN -- "${(@kv)functions_source}" > $_ftb_s
+      REPLY+="export ftb_dump_functions_source=${(q)_ftb_s} ftb_dump_fpath=${(q)FPATH}"$'\n'
+      ;;
+    parameters)
+      for _ftb_k _ftb_type in "${(@kv)parameters}"; do
+        [[ $_ftb_type == *local* || $_ftb_type == association*special* ||
+          $_ftb_type == *readonly*special* ]] && continue
+        case $_ftb_type in
+          *hideval*) _ftb_val='(value hidden: typeset -H)' ;;
+          array*)
+            _ftb_a=("${(@P)_ftb_k}")
+            _ftb_val=${(pj:\n:)_ftb_a[1,100]}
+            (( $#_ftb_a > 100 )) && _ftb_val+=$'\n'"... ($(( $#_ftb_a - 100 )) more)"
+            ;;
+          association*)
+            _ftb_h=("${(@Pkv)_ftb_k}")
+            _ftb_a=(${(ok)_ftb_h})
+            _ftb_val=
+            for _ftb_s in $_ftb_a[1,100]; do _ftb_val+="$_ftb_s=${_ftb_h[$_ftb_s]}"$'\n'; done
+            _ftb_val=${_ftb_val%$'\n'}
+            (( $#_ftb_a > 100 )) && _ftb_val+=$'\n'"... ($(( $#_ftb_a - 100 )) more)"
+            ;;
+          *)
+            _ftb_val=${(P)_ftb_k}
+            (( $#_ftb_val > 300 )) && _ftb_val="${_ftb_val[1,300]}... ($(( $#_ftb_val - 300 )) more)"
+            ;;
+        esac
+        [[ $_ftb_val == *$'\0'* ]] && _ftb_val=${_ftb_val//$'\0'/\\0}
+        print -rN -- "$_ftb_k" "$_ftb_type" "$_ftb_val"
+      done > $_ftb_v
+      ;;
+    *) continue ;;
+  esac
+  REPLY+="export ftb_dump_$_ftb_kind=${(q)_ftb_v}"$'\n'
+done
