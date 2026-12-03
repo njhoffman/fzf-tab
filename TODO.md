@@ -51,15 +51,17 @@ same 88 and 27, none new; the items below came out of it.
 
 ## Previews and groups (2026-12-03 rescan)
 
-- [ ] **CI fails on zsh 5.3.1 since nj.25.** (p1) [test] The Zsh workflow's 5.3.1 job (run
+- [x] **CI fails on zsh 5.3.1 since nj.25.** (p1) [test] The Zsh workflow's 5.3.1 job (run
   47096110071) fails "preview-dump writes aliases, functions and parameters": the test does
   `autoload -Uz $ZTST_srcdir/../lib/-ftb-preview-dump`, and autoloading by absolute path is newer
   than 5.3 ("command not found: -ftb-preview-dump"); 5.4.2 to 5.9 pass. Use
   `fpath=($ZTST_srcdir/../lib $fpath); autoload -Uz -- -ftb-preview-dump` in the test's subshell,
   then see whether the function itself runs on 5.3.1 (`print -rN`, `for k v in`). The macOS run
   for nj.25 was cancelled after 15 minutes without a runner (no steps); its re-run passed.
+  Done 2026-12-03: the test autoloads it by name from `fpath`; the suite passes on zsh 5.3.1
+  (`zshusers/zsh:5.3.1` with CI's packages, 72 tests), so the function itself runs there.
 
-- [ ] **A word in several groups previews as the first group (upstream #263).** (p2) [bug]
+- [x] **A word in several groups previews as the first group (upstream #263).** (p2) [bug]
   `lib/-ftb-preview.tpl` finds the row's context with `_ftb_compcap[(r)${(b)desc}$bs*]`, the
   first entry with that description, so `$group`, `$realpath` and `$word` come from the first
   group for every row of the same name. With `~/.shell`'s per-group previews this shows: `lsd`
@@ -70,8 +72,11 @@ same 88 and 27, none new; the items below came out of it.
   `group` is that id, falling back to the first match. Guard an empty lookup too, which gives
   upstream #336's "bad set of key/value pairs for associative array". Test: two groups with the
   same word, the preview prints `$group` for each row. No upstream PR.
+  Done 2026-12-03: the template takes the row's group id and the entry of that group (a NUL in
+  the subscript pattern has to come through a parameter); a row with no entry leaves `ctxt`
+  empty. Test "a word in two groups"; with the old template it gets group1 twice and the error.
 
-- [ ] **preview-dump advances `$RANDOM`.** (p3) [bug] `-ftb-preview-dump parameters` reads every
+- [~] **preview-dump advances `$RANDOM`.** (p3) [bug] `-ftb-preview-dump parameters` reads every
   parameter's value, and reading `RANDOM` (and `SRANDOM` on 5.9) steps the completing shell's
   generator, so a seeded sequence changes each time the list opens. Skip those two (their values
   mean nothing in a preview), and check the other specials read for side effects.

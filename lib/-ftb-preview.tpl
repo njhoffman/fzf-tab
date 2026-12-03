@@ -7,9 +7,20 @@ local bs=$'\2'
 # NOTE: keep {f} unquoted here so -ftb-fzf can rewrite it to $1 for {_FTB_INIT_}.
 # Quoting it (e.g. '{f}') would turn rewritten '$1' into a literal string.
 local _ftb_cur_file={f}
-export desc=${${"$(<$_ftb_cur_file)"%$'\0'*}#*$'\0'}
-# get ctxt for current completion
-local -A ctxt=("${(@0)${_ftb_compcap[(r)${(b)desc}$bs*]#*$bs}}")
+local _ftb_row="$(<$_ftb_cur_file)"
+export desc=${${_ftb_row%$'\0'*}#*$'\0'}
+# get ctxt for current completion: the entry of this row's group (its id leads
+# the row, N\b), since a description can be in several groups (an alias and a
+# command of the same name; upstream #263), else the first with the description
+# (a NUL in a subscript pattern only matches through a parameter, not as $'\0')
+local _ftb_gid=${${(M)_ftb_row#<->$'\b'}%$'\b'} _ftb_cap= _ftb_nul=$'\0'
+[[ -n $_ftb_gid ]] &&
+  _ftb_cap=${_ftb_compcap[(r)${(b)desc}$bs(|*$_ftb_nul)group$_ftb_nul$_ftb_gid(|$_ftb_nul*)]}
+[[ -n $_ftb_cap ]] || _ftb_cap=${_ftb_compcap[(r)${(b)desc}$bs*]}
+# none (a row fzf-tab did not write) leaves ctxt empty, not an odd list
+# (upstream #336's "bad set of key/value pairs")
+local -A ctxt=()
+[[ -n $_ftb_cap ]] && ctxt=("${(@0)${_ftb_cap#*$bs}}")
 # get group
 if (( $+ctxt[group] )); then
   export group=$_ftb_groups[$ctxt[group]]
