@@ -7,6 +7,8 @@ Reviewed: 2026-12-03
 Categories: bug feature refactor docs test chore perf
 
 Scanned 2026-11-22: upstream's 88 open issues and 27 open PRs (the fork has issues off and no PRs).
+Rescanned 2026-12-03 against what nj.20-25 added (group headers and switching, preview-dump): the
+same 88 and 27, none new; the items below came out of it.
 "Merges cleanly" means `git merge-tree` of the PR against master had no conflicts that day.
 
 ## Upstream overlap
@@ -22,6 +24,11 @@ Scanned 2026-11-22: upstream's 88 open issues and 27 open PRs (the fork has issu
   `popup-max-width`), #523 (`popup-smart-tab-bindings`), #542 (the `--style` height adjustment),
   #582 (`active-group-style` combining and `reverse`; the fork adds `italic` to it), #597 and #603
   (in `-ftb-unambiguous-safe` and the fast-path check), #605 (its tests only).
+  Checked and set aside 2026-12-03: #205 and PR #236 (the prompt moves up after a completion with
+  no matches, or on each continuous `/`, with multi-line prompts) do not happen with `~/.shell`'s
+  two-line p10k prompt (no-match twice, `/` and Esc in a tmux probe, the prompt row unchanged);
+  #394 and PR #499 (an alias's definition in `$desc`) are covered by `~/.shell`'s
+  `fzf-tab-preview`, which shows the definition and what it runs.
 
 - [x] **Take upstream PR #605's unclosed-quote tests.** (p3) [test] #605 (open, stacked on #603)
   fixes Tab doing nothing in an unclosed quote (`tst "foo bar<Tab>` with matches `foo bar1`, `foo
@@ -41,6 +48,40 @@ Scanned 2026-11-22: upstream's 88 open issues and 27 open PRs (the fork has issu
   `active-group-style` next to the fork's `italic`/`bold,italic`: align the token lists.
   Done 2026-11-27 (1.3.0+nj.20): #582's per-style loop adopted, with `italic`; the merge watch for
   all of them moved to the recurring upstream check above.
+
+## Previews and groups (2026-12-03 rescan)
+
+- [ ] **CI fails on zsh 5.3.1 since nj.25.** (p1) [test] The Zsh workflow's 5.3.1 job (run
+  47096110071) fails "preview-dump writes aliases, functions and parameters": the test does
+  `autoload -Uz $ZTST_srcdir/../lib/-ftb-preview-dump`, and autoloading by absolute path is newer
+  than 5.3 ("command not found: -ftb-preview-dump"); 5.4.2 to 5.9 pass. Use
+  `fpath=($ZTST_srcdir/../lib $fpath); autoload -Uz -- -ftb-preview-dump` in the test's subshell,
+  then see whether the function itself runs on 5.3.1 (`print -rN`, `for k v in`). The macOS run
+  for nj.25 was cancelled after 15 minutes without a runner (no steps); its re-run passed.
+
+- [ ] **A word in several groups previews as the first group (upstream #263).** (p2) [bug]
+  `lib/-ftb-preview.tpl` finds the row's context with `_ftb_compcap[(r)${(b)desc}$bs*]`, the
+  first entry with that description, so `$group`, `$realpath` and `$word` come from the first
+  group for every row of the same name. With `~/.shell`'s per-group previews this shows: `lsd`
+  and `sudo` are both an alias and an external command at an empty prompt, and the command's row
+  gets the alias preview. Reproduced 2026-12-03 with the template and two compcap entries (both
+  rows report `group=[alias]`). Each row starts with its group id (`N\b`, kept by
+  `-ftb-generate-complist` for group switching): read it in the template and take the entry whose
+  `group` is that id, falling back to the first match. Guard an empty lookup too, which gives
+  upstream #336's "bad set of key/value pairs for associative array". Test: two groups with the
+  same word, the preview prints `$group` for each row. No upstream PR.
+
+- [ ] **preview-dump advances `$RANDOM`.** (p3) [bug] `-ftb-preview-dump parameters` reads every
+  parameter's value, and reading `RANDOM` (and `SRANDOM` on 5.9) steps the completing shell's
+  generator, so a seeded sequence changes each time the list opens. Skip those two (their values
+  mean nothing in a preview), and check the other specials read for side effects.
+
+- [ ] **No way back to every group after switching.** (p3) [feature] Once `switch-group` selects
+  a group (`ftb-switch-group` writes `current-group.$$`), the list shows only that group until fzf
+  closes. Upstream PR #591 (issue #590, mergeable upstream) adds `cancel-group` and
+  `cancel-group-or-exit` bindings; it touches `lib/-ftb-fzf` and `lib/ftb-switch-group`, both
+  reworked in the fork (nj.20-24), so take its idea rather than the patch: a key that removes
+  `current-group.$$`, reloads every row and clears the header's active style.
 
 ## Completed
 
