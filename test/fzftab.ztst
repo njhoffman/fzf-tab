@@ -479,7 +479,9 @@
 >word=dir1 realpath=dir1
 
   (
-    autoload -Uz $ZTST_srcdir/../lib/-ftb-preview-dump
+    # by name from fpath: autoloading by absolute path is newer than zsh 5.3
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-preview-dump
     mkdir -p dumpdir
     alias ftbal='echo hi'
     alias -g FTBG='| less'
