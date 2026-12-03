@@ -7,6 +7,18 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.26] - 2026-12-03
+
+### Fixed
+
+- A candidate in several groups (an alias and a command of the same name) gets its own group's
+  `$group`, `$word` and `$realpath` in the preview and in execute bindings, not those of the
+  first group with that name (upstream #263). A row with no completion behind it leaves them
+  empty instead of printing "bad set of key/value pairs for associative array" (upstream #336).
+- `preview-dump parameters` no longer reads `RANDOM` or `SRANDOM`: reading `RANDOM` stepped the
+  shell's generator, so a seeded sequence changed each time the list opened.
+- The preview-dump test runs on zsh 5.3 (CI's oldest), which cannot autoload a function by path.
+
 ## [1.3.0+nj.25] - 2026-12-03
 
 ### Added

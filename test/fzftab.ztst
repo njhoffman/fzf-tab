@@ -513,6 +513,14 @@
     local -a r=("${(@0)"$(<dumpdir/parameters.$$)"}")
     local a=${r[${r[(ie)ftb_a]}+2]}
     print -r -- "ftb_a: ${#${(f)a}} lines, ${${(f)a}[1]} to ${${(f)a}[-1]}"
+    rec dumpdir/parameters.$$ 3 RANDOM
+    # a seeded sequence goes on as it would without the dump
+    local -a seq1 seq2
+    RANDOM=42; seq1=($RANDOM $RANDOM)
+    RANDOM=42; seq2=($RANDOM)
+    -ftb-preview-dump $PWD/dumpdir parameters
+    seq2+=($RANDOM)
+    [[ $seq1 == $seq2 ]] && print -r -- "RANDOM sequence kept"
   )
   rm -rf dumpdir
 0:preview-dump writes aliases, functions and parameters as NUL-separated records and exports their files
@@ -533,6 +541,8 @@
 >ftb_hidden: scalar-hideval|(value hidden: typeset -H)
 >ftb_loc: none
 >ftb_a: 101 lines, 1 to ... (5 more)
+>RANDOM: integer-special|(not read: each read gives a new number)
+>RANDOM sequence kept
 
   mkdir -p popup-bin
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux

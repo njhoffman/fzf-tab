@@ -76,10 +76,13 @@ same 88 and 27, none new; the items below came out of it.
   the subscript pattern has to come through a parameter); a row with no entry leaves `ctxt`
   empty. Test "a word in two groups"; with the old template it gets group1 twice and the error.
 
-- [~] **preview-dump advances `$RANDOM`.** (p3) [bug] `-ftb-preview-dump parameters` reads every
+- [x] **preview-dump advances `$RANDOM`.** (p3) [bug] `-ftb-preview-dump parameters` reads every
   parameter's value, and reading `RANDOM` (and `SRANDOM` on 5.9) steps the completing shell's
   generator, so a seeded sequence changes each time the list opens. Skip those two (their values
   mean nothing in a preview), and check the other specials read for side effects.
+  Done 2026-12-03: both are written unread, with a note; the other specials a completion widget
+  sees have no side effects on reading (the module hashes are associations, skipped already).
+  Test: a sequence seeded with `RANDOM=42` goes on the same across a dump.
 
 - [ ] **No way back to every group after switching.** (p3) [feature] Once `switch-group` selects
   a group (`ftb-switch-group` writes `current-group.$$`), the list shows only that group until fzf

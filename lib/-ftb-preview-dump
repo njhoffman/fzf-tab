@@ -12,7 +12,8 @@
 #   parameters  ftb_dump_parameters        name, type ($parameters), value: 300 characters of a
 #                                          scalar, 100 elements of an array, one per line, or
 #                                          100 keys of an association as key=value lines, then
-#                                          "... (N more)"; none for a hideval (typeset -H) one
+#                                          "... (N more)"; none for a hideval (typeset -H) one,
+#                                          nor for RANDOM and SRANDOM (reading them changes them)
 #
 # A NUL in an alias or a parameter (IFS has one) is written as \0, which keeps the records in
 # step; function bodies are deparsed code, written as they are.
@@ -50,6 +51,12 @@ for _ftb_kind; do
       for _ftb_k _ftb_type in "${(@kv)parameters}"; do
         [[ $_ftb_type == *local* || $_ftb_type == association*special* ||
           $_ftb_type == *readonly*special* ]] && continue
+        # reading RANDOM steps the shell's generator (a seeded sequence would
+        # change each time the list opens); SRANDOM is a new number on each read
+        if [[ $_ftb_k == (RANDOM|SRANDOM) ]]; then
+          print -rN -- "$_ftb_k" "$_ftb_type" '(not read: each read gives a new number)'
+          continue
+        fi
         case $_ftb_type in
           *hideval*) _ftb_val='(value hidden: typeset -H)' ;;
           array*)
