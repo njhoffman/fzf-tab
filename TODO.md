@@ -91,21 +91,37 @@ same 88 and 27, none new; the items below came out of it.
   reworked in the fork (nj.20-24), so take its idea rather than the patch: a key that removes
   `current-group.$$`, reloads every row and clears the header's active style.
 
+## Display and placement (2026-12-11)
+
+- [~] **Style a row's description apart from its name.** (p2) [feature] (added 2026-12-11) A zstyle for the
+  ` -- description` part of each row (default none; `~/.shell`: gray italic), applied after the group color.
+- [~] **Group colors by name.** (p2) [feature] (added 2026-12-11) `group-color-map NAME COLOR ...` (`command`
+  `#00d7af`, `option` `#005fff`), ahead of the positional `group-colors`; exported to previews as
+  `$ftb_color_map`, so a preview can use the same colors.
+- [~] **Prompt in the highlighted row's group color.** (p3) [feature] (added 2026-12-11) A `focus` bind that
+  recolors the prompt (fzf's own symbol kept) with the color of the focused row's group.
+- [~] **Switch between inline fzf and the tmux popup while the list is open.** (p2) [feature] (added
+  2026-12-11) A key (alt-^, as fzx) that closes fzf and reopens the same list, with the query, in the other
+  placement; the next completion uses the configured `fzf-command` again. Plus a way to pick the placement for
+  one completion (a widget argument or variable), for `~/.shell`'s ctrl-space (inline) and alt-n (popup).
+- [~] **Popup preview layout.** (p3) [feature] (added 2026-12-11) `popup-layout horizontal|vertical`: the
+  preview beside or below the list in the popup only.
+
 ## Deep scan (2026-12-11)
 
-- [ ] **The tmux popup matches nothing.** (p1) [bug] (added 2026-12-11) `lib/ftb-tmux-popup:45-52` (fork
+- [x] **The tmux popup matches nothing.** (p1) [bug] (added 2026-12-11) (done 2026-12-11 17:58) `lib/ftb-tmux-popup:45-52` (fork
   commit 7592d63) appends `"--delimiter='\x00'"`, which reaches fzf with the quotes in it and overrides
   `-ftb-fzf`'s `--delimiter=\x00`: with `--nth=2` no query matches a row. Also forces `--multi --nth=2`
   on standalone use, breaking `fc -rl 1 | ftb-tmux-popup -n "2.."`. Verified with fzf 0.75. Fix: drop the
   block (`-ftb-fzf` passes these), or add unquoted defaults only when `IN_FZF_TAB` is unset. Test: run
   the popup's fzf arguments through real fzf (`--filter`), not only `test/popup-tmux`.
-- [ ] **fzf placeholders in the command line run in the preview.** (p1) [bug] (added 2026-12-11)
+- [x] **fzf placeholders in the command line run in the preview.** (p1) [bug] (added 2026-12-11) (done 2026-12-11 17:58)
   `lib/-ftb-fzf:38,153` (upstream too): `typeset -p words` goes into `--preview=`, where fzf replaces
   `{}`, `{q}`, `{1..3}`: `find . -exec ls {} \; <Tab>` turns `'{}'` into the row, unquoted, so a candidate
   named `x$(touch PWNED)` runs (verified). Fix: write the init (words dump included) to a file and have
   the preview source it, as the `{_FTB_INIT_}` bind does, so no command-line text reaches fzf's template.
-- [ ] **The popup's flag filter cuts any element containing --height or --layout.** (p2) [bug] (added
-  2026-12-11) `lib/ftb-tmux-popup:44` (upstream too): `${${fzf_opts/--height*}/--layout*}` is unanchored,
+- [x] **The popup's flag filter cuts any element containing --height or --layout.** (p2) [bug] (added
+  2026-12-11) (done 2026-12-11 17:58) `lib/ftb-tmux-popup:44` (upstream too): `${${fzf_opts/--height*}/--layout*}` is unanchored,
   so `--preview=... eza --layout=x {}` and a preview whose words dump holds `--height` are truncated
   (verified). Fix: `fzf_opts=(${fzf_opts:#--(height|layout)(|=*)})`.
 - [ ] **Files with a backslash in their name insert nothing.** (p2) [bug] (added 2026-12-11)

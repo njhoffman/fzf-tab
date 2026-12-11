@@ -4,7 +4,8 @@
 # window_width status status-position); popup writes its arguments, then the
 # fzf command file it was given (-E ". FILE", the last argument), to $POPUP_LOG,
 # and copies the completion rows that file reads to $POPUP_LOG.rows and
-# fzf-tab's temporary directory to $POPUP_LOG.tmp
+# fzf-tab's temporary directory to $POPUP_LOG.tmp (the preview's init file
+# pointed at the copy)
 case $1 in
   display-message) echo "$POPUP_SCREEN" ;;
   popup)
@@ -17,5 +18,9 @@ case $1 in
     [ -n "$rows" ] && cp "$rows" "$POPUP_LOG.rows"
     # and fzf-tab's files the preview reads (gone once completion ends)
     [ -n "$rows" ] && rm -rf "$POPUP_LOG.tmp" && cp -r "$(dirname "$rows")" "$POPUP_LOG.tmp"
+    # the preview sources ftb_preview_init.PID, which names the files by their place there
+    [ -n "$rows" ] && for f in "$POPUP_LOG.tmp"/ftb_preview_init.*; do
+      [ -f "$f" ] && sed -i "s#$(dirname "$rows")#$POPUP_LOG.tmp#g" "$f"
+    done
     ;;
 esac

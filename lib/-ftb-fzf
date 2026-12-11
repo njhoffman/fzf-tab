@@ -26,6 +26,9 @@ local tmp_dir=$REPLY
 
 local ftb_preview_init
 ftb_preview_init=$(<"$FZF_TAB_HOME/lib/-ftb-preview.tpl")
+# the row's file is the first argument of the sourced init ({f} in the template only, not
+# in the command line injected below)
+ftb_preview_init=${ftb_preview_init//\{f\}/\$1}
 
 # Inject resolved paths (these MUST refer to the correct pid used to create the files)
 local compcap_file="$tmp_dir/compcap.$$"
@@ -80,9 +83,13 @@ local normalized_active_group_style=${${(j:,:)_active_style_sorted}:-none}
 
 print -rl -- $_ftb_compcap > $tmp_dir/compcap.$$
 print -rl -- $_ftb_groups  > $tmp_dir/groups.$$
-print -r -- ${ftb_preview_init//\{f\}/\$1} > $tmp_dir/ftb_preview_init.$$
+print -r -- $ftb_preview_init > $tmp_dir/ftb_preview_init.$$
 
 binds=${binds//{_FTB_INIT_}/. $tmp_dir/ftb_preview_init.$$ {f} $'\n'}
+
+# The preview sources the same file, with fzf's {f} as $1: the init holds the command line
+# ($words), and placed in --preview fzf would replace any {}, {q} or {1..3} in it with row
+# text, unquoted, which the preview shell then ran (find . -exec ls {} \; <Tab>)
 
 local -i header_lines=$#_ftb_headers
 local -i lines=$(( $#_ftb_compcap + fzf_pad + header_lines ))
@@ -150,7 +157,7 @@ FZF_DEFAULT_OPTS=$fzf_default_opts FZF_DEFAULT_OPTS_FILE=$fzf_default_opts_file 
   --query=$_ftb_query \
   --tiebreak=begin \
   --no-history \
-  ${fzf_preview:+--preview=${ftb_preview_init}$fzf_preview} \
+  ${fzf_preview:+--preview=. ${(q)tmp_dir}/ftb_preview_init.$$ {f}$'\n'$fzf_preview} \
   $no_preview \
   $fzf_flags < $tmp_dir/completions.$$ || ret=$?
 

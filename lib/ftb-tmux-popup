@@ -40,17 +40,9 @@ if (( ! $+commands[fzf] )); then
   return 127
 fi
 
-local -a fzf_opts=($@)
-fzf_opts=(${${fzf_opts/--height*}/--layout*})
-fzf_opts+=(
-  '--ansi' 
-  "--delimiter='\x00'" 
-  '--multi' 
-  '--nth=2' 
-  '--print-query' 
-  '--tiebreak=begin'
-)
-
+# the popup sets its own height and layout: drop those flags (whole elements only, so a
+# --preview command that mentions --layout or --height stays whole)
+local -a fzf_opts=(${@:#--(height|layout)(|=*)})
 
 # get position of cursor and size of window
 local -a tmp=($(command tmux display-message -p "#{pane_top} #{cursor_y} #{pane_left} #{cursor_x} #{window_height} #{window_width} #{status} #{status-position}"))

@@ -390,11 +390,28 @@
   local log=$(<popup.log)
   [[ $log == *"FZF_DEFAULT_OPTS_FILE=''"* ]] && print defaults-file-cleared
   [[ $log == *"'--no-history'"* && $log == *"'--no-preview'"* ]] && print history-preview-off
+  # -ftb-fzf's delimiter, unquoted, and no second one with quotes in it (a quoted
+  # one made fzf match nothing)
+  [[ $log == *"'--delimiter=\x00'"* && $log != *"--delimiter='"* ]] && print one-delimiter
 0:popup from a completion: runs in the completing shell, so its zstyles apply
 >line: {tst }{}
 >popup -x 5 -y 17 -b double -S fg=black
 >defaults-file-cleared
 >history-preview-off
+>one-delimiter
+
+  (
+    export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+    print -l a b | ftb-tmux-popup --height=5 --layout=reverse-list '--preview=eza --layout=x {}' -n 2.. >/dev/null 2>&1
+  )
+  local log=$(<popup.log)
+  [[ $log == *"'--preview=eza --layout=x {}'"* ]] && print preview-whole
+  [[ $log != *--height=5* && $log != *reverse-list* ]] && print height-layout-dropped
+  [[ $log == *"'-n' '2..'"* && $log != *--nth=2\'* ]] && print own-nth
+0:popup on its own: only --height and --layout are dropped, whole; the caller's flags stay
+>preview-whole
+>height-layout-dropped
+>own-nth
 
   comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH FZF_DEFAULT_OPTS_FILE=$PWD/fzfrc"
   comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:*' use-fzf-default-opts yes"
@@ -555,7 +572,10 @@
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   local -a fzfargs=(${(Q)${(z)"$(<popup.log)"}})
   local preview=${${(M)fzfargs:#--preview=*}[1]#--preview=}
-  print -rl -- popup.log.tmp/*.<->(N:t:r)
+  # this completion's own files (its shell's pid, from the rows file it read): the directory
+  # is the user's, where another shell's open list keeps files of its own
+  local pid=${${(M)${(z)"$(<popup.log)"}:#*/completions.<->}##*.}
+  print -rl -- popup.log.tmp/*.$pid(N:t:r)
   grep -a 'dir1' popup.log.rows | head -1 > row
   preview=${preview//${TMPPREFIX:-\/tmp\/zsh}-fzf-tab-$USER/$PWD/popup.log.tmp}
   SHELL=zsh zsh -fc "${preview//\{f\}/$PWD/row}" 2>&1
@@ -617,6 +637,32 @@
 >line: {tst }{}
 >context=complete:tst:first word=alpha
 >context=complete:tst:second word=beta
+
+  mkdir -p popup-bin
+  ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
+  ln -sf $ZTST_srcdir/select popup-bin/fzf
+  comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:complete:*' fzf-preview 'print -r -- \"words=\${(j:|:)words} word=\$word\"'"
+  comptesteval '_tst() { compadd alpha beta }'
+  comptest $'tst {} {q} \t'
+  comptesteval "zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:complete:*' fzf-preview; unset TMUX_PANE"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  local -a fzfargs=(${(Q)${(z)"$(<popup.log)"}})
+  local preview=${${(M)fzfargs:#--preview=*}[1]#--preview=}
+  [[ $preview != *typeset* ]] && print no-command-line-in-preview
+  preview=${preview//${TMPPREFIX:-\/tmp\/zsh}-fzf-tab-$USER/$PWD/popup.log.tmp}
+  # as fzf does: every {} and {q} in the preview command becomes row text (a hostile one)
+  local hostile='x$(touch PWNED)'
+  preview=${preview//\{\}/$hostile}
+  preview=${preview//\{q\}/$hostile}
+  print -rn -- ${(M)${(f)"$(<popup.log.rows)"}:#*alpha*} > row
+  SHELL=zsh zsh -fc "${preview//\{f\}/$PWD/row}" 2>&1
+  [[ -e PWNED ]] && print ran-row-text
+  rm -rf popup-bin popup.log popup.log.rows popup.log.tmp row PWNED
+0:{} and {q} on the command line stay out of fzf's preview template: nothing in a row runs
+>line: {tst {} {q} }{}
+>no-command-line-in-preview
+>words=tst|{}|{q}| word=alpha
 
 
 

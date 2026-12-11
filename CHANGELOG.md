@@ -7,6 +7,19 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.28] - 2026-12-11
+
+### Fixed
+
+- The tmux popup (`fzf-command ftb-tmux-popup`) matched no query: it added a second
+  `--delimiter` with literal quotes in it, which overrode the real one. Run on its own,
+  `ftb-tmux-popup` keeps the caller's flags (`-n 2..`) again.
+- A `{}`, `{q}` or `{1..3}` on the command line no longer reaches fzf's preview command, where
+  fzf replaced it with the highlighted row, unquoted, and the preview shell ran it
+  (`find . -exec ls {} \; <Tab>`). The preview sources its setup from a file instead.
+- The popup drops only `--height` and `--layout` flags themselves, not any flag that mentions
+  them (a `--preview` running `eza --layout=...` was cut short).
+
 ## [1.3.0+nj.27] - 2026-12-11
 
 ### Added
