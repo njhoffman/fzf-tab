@@ -25,6 +25,8 @@ local -A ctxt=()
 if (( $+ctxt[group] )); then
   export group=$_ftb_groups[$ctxt[group]]
 fi
+# the completion context of the row (complete:-command-:, complete:git:options, ...)
+export ftb_context=$ctxt[context]
 # get original word
 export word=${(Q)ctxt[word]}
 # get real path if it is file

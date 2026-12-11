@@ -101,6 +101,10 @@ builtin unalias -m '[^+]*'
     # store group index
     __tmp_value+=$'\0group\0'$_ftb_groups[(ie)$expl]
   fi
+  # the completion context these matches were added in, for the preview
+  # ($ftb_context): complete:-command-: at the command word, complete:git:argument-1,
+  # complete:git:options, ...
+  __tmp_value+=$'\0context\0'$_ftb_curcontext
   if [[ -n $isfile ]]; then
     # NOTE: need a extra ${} here or ~ expansion won't work
     __tmp_value+=$'\0realdir\0'${${(Qe)~${:-$IPREFIX$hpre}}}

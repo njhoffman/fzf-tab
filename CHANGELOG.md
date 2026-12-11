@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.27] - 2026-12-11
+
+### Added
+
+- The preview gets `$ftb_context`, the completion context of the highlighted row's match
+  (`complete:-command-:` for the command word, `complete:git:options`, ...), so a preview can tell
+  a command word from a subcommand or an option with the same name.
+
 ## [1.3.0+nj.26] - 2026-12-03
 
 ### Fixed

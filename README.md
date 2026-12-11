@@ -198,6 +198,18 @@ Focus reporting:
 zstyle ':fzf-tab:*' focus-reporting restore
 ```
 
+Where the preview is: besides upstream's `$word`, `$desc`, `$group`, `$realpath` and `$words`,
+fzf-preview gets `$ftb_context`, the completion context the row's match was added in (without
+`:completion:`): `complete:-command-:` for the command word, `complete:git:argument-1`,
+`complete:git:options`, or what a completion function set (`complete:musicman-view:argument-rest`).
+A row with no match behind it (the header line) leaves it empty.
+
+```zsh
+# subcommands get their help, the command word its man page
+zstyle ':fzf-tab:complete:*' fzf-preview \
+  '[[ $ftb_context == complete:-command-:* ]] && man $word || print -r -- $desc'
+```
+
 Preview of the shell's own definitions:
 
 ```zsh
