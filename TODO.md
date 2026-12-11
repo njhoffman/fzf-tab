@@ -2,7 +2,7 @@
 
 Open work on the `njhoffman/fzf-tab` fork.
 
-Reviewed: 2026-12-03
+Reviewed: 2026-12-11
 
 Categories: bug feature refactor docs test chore perf
 
@@ -14,8 +14,8 @@ same 88 and 27, none new; the items below came out of it.
 ## Upstream overlap
 
 - [ ] **Check upstream for new issues, PRs and commits.** (p3) [chore] (added 2026-11-22) Recurring, every week or
-  two. Last checked 2026-12-03: 88 open issues, 27 open PRs, nothing updated since 2026-11-26,
-  upstream/master at 24105b1 (all merged). `git fetch upstream; git log
+  two. Last checked 2026-12-11: 87 open issues, 27 open PRs; since 2026-12-03 only #599 changed
+  (closed, see "Per-row fzf-preview" below); upstream/master still at 24105b1 (all merged). `git fetch upstream; git log
   master..upstream/master`; `gh issue list -R Aloxaf/fzf-tab --search "updated:>DATE"` and the
   same for `gh pr list`. Add an item for each one that affects this setup, merge new commits as
   CLAUDE.md says, then update the date here. Never comment, open PRs or file issues upstream.
@@ -90,6 +90,81 @@ same 88 and 27, none new; the items below came out of it.
   `cancel-group-or-exit` bindings; it touches `lib/-ftb-fzf` and `lib/ftb-switch-group`, both
   reworked in the fork (nj.20-24), so take its idea rather than the patch: a key that removes
   `current-group.$$`, reloads every row and clears the header's active style.
+
+## Deep scan (2026-12-11)
+
+- [ ] **The tmux popup matches nothing.** (p1) [bug] (added 2026-12-11) `lib/ftb-tmux-popup:45-52` (fork
+  commit 7592d63) appends `"--delimiter='\x00'"`, which reaches fzf with the quotes in it and overrides
+  `-ftb-fzf`'s `--delimiter=\x00`: with `--nth=2` no query matches a row. Also forces `--multi --nth=2`
+  on standalone use, breaking `fc -rl 1 | ftb-tmux-popup -n "2.."`. Verified with fzf 0.75. Fix: drop the
+  block (`-ftb-fzf` passes these), or add unquoted defaults only when `IN_FZF_TAB` is unset. Test: run
+  the popup's fzf arguments through real fzf (`--filter`), not only `test/popup-tmux`.
+- [ ] **fzf placeholders in the command line run in the preview.** (p1) [bug] (added 2026-12-11)
+  `lib/-ftb-fzf:38,153` (upstream too): `typeset -p words` goes into `--preview=`, where fzf replaces
+  `{}`, `{q}`, `{1..3}`: `find . -exec ls {} \; <Tab>` turns `'{}'` into the row, unquoted, so a candidate
+  named `x$(touch PWNED)` runs (verified). Fix: write the init (words dump included) to a file and have
+  the preview source it, as the `{_FTB_INIT_}` bind does, so no command-line text reaches fzf's template.
+- [ ] **The popup's flag filter cuts any element containing --height or --layout.** (p2) [bug] (added
+  2026-12-11) `lib/ftb-tmux-popup:44` (upstream too): `${${fzf_opts/--height*}/--layout*}` is unanchored,
+  so `--preview=... eza --layout=x {}` and a preview whose words dump holds `--height` are truncated
+  (verified). Fix: `fzf_opts=(${fzf_opts:#--(height|layout)(|=*)})`.
+- [ ] **Files with a backslash in their name insert nothing.** (p2) [bug] (added 2026-12-11)
+  `fzf-tab.zsh:118`: the carapace fix halves `\\` in every `compadd -Q` word, but `_path_files` adds
+  already-quoted words with `-Qf`. Files `a\b` and `a\c`: `: dir/<Tab>`, pick one, the line stays
+  `: dir/` (verified). Fix: unescape only words that are carapace's (not `-f`, or not equal to their
+  `(Q)` form), not every `-Q`.
+- [ ] **Inside quotes the unambiguous prefix opens the picker.** (p2) [bug] (added 2026-12-11)
+  `fzf-tab.zsh:160` (`-ftb-unambiguous-safe`): `seg` keeps the opening quote, so `$word == *"$seg"*` fails:
+  `tst "a<Tab>` with abc1 abc2 opens fzf instead of inserting `"abc` (verified). Fix: strip
+  `$compstate[quote]` from `unamb` before taking `seg` and before the `(L)` comparison.
+- [ ] **Completion zstyles looked up without compsys's context shape.** (p2) [bug] (added 2026-12-11)
+  `lib/-ftb-generate-complist:17,88` use `":completion:$_ftb_curcontext"` (`${curcontext#:}`), which loses
+  the empty function field and the tag: `zstyle ':completion:*:*:git-checkout:*' sort false` and tag or
+  `*:default` list-colors are ignored (verified with `zstyle -T`). Fix: `":completion::$_ftb_curcontext:"`
+  for `:completion:` styles; `:fzf-tab:` styles unchanged.
+- [ ] **tmux before 3.3 cannot open the popup.** (p2) [bug] (added 2026-12-11) `lib/ftb-tmux-popup:142-145`
+  always passes `-b`/`-S` (tmux 3.3+): on tmux 3.2a (Ubuntu 22.04) the popup fails, `result-$$` is
+  missing, completion errors (from tmux's history, not run). Fix: pass them only when the zstyles are set,
+  or when `tmux -V` is 3.3 or newer.
+- [ ] **Ctrl-C during a slow completer leaves the cursor hidden.** (p2) [bug] (added 2026-12-11)
+  `fzf-tab.zsh:393-421`: `echoti civis` is undone by a plain `echoti cnorm` at the end, so an interrupt
+  skips it. Fix: `{ ... } always { echoti cnorm >/dev/tty 2>/dev/null }`. Not reproduced.
+- [ ] **One fzf-preview for the whole list (upstream #599).** (p2) [feature] (added 2026-12-11) The
+  `fzf-preview` zstyle is looked up once with the last compadd's context, so per-group styles
+  (`':fzf-tab:complete:*:options' fzf-preview`) cannot apply row by row; more lists mix options and
+  arguments since `~/.shell` 0.221.0. Proposal: look up fzf-preview for each distinct row context
+  (`ctxt[context]`, nj.27), write a context-to-command map beside compcap, and have the preview
+  template run the row's own command. Upstream closed #599 without a change.
+- [ ] **CI never runs a real fzf.** (p2) [test] (added 2026-12-11) fzf is replaced by `test/select`
+  everywhere, so a flag an fzf version rejects or misreads (the popup's quoted delimiter above,
+  `--color=preview-fg`) passes CI. Add a job that installs a pinned fzf and a recent one and runs the
+  generated command line through `fzf --filter` on the captured rows (upstream's workflow has
+  "TODO: test fzf version?").
+- [ ] **Previews do not know which word is being completed.** (p3) [feature] (added 2026-12-11) The
+  preview gets `$words` but not `CURRENT`, so with the cursor inside the line a preview cannot tell the
+  current word from the ones after it (`~/.shell`'s help preview assumes the last). Export it as
+  `$ftb_current` next to `$ftb_context`.
+- [ ] **Apply runs with the user's options.** (p3) [bug] (added 2026-12-11) `_fzf-tab-apply` and
+  `fzf-tab-complete` (`fzf-tab.zsh:317-331`) do not reset options; under `ksh_arrays` picking a candidate
+  inserts nothing (verified). Fix: `setopt localoptions no_ksh_arrays no_sh_word_split` (not a full
+  `emulate`, which would reset AUTO_PARAM_SLASH and the like).
+- [ ] **The C module and the zsh path build different rows.** (p3) [bug] (added 2026-12-11)
+  `modules/Src/fzftab.c:267` keeps an empty `-d` description and its newlines; the zsh loop
+  (`fzf-tab.zsh:125-131`) falls back to the word and strips `\n`. `d=("" "two desc" $'x\ny'); compadd
+  -d d -- one two three`: with the module, `one`'s row is empty and `three` splits into two dead rows
+  (verified). Fix: normalize `__dscr` in zsh before calling the module (keeps upstream's C as it is).
+- [ ] **Paths go unquoted into commands fzf and tmux run.** (p3) [bug] (added 2026-12-11)
+  `lib/-ftb-fzf:85,89`, `lib/ftb-tmux-popup:132-134,147`: `$tmp_dir`, `$FZF_TAB_HOME`,
+  `$commands[fzf]`/`[zsh]` in the reload command, the init bind and the popup script; a TMPPREFIX or
+  plugin path with a space or `)` breaks them (from the code). Fix: `${(q)...}` each.
+- [ ] **Popup width: perl assumed, hidden characters counted.** (p3) [bug] (added 2026-12-11)
+  `lib/ftb-tmux-popup:88-95`: above 500 rows it runs `perl` unchecked (none: the popup is
+  `fzf-tmux-width-factor` wide); at 500 or fewer the zsh loop counts the NULs and the `N\b` group prefix
+  (about 4 columns too wide). Fix: strip them in the loop and use it when perl is missing.
+- [ ] **CI runs the pure-zsh pass twice.** (p3) [chore] (added 2026-12-11) `.github/workflows/*.yaml`:
+  "test completion" runs the suite without the module, then "test binary module" runs
+  `runtests.zsh`, which with the module built runs both passes. Fix: run the second step with
+  `FZF_TAB_NO_MODULE=0`, or drop the first.
 
 ## Completed
 
