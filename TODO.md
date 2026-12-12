@@ -237,6 +237,9 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
 `plugin-configs/fzf-tab.zsh`, `scripts/fzf-tab-preview`) and fzx (`modules/fzftab`).
 
 - [ ] **Edit zstyle settings and global colors in fzx's fzftab module.** (p2) [feature] (added 2026-12-12)
+  Done here (2026-12-12): the tsv format and ~/.shell's loader (shell 0.231.0), the seeded set and
+  color rows, `fzf-tab-preview --roles`. Handed to the fzx session (fzx 0.187.x): the
+  fzftab:colors and fzftab:settings modes and second-color editing; it confirmed the format.
   New `fzx -m fzftab:settings` and `fzftab:colors` modes over new row kinds in `fzf-tab-colors.tsv`
   (`set NAME VALUE`, `color ROLE STYLE`), loaded by `__ftb_colors_load` into zstyles. Settings: the
   simple scalar ones (description-prefix, description-style, prefix, show-group, single-group,
@@ -249,12 +252,15 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   optional second STYLE: the first word of a multi-word name (`recommend` in `recommend add`, a
   switch before its sub-switches) in the first, the words after it in the second; rows, header and
   help previews.
-- [~] **Help preview coloring by value.** (p2) [feature] (added 2026-12-12) `scripts/fzf-tab-preview`:
+- [x] **Help preview coloring by value.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 05:21) `scripts/fzf-tab-preview`:
   group items in the dim of their group's color (global roles stay full); the program name
   (program_name) in line 1, Usage and Examples; global roles by pattern (UPPERCASE arguments,
   quoted strings); group items by their value (`context:Study` a filter, `context=Study`,
   `context=+Study`, `context=-Study` an assignment: value plus a space or an optional suffix pattern).
 - [ ] **Descriptions and examples for every completion item.** (p2) [feature] (added 2026-12-12)
+  Done here (2026-12-12): the rule ("Completion data" in ~/.claude/CLAUDE.md's --help format) and
+  the preview side (fzf-tab-preview shows `CMD help WORD` for a field). Handed to the musicman
+  session: field summaries in its completion and `musicman help FIELD` pages, from one catalog.
   Data beyond --help: tag names' descriptions for filters and assignments (musicman `context --
   multi-value tags that describe activity or scenario`), and their previews repeat it with colored
   usage examples. A general rule for completion generation (each item a description and examples);
