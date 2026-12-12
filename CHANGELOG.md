@@ -7,11 +7,16 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.76] - 2026-12-12
+
 ### Fixed
 
 - A file name with a space (`my file`) is no longer split by the second color
   (group-colors-secondary, a map's `STYLE | STYLE2`); and with one group and `single-group` without
   `color`, the second color goes along with the first.
+- `ftb-tmux-popup` with `TMUX_PANE` set but no tmux to ask (no server, tmux failing or off PATH,
+  `sudo -E`) runs fzf in place, as outside tmux, instead of failing with "command not found"; run on
+  its own it finds `ftb-fzf` for that.
 
 ## [1.3.0+nj.75] - 2026-12-12
 

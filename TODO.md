@@ -273,7 +273,7 @@ stopped a single match from completing (0.234.2).
   `lib/ftb-tmux-popup:66` re-declares the local `REPLY` from line 25, which prints it without
   `typeset_silent`; `popup_border_style`, `popup_border_color`, `line` and `use_fzf_default_opts` leak.
   Verified with the stub. Fix: drop `REPLY` there, declare the rest local.
-- [~] **No fallback when `TMUX_PANE` is set but tmux is unusable.** (p3) [bug] (added 2026-12-12)
+- [x] **No fallback when `TMUX_PANE` is set but tmux is unusable.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 13:28)
   `lib/ftb-tmux-popup:31` checks only `$+TMUX_PANE`: tmux off PATH gives three "command not found" and status
   127 (verified); an inherited pane with no server (`sudo -E`) likely the same. Fix: fall back to `ftb-fzf`
   when `command tmux display-message -p` fails.

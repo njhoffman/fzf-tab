@@ -28,6 +28,8 @@ if [[ -z $tmp_dir ]]; then
   local tmp_dir=$REPLY
 fi
 
+# (on its own, ftb-fzf for the fallbacks below is found in the same fpath directory)
+(( $+functions[ftb-fzf] )) || autoload -Uz ftb-fzf
 # fallback to fzf if it is not running in tmux
 if (( ! $+TMUX_PANE )); then
   ftb-fzf $@
@@ -46,7 +48,13 @@ fi
 local -a fzf_opts=(${@:#--(height|layout)(|=*)})
 
 # get position of cursor and size of window
-local -a tmp=($(command tmux display-message -p "#{pane_top} #{cursor_y} #{pane_left} #{cursor_x} #{window_height} #{window_width} #{status} #{status-position}"))
+local -a tmp=($(command tmux display-message -p "#{pane_top} #{cursor_y} #{pane_left} #{cursor_x} #{window_height} #{window_width} #{status} #{status-position}" 2>/dev/null))
+# TMUX_PANE set but no tmux to ask (tmux off PATH, an inherited pane with no server, `sudo -E`): fzf
+# where the shell is, as outside tmux
+if (( $#tmp < 6 )); then
+  ftb-fzf $@
+  return
+fi
 local cursor_y=$((tmp[1] + tmp[2])) cursor_x=$((tmp[3] + tmp[4])) window_height=$tmp[5] window_width=$tmp[6] window_top=0
 
 # a status bar on top pushes the panes down by its lines: #{status} is "on"

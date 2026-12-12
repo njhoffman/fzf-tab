@@ -492,6 +492,30 @@
 >left:
 >popup -x 5 -y 17 -b double
 
+  # TMUX_PANE set, but tmux cannot answer (no server: display-message prints nothing, or fails with an
+  # error): fzf where the shell is, no popup and no error
+  mkdir -p failtmux-bin
+  print -r -- $'#!/bin/sh\necho "no server running" >&2\nexit 1' > failtmux-bin/tmux
+  chmod +x failtmux-bin/tmux
+  ln -sf $ZTST_srcdir/select failtmux-bin/fzf
+  (
+    export POPUP_LOG=$PWD/popup.log POPUP_SCREEN= TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+    rm -f popup.log
+    print -l a b | ftb-tmux-popup >/dev/null 2>popup.err
+    local st=$? err=$(<popup.err)
+    # (the select stub logs its rows on stderr: fzf ran in place)
+    print -r -- "empty: status=$st popup=$([[ -e popup.log ]] && print yes || print no) fzf=$([[ $err == *'<QUERY>'* ]] && print ran) errors=$([[ $err == *(not found|no server)* ]] && print yes || print no)"
+    PATH=$PWD/failtmux-bin:${PATH#$PWD/popup-bin:}
+    print -l a b | ftb-tmux-popup >/dev/null 2>popup.err
+    local st=$? err=$(<popup.err)
+    # (the select stub logs its rows on stderr: fzf ran in place)
+    print -r -- "failing: status=$st popup=$([[ -e popup.log ]] && print yes || print no) fzf=$([[ $err == *'<QUERY>'* ]] && print ran) errors=$([[ $err == *(not found|no server)* ]] && print yes || print no)"
+    rm -rf popup.err failtmux-bin
+  )
+0:popup: TMUX_PANE set but tmux unusable falls back to fzf in place
+>empty: status=0 popup=no fzf=ran errors=no
+>failing: status=0 popup=no fzf=ran errors=no
+
 
   comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
   comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:*' popup-border-style double"
