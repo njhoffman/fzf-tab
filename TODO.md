@@ -291,14 +291,14 @@ stopped a single match from completing (0.232.7).
   values, 5 s on `sleeve cache` providers (`sleeve help <unknown>` alone 1.2 s). Fix: cache `CMD [SUB] --help`
   per list (fzf-tab's tmp dir) or command, mtime and width; run `CMD SUB WORD --help` only for words in SUB's
   Commands; run the topic tries in parallel under a 300 ms budget.
-- [ ] **A value named like a subcommand previews that subcommand.** (p2) [bug] (added 2026-12-12)
+- [x] **A value named like a subcommand previews that subcommand.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:53)
   `fzf-tab-preview:703-709`: playlist `play` under `musicman shuffle` shows `musicman play`'s help. Verified.
   Fix: try the bare `CMD help WORD` only for field/filter groups, or skip it for words in `CMD --help`'s Commands.
-- [ ] **A switch before the subcommand loses the subcommand path.** (p2) [bug] (added 2026-12-12)
+- [x] **A switch before the subcommand loses the subcommand path.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:53)
   `fzf-tab-preview:636-646` stops at the first word that isn't the next context part:
   `test-progress -C /tmp watch --follow` shows no entry. Verified. Fix: skip switches and their values before
   matching the parts in order.
-- [ ] **Switches in split-switches' `[switches]` group get no help entry.** (p2) [bug] (added 2026-12-12)
+- [x] **Switches in split-switches' `[switches]` group get no help entry.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:53)
   `fzf-tab-preview:649` tests only `*option*`. Verified with `musicman --version`. Fix:
   `(*option*|*switch*|*flag*)`, as group-color-map.
 - [ ] **Example rows preview only their description.** (p2) [feature] (added 2026-12-12) A row in the examples
