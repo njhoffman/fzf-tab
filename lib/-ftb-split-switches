@@ -4,7 +4,8 @@
 # to a group of their own: a group of options already in the list (its plain name *option*,
 # *switch* or *flag*, holding no other words), else a new switches group named in the source
 # group's format ("[docker command]" -> "[switches]"). A group with no switches, or with nothing
-# else, stays as it is. Runs before -ftb-order-groups, which puts the group in its place.
+# else, stays as it is, and so does a group of examples (its plain name *example*: command lines,
+# some starting with a switch). Runs before -ftb-order-groups, which puts the group in its place.
 
 emulate -L zsh -o extended_glob
 
@@ -27,8 +28,11 @@ for entry in "${(@)_ftb_compcap}"; do
   fi
 done
 
+# (an examples group stays whole: its rows are command lines, some starting with a switch)
 local -a split=()
 for (( g = 1; g <= $#_ftb_groups; g++ )); do
+  -ftb-group-name $_ftb_groups[g]
+  [[ $REPLY == *example* ]] && continue
   (( dashes[$g] && others[$g] )) && split+=$g
 done
 (( $#split )) || return 0

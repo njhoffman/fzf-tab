@@ -215,7 +215,7 @@ zstyle ':fzf-tab:*' group-order '*command*' '(*option*|*switch*|*flag*)' '*' '(*
 # a group that holds both switches (words starting with -) and other words, such as a command's
 # subcommands with its global switches in one list, gives its switches to a group of their own:
 # an options group already in the list, else a new one, switches, in the same format. Groups with
-# no switch stay as they are. Default: no
+# no switch stay as they are, and so does a group of examples (*example*). Default: no
 zstyle ':fzf-tab:*' split-switches yes
 # colors by group name, over group-colors' colors by place: PATTERN STYLE pairs, each group
 # taking the first pattern its name matches. A style is words: a color (#rrggbb, a 256-color

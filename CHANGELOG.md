@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.66] - 2026-12-12
+
+### Changed
+
+- `split-switches` leaves a group of examples (its name `*example*`) whole: its rows are command
+  lines, some of which start with a switch.
+
 ## [1.3.0+nj.65] - 2026-12-12
 
 ### Changed
