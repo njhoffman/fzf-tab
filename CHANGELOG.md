@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.67] - 2026-12-12
+
+### Fixed
+
+- A `group-row-source` that runs past its timeout has its child processes killed on systems
+  without `pgrep` too (containers without procps): the process tree is read from `/proc`. Before,
+  only the source's own subshell was killed there, and its children ran on.
+
 ## [1.3.0+nj.66] - 2026-12-12
 
 ### Changed

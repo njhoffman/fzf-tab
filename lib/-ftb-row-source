@@ -26,10 +26,23 @@ local start=$EPOCHREALTIME
 while kill -0 $pid 2>/dev/null; do
   if (( EPOCHREALTIME - start > limit )); then
     # the subshell and everything under it (a lister's own children: fd under fzx, say)
-    local -a kids=($pid) tree=()
+    local -a kids=($pid) tree=() fields
+    local st line
     while (( $#kids )); do
       tree+=($kids)
-      kids=(${(f)"$(command pgrep -P ${(j:,:)kids} 2>/dev/null)"})
+      if (( $+commands[pgrep] )); then
+        kids=(${(f)"$(command pgrep -P ${(j:,:)kids} 2>/dev/null)"})
+      else
+        # no pgrep (a container without procps): each process's parent from /proc/PID/stat,
+        # "PID (COMM) STATE PPID ...", COMM read past its last ")"
+        local -a next=()
+        for st in /proc/<->/stat(N); do
+          line=$(<$st) 2>/dev/null || continue
+          fields=(${=${line##*) }})
+          (( ${kids[(Ie)$fields[2]]} )) && next+=(${${st#/proc/}%/stat})
+        done
+        kids=($next)
+      fi
     done
     kill -TERM $tree 2>/dev/null
     command rm -f -- $out

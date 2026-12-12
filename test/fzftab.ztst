@@ -999,8 +999,14 @@
   local t0=$EPOCHREALTIME
   comptest $'tst \t' | grep -a '^C'
   print -r -- elapsed-ok $(( EPOCHREALTIME - t0 < 3 ))
-  # (the sleep it started is gone too)
-  pgrep -f '^sleep 47$' >/dev/null || print no-orphan
+  # (the sleep it started is gone too; /proc where there is no pgrep, as in CI's containers)
+  if (( $+commands[pgrep] )); then
+    pgrep -f '^sleep 47$' >/dev/null || print no-orphan
+  else
+    local f found=
+    for f in /proc/[0-9]*/cmdline(N); do [[ "$(<$f)" == sleep$'\0'47$'\0' ]] 2>/dev/null && found=1; done
+    (( found )) || print no-orphan
+  fi
   comptesteval "zstyle -d ':fzf-tab:*' group-row-source; zstyle -d ':fzf-tab:*' group-row-source-timeout; unfunction ftb_src ftb_slow"
 0:group-row-source: a source sees the completion's words; past group-row-source-timeout it is killed and the group keeps its rows
 >C1:{tst-101[0m}
