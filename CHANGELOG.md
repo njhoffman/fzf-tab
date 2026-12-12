@@ -7,6 +7,18 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.53] - 2026-12-11
+
+### Fixed
+
+- Long lists open faster: the row loop no longer slows with each row when file-icon-command or
+  group-row-source is set (an empty command-word Tab over about 12k rows spent 2.5 s there), and the
+  description pass, the group reordering, the query prefix and applying many picks are no longer
+  quadratic.
+- File icons show for rows without a group (no descriptions format), and a file name with a newline
+  no longer shifts the icons of the rows after it.
+
+
 ## [1.3.0+nj.52] - 2026-12-11
 
 ### Changed

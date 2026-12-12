@@ -119,15 +119,15 @@ builtin unalias -m '[^+]*'
   (( ${_opts[(I)-Q]} )) && [[ -z $isfile ]] && __hits=("${(@)__hits//\\\\/\\}")
   # an empty description shows the word and a description's newlines go, as the zsh loop below
   # makes them; done here so the C module (upstream's, which keeps both) builds the same rows
+  # (vectorized: a loop over the indices is quadratic on a list of thousands)
   if (( $#__dscr )); then
-    local -i k
-    for (( k = 1; k <= $#__hits; k++ )); do
-      if [[ -n $__dscr[k] ]]; then
-        __dscr[k]=${__dscr[k]//$'\n'}
-      else
-        __dscr[k]=$__hits[k]
-      fi
-    done
+    __dscr=("${(@)__dscr//$'\n'}")
+    if (( $#__dscr < $#__hits || ${__dscr[(I)]} )); then
+      local -i k n=$#__hits
+      local -a filled=()
+      for (( k = 1; k <= n; k++ )); do filled+=("${__dscr[k]:-$__hits[k]}"); done
+      __dscr=("${filled[@]}")
+    fi
   fi
   if (( $+builtins[fzf-tab-compcap-generate] )); then
     fzf-tab-compcap-generate __hits __dscr __tmp_value
@@ -337,14 +337,26 @@ _fzf-tab-apply() {
   # the user's array and splitting options would break the lookups below (not a full emulate,
   # which would also reset options compadd honors, AUTO_PARAM_SLASH and the like)
   setopt localoptions no_ksh_arrays no_sh_word_split
-  local choice bs=$'\2'
+  local choice bs=$'\2' entry dkey
+  # many picks: each row by its text once, not a scan of the list per pick (the first row of a text
+  # wins, as the scan's (r) found it)
+  local -A by_dscr=()
+  if (( $#_ftb_choices > 20 )); then
+    for entry in "${_ftb_compcap[@]}"; do
+      dkey=${entry%%$bs*}
+      (( $+by_dscr[$dkey] )) || by_dscr[$dkey]=$entry
+    done
+  fi
   for choice in "$_ftb_choices[@]"; do
     # a row group-row-source showed differently: back to its own text
     (( $+_ftb_row_map[$choice] )) && choice=$_ftb_row_map[$choice]
-    local match=${_ftb_compcap[(r)${(b)choice}$bs*]}
-    if [[ -z $match ]]; then
-      local qchoice=${(q)choice}
-      match=${_ftb_compcap[(r)${(b)qchoice}$bs*]}
+    local match= qchoice=${(q)choice}
+    if (( $#by_dscr )); then
+      match=${by_dscr[$choice]-}
+      [[ -z $match ]] && match=${by_dscr[$qchoice]-}
+    else
+      match=${_ftb_compcap[(r)${(b)choice}$bs*]}
+      [[ -z $match ]] && match=${_ftb_compcap[(r)${(b)qchoice}$bs*]}
     fi
     [[ -z $match ]] && continue
     local -A v=("${(@0)${match#*$bs}}")

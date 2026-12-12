@@ -47,25 +47,25 @@ done
 _ftb_groups=("${(@)groups}")
 
 # renumber each match, and move it with its group: with sort off the rows keep this order
-# (a group at a time over the list: a match's text can hold any character)
-local nul=$'\0' entry
-local -a compcap=() index=()
+# one pass: each row renumbered and keyed by its new group (ungrouped rows last) and its place, then
+# one sort (a pass per group over the list was quadratic on a list of thousands). The group field is
+# the first after the row's text.
+local nul=$'\0' entry rest
+local -i g
+local -a keyed=()
+j=0
 for entry in "${(@)_ftb_compcap}"; do
-  if [[ $entry == (#b)(*${nul}group${nul})(<->)((${nul}*|)) ]]; then
-    index+=($new[$match[2]])
-  else
-    index+=(0)
+  (( j++ ))
+  if [[ $entry == *${nul}group${nul}<->* ]]; then
+    rest=${entry#*${nul}group${nul}}
+    g=${rest%%${nul}*}
+    g=${new[$g]:-0}
+    if (( g )); then
+      keyed+=("${(l:4::0:)g}${(l:9::0:)j}"$'\3'"${entry%%${nul}group${nul}*}${nul}group${nul}$g${rest##<->}")
+      continue
+    fi
   fi
+  keyed+=("9999${(l:9::0:)j}"$'\3'"$entry")
 done
-for (( i = 1; i <= $#_ftb_groups; i++ )); do
-  for (( j = 1; j <= $#index; j++ )); do
-    (( index[j] == i )) || continue
-    entry=$_ftb_compcap[j]
-    [[ $entry == (#b)(*${nul}group${nul})(<->)((${nul}*|)) ]]
-    compcap+=("$match[1]$i$match[3]")
-  done
-done
-for (( j = 1; j <= $#index; j++ )); do
-  (( index[j] )) || compcap+=("$_ftb_compcap[j]")
-done
+local -a compcap=("${(@)${(@o)keyed}#*$'\3'}")
 _ftb_compcap=("${(@)compcap}")

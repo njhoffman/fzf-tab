@@ -122,9 +122,11 @@ local -a indexed_candidates icon_cmd
 local -A file_icons=()
 if -ftb-zstyle -a file-icon-command icon_cmd; then
   local -a icon_paths=() icon_names=() icons=()
-  for k _v in "${(@ps:\2:)_ftb_compcap}"; do
+  # (only the rows with a realdir, without unpacking every row)
+  for k _v in "${(@ps:\2:)${(@M)_ftb_compcap:#*$'\0'realdir$'\0'*}}"; do
     local -A v=("${(@0)_v}")
-    (( $+v[realdir] )) || continue
+    # a name with a newline would shift every later line of the command's output: no icon
+    [[ $k == *$'\n'* || $v[word] == *$'\n'* ]] && continue
     # keyed by group and name (\1 between: a NUL in a key does not survive a variable): a builtin
     # . must not take the icon of the local directory .
     icon_names+=("${v[group]-}"$'\1'"$k")
@@ -199,10 +201,15 @@ fi
 # description-style: the " -- description" part of a row (zsh's list separator after the
 # name) in its own style, after the group's color
 -ftb-zstyle -a description-style tmp && -ftb-color $tmp && description_style=$REPLY
+# (the counts taken once: a hash's $# walks it, and a missed $+hash[key] lookup adds to what it
+# walks, so testing them per row made the loop quadratic)
+local -i have_row_display=$#row_display have_icons=$#file_icons
 for candidate in "${(@)tcandidates}"; do
-  group_id=${candidate%%$bs*}
+  # the group's number, empty for a row without one (no descriptions format)
+  group_id=${(M)candidate##<->$bs}
+  group_id=${group_id%$bs}
   candidate=${candidate//[0-9]#$bs}
-  if (( $#row_display )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
+  if (( have_row_display )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
     field=${${candidate#*$'\0'}%%$'\0'*}
     if (( $+row_display[$group_id$'\0'$field] )); then
       candidate=${candidate%%$'\0'*}$'\0'$row_display[$group_id$'\0'$field]$'\e[0m\0'${candidate##*$'\0'}
@@ -210,7 +217,7 @@ for candidate in "${(@)tcandidates}"; do
       continue
     fi
   fi
-  if (( $#file_icons )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
+  if (( have_icons )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
     field=${${candidate#*$'\0'}%%$'\0'*}
     # (the key built first: $'\1' written inside a subscript does not match)
     local icon_key=$group_id$'\1'$field

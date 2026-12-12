@@ -12,15 +12,12 @@ for qtype in $query_string; do
     # find the longest common prefix among descriptions
     # a file row's key is its word as _path_files quoted it (a\\b): its name unquoted, as the
     # row shows it and fzf matches it
-    local c
-    local -a keys=()
-    for c in "${_ftb_compcap[@]}"; do
-      if [[ $c == *$'\0realdir\0'* ]]; then
-        keys+=("${(Q)c%%$'\2'*}")
-      else
-        keys+=("${c%%$'\2'*}")
-      fi
-    done
+    # (vectorized, a row at a time was slow on long lists; the common prefix does not depend on the
+    # order)
+    local -a keys=(
+      "${(@)${(@)_ftb_compcap:#*$'\0realdir\0'*}%%$'\2'*}"
+      "${(@Q)${(@M)_ftb_compcap:#*$'\0realdir\0'*}%%$'\2'*}"
+    )
     tmp=$keys[1]
     local MATCH match mbegin mend prefix=(${(s::)tmp})
     for key in ${keys:1}; do

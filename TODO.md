@@ -14,8 +14,9 @@ same 88 and 27, none new; the items below came out of it.
 ## Upstream overlap
 
 - [ ] **Check upstream for new issues, PRs and commits.** (p3) [chore] (added 2026-11-22) Recurring, every week or
-  two. Last checked 2026-12-11: 87 open issues, 27 open PRs; since 2026-12-03 only #599 changed
-  (closed, see "Per-row fzf-preview" below); upstream/master still at 24105b1 (all merged). `git fetch upstream; git log
+  two. Last checked 2026-12-11: 87 open issues, 27 open PRs, none updated since the check before (that one:
+  only #599 changed, closed); upstream/master still at 24105b1 (all merged); the PRs below all still
+  open. `git fetch upstream; git log
   master..upstream/master`; `gh issue list -R Aloxaf/fzf-tab --search "updated:>DATE"` and the
   same for `gh pr list`. Add an item for each one that affects this setup, merge new commits as
   CLAUDE.md says, then update the date here. Never comment, open PRs or file issues upstream.
@@ -166,6 +167,58 @@ same 88 and 27, none new; the items below came out of it.
   "test completion" runs the suite without the module, then "test binary module" runs
   `runtests.zsh`, which with the module built runs both passes. Fix: run the second step with
   `FZF_TAB_NO_MODULE=0`, or drop the first.
+
+## Deep scan (2026-12-11, second pass)
+
+Measured on charon: an empty command-word Tab in `~/.shell` (12.3k rows, C module) took 3.1 s, 2.6 s of
+it in `-ftb-generate-complist`.
+
+- [x] **file-icon-command and group-row-source make the row loop quadratic.** (p2) [perf] (added 2026-12-11) (done 2026-12-11 22:33)
+  `lib/-ftb-generate-complist`: `(( $#row_display ))` / `(( $#file_icons ))` on every row, and every missed
+  `$+file_icons[$key]` leaves an entry `$#` walks: 2.3-2.8 s of the 3.1 s above. Fix: the counts taken once
+  before the loop; the realdir pass loops over the rows with a realdir only (150 ms on that list).
+- [x] **-ftb-compadd's description pass is quadratic.** (p2) [perf] (added 2026-12-11) (done 2026-12-11 22:33) `fzf-tab.zsh` (nj.48)
+  loops over indices with reads and writes: 95 ms at 5k, 346 ms at 10k, 1482 ms at 20k, on every compadd
+  with -d. Fix: `${(@)__dscr//$'\n'}`, and a fill loop only when a description is empty or missing.
+- [x] **-ftb-order-groups is O(groups x n^2) when it reorders.** (p2) [perf] (added 2026-12-11) (done 2026-12-11 22:33)
+  `lib/-ftb-order-groups:60-70`: 166 ms at 2k, 588 ms at 4k, 1294 ms at 10k with 4 groups to reorder. Fix:
+  one pass that renumbers each entry and prefixes a sort key, then one sort.
+- [x] **Picks and the query prefix scan the list once per row.** (p3) [perf] (added 2026-12-11) (done 2026-12-11 22:33)
+  `fzf-tab.zsh:344-347` (upstream's) finds each pick with `_ftb_compcap[(r)...]`: 2.6 ms a pick at 10k rows
+  (toggle-all on 10k: about 26 s). `lib/-ftb-generate-query` builds keys with `keys+=` per row (99 ms at 12k
+  against 8 ms vectorized). Fix: a dscr -> entry map past about 20 picks; the keys vectorized.
+- [ ] **Relaunch, toggle and cycle auto-pick a lone match under --select-1.** (p2) [bug] (added 2026-12-11)
+  `lib/-ftb-fzf`: a reopened list gets `--query=$query` and the user's fzf-flags, so `--select-1` (in
+  `~/.shell`) accepts the one match left, and `--exit-0` closes on none. Verified live: `cat <Tab>`, `ga`,
+  alt-^ inserts `cat gamma.txt`; the same on a resize. Fix: `--no-select-1 --no-exit-0` after the first pass.
+- [ ] **The resize relaunch needs fzf 0.66+ and breaks the popup on older fzf.** (p2) [bug] (added
+  2026-12-11) `lib/ftb-tmux-popup` adds `--listen=...sock` whenever curl exists; fzf before 0.66 reads it as
+  ADDR:PORT and exits ("invalid listen port"), so every popup fails there (Ubuntu 24.04: fzf 0.44).
+  `result-final` (the cursor restore) is newer still. A FZF_API_KEY makes the unauthenticated POST fail.
+  From the code and fzf's source. Fix: fzf's version read once per shell; --listen only at 0.66+; the cursor
+  restored with a bind every supported fzf has; `x-api-key` when FZF_API_KEY is set; README states it.
+- [ ] **Ctrl-C in the completing pane orphans a split or float.** (p3) [bug] (added 2026-12-11)
+  `lib/ftb-tmux-popup`: SIGINT kills the waiting `$(...)` and `always` never runs; the split's fzf stays,
+  its files stay, and with a float the resize hook stays too and can post to the orphan, whose
+  relaunch file the next completion reads as a resize. Verified with split:down. Fix: a TRAPINT that kills
+  the pane, and the relaunch file removed before the first fzf run.
+- [ ] **A group switch survives a relaunch, toggle or cycle.** (p3) [bug] (added 2026-12-11)
+  `lib/-ftb-fzf`: the reopened list shows every group, but `current-group.$$` stays, so the next switch key
+  goes on from the old group and prompt-group-color colors as it. Verified live. Fix: remove the file
+  before each relaunch.
+- [x] **File icons only show for grouped rows.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 22:33)
+  `lib/-ftb-generate-complist`: `group_id=${candidate%%$bs*}` is the whole row without an `N\b` prefix, so
+  the icon key never matches. Verified with a harness. Fix: `${(M)candidate##<->$bs}`.
+- [x] **A newline in a file name shifts every later icon.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 22:33)
+  `lib/-ftb-generate-complist`: paths go to file-icon-command one per line, matched by line number.
+  Verified. Fix: no icon for a name with a newline.
+- [ ] **Splits and floats use the popup's cursor-relative layout.** (p3) [bug] (added 2026-12-11)
+  `lib/ftb-tmux-popup:127-140` picks `--layout=default` and the smart-tab bindings when the cursor is in the
+  lower half, for splits and floats too. Verified: split:down from a low prompt lists bottom-up. Fix: that
+  block for popup only.
+- [ ] **placement-cycle from an unlisted placement skips the first entry.** (p3) [bug] (added 2026-12-11)
+  `lib/-ftb-fzf`: `(ie)` gives `$#placements + 1` for a placement not in the list, and the step starts at
+  entry 2. From the code. Fix: `(( at > $#placements )) && at=0`.
 
 ## Completed
 
