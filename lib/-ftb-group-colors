@@ -6,19 +6,36 @@
 # A color some pattern assigns is taken out of the cycle, so no other group repeats it, and the
 # cycle starts over for groups past its end (group N+T takes color N).
 # Each group's second color goes in group_colors2 (empty for none): a map STYLE written
-# "STYLE | STYLE2", or group-colors-secondary (escape sequences, by place in the cycle). It colors
-# the words after the first of a multi-word name (`recommend add`, `docker command`).
+# "STYLE | STYLE2", or group-colors-secondary (by place in the cycle). It colors the words after
+# the first of a multi-word name (`recommend add`, `docker command`).
+# group-colors and group-colors-secondary take, for each group, an escape sequence or style words
+# as -ftb-color takes them ('bold red', '#5fafff', 38;5;80); a group-colors entry "STYLE | STYLE2"
+# gives its group's second color too, where group-colors-secondary has none.
 
 emulate -L zsh -o extended_glob
-local REPLY name pat
+local REPLY name pat c
 local -a map
 local -i i j ix
 local -a secondary
 -ftb-zstyle -a group-colors group_colors || group_colors=($_ftb_group_colors)
 -ftb-zstyle -a group-colors-secondary secondary
+# style words to escape sequences (an entry with an escape in it is one already)
+for (( i = 1; i <= $#group_colors; i++ )); do
+  c=$group_colors[i]
+  [[ -z $c || $c == *$'\e'* ]] && continue
+  if [[ $c == *\|* && -z ${secondary[i]-} ]]; then
+    -ftb-color ${c#*\|} && secondary[i]=$REPLY
+  fi
+  -ftb-color ${c%%\|*} && group_colors[i]=$REPLY
+done
+for (( i = 1; i <= $#secondary; i++ )); do
+  c=$secondary[i]
+  [[ -z $c || $c == *$'\e'* ]] && continue
+  -ftb-color $c && secondary[i]=$REPLY
+done
 -ftb-zstyle -a group-color-map map
 local -a mapped=() cycle=() cycle2=()
-local c bare reset=$'\e[0m'
+local bare reset=$'\e[0m'
 for (( j = 2; j <= $#map; j += 2 )); do
   -ftb-color ${map[j]%%\|*} && mapped+=($REPLY)
 done

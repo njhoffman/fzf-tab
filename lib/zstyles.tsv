@@ -1,0 +1,66 @@
+# The zstyles fzf-tab reads, under ':fzf-tab:CONTEXT' (README: upstream's in "Configure", the
+# fork's in "Fork additions"). A test fails when the code reads a zstyle with no row here. fzx's
+# fzftab:settings mode reads this file and offers the kinds its editor knows (one, any, text,
+# numbers, number, bool).
+# NAME<TAB>KIND<TAB>VALUES<TAB>DEFAULT<TAB>SUMMARY<TAB>ORIGIN
+# KIND: one (one of VALUES), any (any of VALUES, space-separated), bool (yes or no), text (free
+# text; VALUES: suggestions), number, numbers (VALUES numbers, space-separated), key and keys (fzf
+# key names), style (style words: a color name, #rrggbb, 0-255, SGR parameters, bold dim italic
+# underline reverse), styles (one style per group, | between a style and its second color),
+# list (words), map (PATTERN VALUE pairs), command (shell code), path. VALUES and DEFAULT: - for
+# none. ORIGIN: upstream (Aloxaf's) or fork.
+accept-line	key	-	-	the key that accepts the pick and runs the command line	upstream
+active-group-style	any	bold italic underline reverse none	bold	the active group's name in the header after a group switch	upstream
+back-trigger	keys	-	-	keys that close the list, take the line back a word and list there	fork
+continuous-trigger	keys	-	/	keys that accept the pick and complete again	upstream
+debug-command	command	-	-	a command run instead of fzf (tests)	upstream
+default-color	style	-	-	the color of a group with none of its own	upstream
+description-prefix	text	-- 	-- 	the separator before a row's description	fork
+description-prefix-style	style	-	-	the separator's style	fork
+description-style	style	-	-	the style of a row's description	fork
+disabled-on	one	any files none	none	where fzf-tab stays off and zsh lists	upstream
+file-icon-command	command	-	-	a command that prints an icon for each file row's path	fork
+focus-reporting	one	off restore	off	the terminal's focus reporting after fzf: left off, or turned on again	fork
+fzf-bindings	list	-	-	fzf --bind entries added to fzf-tab's own	upstream
+fzf-bindings-default	list	-	-	fzf --bind entries in place of fzf-tab's own	upstream
+fzf-command	text	fzf ftb-tmux-popup	fzf	the command that shows the list	upstream
+fzf-flags	list	-	-	flags added to fzf's command line	upstream
+fzf-min-height	number	-	0	the list's smallest height	upstream
+fzf-pad	number	-	2	lines added to the list's height for fzf's own	upstream
+fzf-preview	command	-	-	the preview, run for the highlighted row	upstream
+fzf-tmux-width-factor	number	-	5	cells added to the widest candidate to size the popup	fork
+group-color-map	map	-	-	PATTERN STYLE pairs: the groups whose plain name matches PATTERN in STYLE	fork
+group-colors	styles	-	-	the group colors, in turn, for groups no map row names	upstream
+group-colors-secondary	styles	-	-	each group's second color, from a name's second word on	fork
+group-header-align	one	left center	left	with columns: each name left or centered	fork
+group-header-brackets	one	always focus none	-	[ ] around the names: always, the active one only, none	fork
+group-header-layout	one	columns compact	columns	each name in a column as wide as the longest, or one space on each side	fork
+group-header-preset	text	brackets brackets-bold focus-brackets focus-brackets-bold underline-brackets-bold no-brackets	-	the header's decorations: brackets, focus-brackets or no-brackets, then the active name's styles, dash-separated	fork
+group-header-style	any	bold dim italic underline reverse	-	attributes for every name in the header line	fork
+group-log	path	-	-	a file each list's group names and command are added to	fork
+group-order	list	-	*command* (*option*|*switch*|*flag*) * (*file*|*director*|*path*)	group patterns in the order their groups are listed	fork
+group-row-source	map	-	-	PATTERN COMMAND pairs: a matching group shows the rows COMMAND prints	fork
+group-row-source-timeout	number	-	2	seconds a group-row-source COMMAND may run	fork
+placement-cycle	key	-	-	the key that reopens the list in the next placement	fork
+placement-toggle	key	-	-	the key that reopens the list inline or in the popup	fork
+placements	list	inline popup split:down,40% float	inline popup	the placements placement-cycle goes through	fork
+popup-border-color	text	-	fg=black	the popup border's tmux style	fork
+popup-border-style	one	single rounded double heavy simple padded none	rounded	the popup border's lines	fork
+popup-layout	one	horizontal vertical right left up down	-	the popup's preview beside the list (horizontal) or below it (vertical)	fork
+popup-max-height	number	-	-	the most list rows in the popup (it adds 4)	fork
+popup-max-width	number	-	-	the popup's widest, in cells	fork
+popup-min-size	numbers	2	0 0	the popup's smallest width and height	upstream
+popup-pad	numbers	2	0 0	added to the popup's width and height	upstream
+popup-smart-tab	bool	-	yes	Tab and Shift-Tab move up and down as the popup's layout lists	upstream
+popup-smart-tab-bindings	list	-	tab:up btab:down	the bindings popup-smart-tab uses	fork
+prefix	text	· 	· 	the text before every row (with a descriptions format)	upstream
+preview-colors	map	-	-	ROLE STYLE pairs for the preview's colors ($ftb_preview_colors)	fork
+preview-dump	list	aliases functions parameters	-	what the preview gets dumped from the shell	fork
+print-query	key	-	alt-enter	the key that inserts the query instead of a pick	upstream
+prompt-group-color	bool	-	no	the prompt in the color of the highlighted row's group	fork
+query-string	any	prefix input first longest	prefix input first	where the first query comes from	upstream
+show-group	one	full brief none quiet	full	the group headers: full (every group), brief (only with several), none, quiet	upstream
+single-group	any	color header prefix	-	with a single group: keep its color, its header, its prefix	upstream
+split-switches	bool	-	no	switches in a group with other words move to a group of their own	fork
+switch-group	keys	-	F1 F2	previous group, next group, and (fork) the highlighted row's group	upstream
+use-fzf-default-opts	bool	-	no	FZF_DEFAULT_OPTS in fzf-tab's fzf (and its popup)	upstream

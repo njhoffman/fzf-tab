@@ -1007,6 +1007,24 @@
 >^[[0m^[[31m ^[[32m ^[[32m
 >^[[33;2m ^[[36m ^[[36m
 
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
+    local _ftb_curcontext=cwords
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    local -Ua _ftb_groups=('[a]' '[b]' '[c]' '[d]')
+    local -a _ftb_group_colors=($'\e[31m') group_colors group_colors2
+    zstyle ':fzf-tab:cwords' group-colors 'bold red' $'\e[32m' '#5fafff | yellow' '38;5;80 | blue'
+    zstyle ':fzf-tab:cwords' group-colors-secondary '' 'dim' '' 'green'
+    -ftb-group-colors
+    print -r -- ${(V)group_colors}
+    print -r -- "${(V)group_colors2[1]}|${(V)group_colors2[2]}|${(V)group_colors2[3]}|${(V)group_colors2[4]}"
+    zstyle -d ':fzf-tab:cwords'
+  )
+0:group-colors and group-colors-secondary take style words or escapes; "STYLE | STYLE2" unless secondary has one
+>^[[1;31m ^[[32m ^[[38;2;95;175;255m ^[[38;5;80m
+>|^[[2m|^[[33m|^[[32m
+
   comptesteval 'zstyle ":fzf-tab:*" group-colors-secondary $'"'"'\e[33m'"'"'; zstyle ":fzf-tab:*" description-prefix "· "; zstyle ":fzf-tab:*" description-style blue'
   comptesteval '_tst() { local -a a=("rec\ add:first" "-c,\ --ctx:second" "one:third"); _describe word a }'
   comptest $'tst \t'
@@ -1998,6 +2016,30 @@
 >gamma
 >no errors
 
+  () {
+    emulate -L zsh -o extended_glob
+    # every zstyle the code reads (-ftb-zstyle NAME, or zstyle ... ':fzf-tab:...' NAME), against
+    # lib/zstyles.tsv; command and extra-opts are the old configuration fzf-tab warns about
+    local src=$ZTST_srcdir/.. line
+    local -a read=() spec=() rows
+    for line in ${(f)"$(command grep -rhoE -- "-ftb-zstyle (-[a-zA-Z]+ )*[a-z][a-z0-9-]+|zstyle (-[a-zA-Z]+ )*[\"']?:fzf-tab:[^ ]* [a-z][a-z0-9-]+" $src/fzf-tab.zsh $src/lib)"}; do
+      read+=(${line##* })
+    done
+    read=(${(u)read:#(command|extra-opts)})
+    rows=(${(f)"$(command grep -v '^#' $src/lib/zstyles.tsv)"})
+    spec=(${rows%%$'\t'*})
+    # (:| inside a quoted string gives the whole array: each difference into an array first)
+    local -a missing=(${read:|spec}) extra=(${spec:|read}) short=(${(M)rows:#^*$'\t'*$'\t'*$'\t'*$'\t'*$'\t'*})
+    print -r -- "read, not in the spec: $missing"
+    print -r -- "in the spec, not read: $extra"
+    print -r -- "rows without 6 columns: $short"
+  }
+0:lib/zstyles.tsv has a row for every zstyle the code reads, and none it does not
+>read, not in the spec: 
+>in the spec, not read: 
+>rows without 6 columns: 
+
 %clean
 
   zmodload -ui zsh/zpty
+

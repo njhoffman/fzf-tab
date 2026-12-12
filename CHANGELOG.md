@@ -7,6 +7,17 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.74] - 2026-12-12
+
+### Added
+
+- `lib/zstyles.tsv`: every zstyle fzf-tab reads, with its kind, values, default, summary and
+  origin (upstream or fork), for tools that edit them (fzx's settings mode). A test fails when the
+  code reads a zstyle with no row, or a row names one the code does not read.
+- `group-colors` and `group-colors-secondary` take style words as the other color zstyles do
+  (`'bold red'`, `'#5fafff'`, `38;5;80`), besides escape sequences; a `group-colors` entry
+  `STYLE | STYLE2` gives its group's second color too.
+
 ## [1.3.0+nj.73] - 2026-12-12
 
 ### Added

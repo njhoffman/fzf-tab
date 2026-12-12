@@ -326,11 +326,11 @@ stopped a single match from completing (0.234.2).
 
 ### Features, docs, consistency
 
-- [ ] **A spec of the fork's zstyles in the repo.** (p2) [refactor] (added 2026-12-12) `lib/zstyles.tsv` with
+- [x] **A spec of the fork's zstyles in the repo.** (p2) [refactor] (added 2026-12-12) (done 2026-12-12 11:46) `lib/zstyles.tsv` with
   NAME, KIND, VALUES, DEFAULT, SUMMARY; fzx's settings.tsv reads it (its copy has drifted: it calls
   split-switches "switches with several names in rows of their own"), README's table can come from it, and a
   test fails when a zstyle the code reads has no row.
-- [ ] **Color zstyles take two forms.** (p2) [refactor] (added 2026-12-12) `group-colors` and
+- [x] **Color zstyles take two forms.** (p2) [refactor] (added 2026-12-12) (done 2026-12-12 11:46) `group-colors` and
   `group-colors-secondary` take escape sequences, the others style words (`~/.shell` calls the private
   `-ftb-color`). Accept style words there too: a value not starting with `\e` goes through `-ftb-color`
   (`lib/-ftb-group-colors:17-18`). Also `group-header-style` takes attributes only (`lib/-ftb-generate-header`).

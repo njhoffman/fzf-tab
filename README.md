@@ -161,6 +161,8 @@ For more information, please see [Wiki#Configuration](https://github.com/Aloxaf/
 ## Fork additions
 
 This fork (`njhoffman/fzf-tab`) adds these zstyles to upstream's; see CHANGELOG.md for when.
+`lib/zstyles.tsv` lists every zstyle fzf-tab reads, upstream's and the fork's, with its kind,
+values, default and a summary (fzx's settings mode reads it; a test keeps it complete).
 
 Continuous completion:
 
@@ -227,9 +229,12 @@ zstyle ':fzf-tab:*' split-switches yes
 zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af' '(*option*|*switch*)' '#005fff' file blue
 # a second color: a name of several words (`recommend add` in a row, `docker command` in the
 # header) has its words after the first in it, not after a word ending in a comma (`-c, --ctx`).
-# In group-color-map as "STYLE | STYLE2"; for group-colors' cycle, escape sequences by place
+# In group-color-map as "STYLE | STYLE2"; for group-colors' cycle, group-colors-secondary by
+# place, or "STYLE | STYLE2" in group-colors itself. group-colors and group-colors-secondary take
+# a style (one entry per group: 'bold red') or an escape sequence, as upstream's group-colors does
 zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af | #5f87af'
-zstyle ':fzf-tab:*' group-colors-secondary $'\e[38;5;67m' $'\e[38;5;110m'
+zstyle ':fzf-tab:*' group-colors-secondary '38;5;67' '#87afd7'
+zstyle ':fzf-tab:*' group-colors 'red' '#5fafff | yellow' $'\e[32m'
 # the description after a candidate's " -- " in its own style (default: the group's color)
 zstyle ':fzf-tab:*' description-style gray italic
 # the text that stands for zsh's "-- " before a description (default: "-- "), and its style
