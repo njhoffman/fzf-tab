@@ -168,6 +168,12 @@ same 88 and 27, none new; the items below came out of it.
 
 ## Completed
 
+### Placements (completed 2026-12-11)
+
+- [x] **Placements like fzx's.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 20:23) `placements` (inline, split:DIR,SIZE,
+  popup, float:SPEC) cycled by `placement-cycle` (ctrl-^ in ~/.shell); a popup or float reopens at the
+  window's new size after a resize, with its query and cursor.
+
 ### Loading (completed 2026-11-22)
 
 - [x] **zinit loads the local `upstream` branch, not `master`.** (p1) [chore] (done 2026-11-22 03:10) The checkout was

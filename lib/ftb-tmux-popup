@@ -152,18 +152,78 @@ fi
 if [[ "$fzf_default_opts ${fzf_default_opts_file:+$(<$fzf_default_opts_file)}" == *--(tmux|popup)* ]]; then
   fzf_opts+=(--no-tmux)
 fi
-echo -E "env FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAULT_OPTS_FILE=${(qq)fzf_default_opts_file} SHELL=$ZSH_NAME \
+# Placement (-ftb-fzf's $_ftb_placement, the placements zstyle): popup (the default), split:DIR[,SIZE]
+# (a tmux pane beside this one: DIR down, up, right or left; SIZE as split-window's -l, 40% by
+# default) or float[:SPEC] (a floating tmux pane, tmux new-pane: SPEC in fzf's --popup syntax,
+# [center|top|bottom|left|right][,W[%]][,H[%]], center,80%,70% by default).
+local placement=${_ftb_placement:-popup}
+[[ $placement == float* ]] && ! command tmux list-commands new-pane &>/dev/null && placement=popup
+# A popup or float keeps its size when the window changes: fzf listens on a socket, and a
+# window-resized hook (on this window while the list is open) asks it, once the size has held for
+# 300 ms, to write its query and cursor to relaunch.$$ and close; -ftb-fzf opens it again, sized
+# for the window as it is now. Splits and inline fzf follow by themselves.
+# (fzf takes a --listen path as a Unix socket only when it ends in .sock)
+local sock=$tmp_dir/sock-$$.sock hook= resized=$tmp_dir/resized-$$
+if [[ $placement == (popup|float)* && -n $commands[curl] ]]; then
+  fzf_opts+=(--listen=$sock)
+  hook="window-resized[$(( $$ % 1000000 ))]"
+  local size_fmt='#{window_width}x#{window_height}'
+  local post='execute-silent(printf "%s\n%s\n" {q} "$FZF_POS" > '${(q)tmp_dir}/relaunch.$$')+abort'
+  print -r -- "zmodload zsh/zselect
+s=\$(tmux display-message -p -t ${(q)TMUX_PANE} ${(q)size_fmt})
+zselect -t 30
+[[ \$s == \$(tmux display-message -p -t ${(q)TMUX_PANE} ${(q)size_fmt}) && -S ${(q)sock} ]] || exit 0
+curl -s --max-time 2 --unix-socket ${(q)sock} http://localhost -d ${(q)post} >/dev/null" > $resized
+  command tmux set-hook -w -t $TMUX_PANE $hook "run-shell -b 'zsh -f $resized'"
+fi
+
+# a pane's shell has tmux's environment, not this one's: PATH goes with fzf's own variables
+echo -E "env PATH=${(qq)PATH} FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAULT_OPTS_FILE=${(qq)fzf_default_opts_file} SHELL=$ZSH_NAME \
   $commands[fzf] ${(qq)fzf_opts[@]} \
   < $tmp_dir/completions.$$ > $tmp_dir/result-$$" > $tmp_dir/fzf-$$
 {
-  tmux popup -x $popup_x -y $popup_y \
-       -b $popup_border_style \
-       -S $popup_border_color \
-       -w $popup_width -h $popup_height \
-       -d $PWD -E ". $tmp_dir/fzf-$$" || ret=$?
-  echo -E "$(<$tmp_dir/result-$$)"
+  case $placement in
+    (split*|float*)
+      local -a pane_cmd
+      local spec=${${placement#(split|float)}#:} pane rc_file=$tmp_dir/rc-$$
+      if [[ $placement == split* ]]; then
+        local -a parts=(${(s:,:)spec})
+        case ${parts[1]:-down} in
+          (up) pane_cmd=(split-window -v -b) ;;
+          (right) pane_cmd=(split-window -h) ;;
+          (left) pane_cmd=(split-window -h -b) ;;
+          (*) pane_cmd=(split-window -v) ;;
+        esac
+        pane_cmd+=(-l ${parts[2]:-40%})
+      else
+        -ftb-float-geometry ${spec:-center,80%,70%} $window_width $window_height
+        pane_cmd=(new-pane ${=REPLY})
+        # -A: over a zoomed pane, which a floating pane would otherwise unzoom for good
+        [[ $(command tmux list-commands new-pane 2>/dev/null) == *\[-[A-Za-z]#A* ]] && pane_cmd+=(-A)
+      fi
+      pane=$(command tmux $pane_cmd -P -F '#{pane_id}' -c $PWD \
+        "zsh -fc ${(qq):-. $tmp_dir/fzf-$$; print \$? > $rc_file}") || ret=1
+      # until fzf ends (its status in rc-$$) or the pane is gone (killed: no status, an abort)
+      zmodload zsh/zselect
+      integer i=0
+      while [[ -n $pane && ! -s $rc_file ]]; do
+        zselect -t 5
+        (( ++i % 20 )) || command tmux has-session -t $pane 2>/dev/null || break
+      done
+      [[ -s $rc_file ]] && ret=$(<$rc_file) || ret=130
+      ;;
+    (*)
+      tmux popup -x $popup_x -y $popup_y \
+           -b $popup_border_style \
+           -S $popup_border_color \
+           -w $popup_width -h $popup_height \
+           -d $PWD -E ". $tmp_dir/fzf-$$" || ret=$?
+      ;;
+  esac
+  echo -E "$(<$tmp_dir/result-$$ 2>/dev/null)"
 } always {
-  command rm $tmp_dir/*-$$
+  [[ -n $hook ]] && command tmux set-hook -u -w -t $TMUX_PANE $hook 2>/dev/null
+  command rm -f $tmp_dir/*-$$ $sock
   (( $+IN_FZF_TAB )) || command rm $tmp_dir/completions.$$
 }
 

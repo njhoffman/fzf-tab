@@ -314,9 +314,23 @@ zstyle ':fzf-tab:*' popup-layout horizontal
 # a key that closes the list and opens it again, with its query, in the other place: the
 # popup or fzf in the terminal (this list only: the next completion uses fzf-command)
 zstyle ':fzf-tab:*' placement-toggle alt-^
+# a key that opens the list again, with its query, in the next of placements (default: inline
+# popup): inline, popup, split:DIR[,SIZE] (a tmux pane beside this one: DIR down up right left,
+# SIZE as split-window -l, 40% by default) or float[:SPEC] (a floating tmux pane, tmux's
+# new-pane: SPEC in fzf's --popup syntax, [center|top|bottom|left|right][,W[%]][,H[%]], by default
+# center,80%,70%). Entries that cannot run are skipped: all but inline outside tmux, float
+# without new-pane
+zstyle ':fzf-tab:*' placement-cycle ctrl-^
+zstyle ':fzf-tab:*' placements inline split:down,40% popup float
 ```
 
-`FZF_TAB_PLACEMENT=popup` or `inline` picks the place for one completion over `fzf-command`,
+A popup or a float keeps its size when the tmux window changes, so while one is open a
+`window-resized` hook on the window waits until the size has held for 300 ms, then has fzf (over
+`--listen`, with curl) close and leave its query and cursor; the list opens again in the same
+place, sized for the window, with both. Inline fzf and splits follow a resize by themselves, and
+fzf reads `--preview-window`'s `<N(...)` alternative again each time.
+
+`FZF_TAB_PLACEMENT=popup` or `inline` (or any placements entry) picks the place for one completion over `fzf-command`,
 for a widget of its own on another key:
 
 ```zsh

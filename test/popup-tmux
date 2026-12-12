@@ -6,15 +6,33 @@
 # and copies the completion rows that file reads to $POPUP_LOG.rows and
 # fzf-tab's temporary directory to $POPUP_LOG.tmp (the preview's init file
 # pointed at the copy)
+# split-window and new-pane log their arguments to $POPUP_LOG.panes and run the pane's command
+# (the last argument) on the spot, printing a pane id; set-hook logs to $POPUP_LOG.hooks;
+# list-commands new-pane answers only with $POPUP_NEWPANE set. $POPUP_RELAUNCH, on the first popup
+# only, is written where a window resize would leave the query and cursor (relaunch.PID).
 case $1 in
   display-message) echo "$POPUP_SCREEN" ;;
+  list-commands) [ -n "$POPUP_NEWPANE" ] && echo "new-pane (newp) [-AbCdh] [-x width] [shell-command]" || exit 1 ;;
+  has-session) exit 0 ;;
+  set-hook) shift; echo "set-hook $*" >>"$POPUP_LOG.hooks" ;;
+  split-window|new-pane)
+    echo "$*" >>"$POPUP_LOG.panes"
+    for a; do last=$a; done
+    sh -c "$last"
+    echo %9
+    ;;
   popup)
     shift
+    echo "popup $*" >>"$POPUP_LOG.all"
     echo "popup $*" >"$POPUP_LOG"
     for a; do last=$a; done
     cat "${last#. }" >>"$POPUP_LOG"
     # the rows fzf would show, for tests that run its preview
     rows=$(sed -n 's/.* < \([^ ]*\) > .*/\1/p' "${last#. }")
+    if [ -n "$POPUP_RELAUNCH" ] && [ ! -e "$POPUP_LOG.relaunched" ]; then
+      : >"$POPUP_LOG.relaunched"
+      printf '%b' "$POPUP_RELAUNCH" >"$(dirname "$rows")/relaunch.$(basename "$rows" | sed 's/.*\.//')"
+    fi
     [ -n "$rows" ] && cp "$rows" "$POPUP_LOG.rows"
     # and fzf-tab's files the preview reads (gone once completion ends)
     [ -n "$rows" ] && rm -rf "$POPUP_LOG.tmp" && cp -r "$(dirname "$rows")" "$POPUP_LOG.tmp"

@@ -149,15 +149,23 @@ local reload_command="$commands[zsh] -f $FZF_TAB_HOME/lib/ftb-switch-group $$ $h
 # placement-toggle key closes fzf and opens the same list, with its query, in the other.
 # The default goes through ftb-fzf, which runs the fzf binary ($commands[fzf]) past any fzf
 # function or alias; another fzf-command (sk, fzf with flags) runs as configured.
-local placement_toggle inline_command=$fzf_command
+# placements: the entries placement-cycle steps through, in order: inline, popup, split:DIR[,SIZE]
+# and float[:SPEC] (ftb-tmux-popup runs the last three; entries that cannot run here are skipped:
+# all but inline outside tmux, float without tmux's new-pane). $FZF_TAB_PLACEMENT may name any of
+# them.
+local placement_toggle placement_cycle inline_command=$fzf_command _ftb_placement
+local -a placements
 -ftb-zstyle -s placement-toggle placement_toggle
+-ftb-zstyle -s placement-cycle placement_cycle
+-ftb-zstyle -a placements placements || placements=(inline popup)
 [[ $inline_command == ftb-tmux-popup ]] && inline_command=fzf
 [[ $inline_command == fzf ]] && inline_command=ftb-fzf
 case ${FZF_TAB_PLACEMENT-} in
-  popup) fzf_command=ftb-tmux-popup ;;
   inline) fzf_command=$inline_command ;;
+  ?*) fzf_command=ftb-tmux-popup _ftb_placement=$FZF_TAB_PLACEMENT ;;
 esac
 [[ $fzf_command == fzf ]] && fzf_command=ftb-fzf
+[[ $fzf_command == ftb-tmux-popup ]] && _ftb_placement=${_ftb_placement:-popup} || _ftb_placement=inline
 local use_tmux_popup=0
 
 # ftb-fzf and ftb-tmux-popup are autoloaded functions (fzf-tab.zsh): called by
@@ -189,8 +197,8 @@ fi
 # focus-reporting restore turns it on again after, for a shell that wants it on
 # at the prompt (fzf-tab cannot ask the terminal whether it was on).
 
-local out query=$_ftb_query
-local -a out_lines
+local out query=$_ftb_query relaunch=$tmp_dir/relaunch.$$
+local -a out_lines restore_pos=()
 while true; do
   if [[ $fzf_command == ftb-tmux-popup ]]; then
     use_tmux_popup=1
@@ -209,7 +217,7 @@ while true; do
     --bind="${switch_group[1]}:reload($reload_command -1),${switch_group[2]}:reload($reload_command 1)" \
     --cycle \
     --delimiter='\x00' \
-    --expect=${(j:,:)continuous_triggers},$print_query,$accept_line${placement_toggle:+,$placement_toggle} \
+    --expect=${(j:,:)continuous_triggers},$print_query,$accept_line${placement_toggle:+,$placement_toggle}${placement_cycle:+,$placement_cycle} \
     --header-lines=$header_lines \
     --height=${FZF_TMUX_HEIGHT:=$(( min(max(lines, fzf_min_height), LINES / 3 * 2)  ))} \
     --layout=reverse \
@@ -221,7 +229,7 @@ while true; do
     --no-history \
     ${fzf_preview:+--preview=. ${(q)tmp_dir}/ftb_preview_init.$$ {f}$'\n'$fzf_preview} \
     $no_preview \
-    $fzf_flags < $tmp_dir/completions.$$)
+    $fzf_flags $restore_pos < $tmp_dir/completions.$$)
   ret=$?
 
   [[ $focus_reporting == restore ]] && { print -n -- '\e[?1004h' >/dev/tty } 2>/dev/null
@@ -230,11 +238,44 @@ while true; do
     echoti cuu1 >/dev/tty
   fi
 
-  # the placement-toggle key: the same list, with its query, in the other placement
+  restore_pos=()
+  # closed by a window resize (ftb-tmux-popup's hook): the same placement again, sized for the
+  # window now, with the query and the cursor where they were
+  if [[ -s $relaunch ]]; then
+    local -a saved=("${(@f)$(<$relaunch)}")
+    command rm -f $relaunch
+    query=$saved[1]
+    [[ $saved[2] == <1-> ]] && restore_pos=(--bind="result-final:pos($saved[2])+unbind(result-final)")
+    continue
+  fi
   out_lines=("${(@f)out}")
-  if [[ -n $placement_toggle && $out_lines[2] == $placement_toggle ]]; then
+  # the placement-toggle key: the same list, with its query, inline or in a popup (from a split or
+  # a float: inline)
+  if [[ -n $placement_toggle && $out_lines[2] == "$placement_toggle" ]]; then
     query=$out_lines[1]
-    (( use_tmux_popup )) && fzf_command=$inline_command || fzf_command=ftb-tmux-popup
+    if (( use_tmux_popup )); then
+      fzf_command=$inline_command _ftb_placement=inline
+    else
+      fzf_command=ftb-tmux-popup _ftb_placement=popup
+    fi
+    continue
+  fi
+  # the placement-cycle key: the next of placements that can run here
+  if [[ -n $placement_cycle && $out_lines[2] == "$placement_cycle" ]]; then
+    query=$out_lines[1]
+    local -i at=${placements[(ie)$_ftb_placement]} step ix
+    local next=
+    for (( step = 1; step <= $#placements; step++ )); do
+      # (the index first: a subscript starting with ( is read as subscript flags)
+      (( ix = (at - 1 + step) % $#placements + 1 ))
+      next=$placements[ix]
+      [[ $next == inline ]] && break
+      [[ -n $TMUX_PANE ]] || continue
+      [[ $next == float* ]] && ! command tmux list-commands new-pane &>/dev/null && continue
+      break
+    done
+    _ftb_placement=$next
+    [[ $next == inline ]] && fzf_command=$inline_command || fzf_command=ftb-tmux-popup
     continue
   fi
   break

@@ -750,6 +750,7 @@
 0:group-color-map: the first pattern a group's name matches gives its color, over the position's
 >^[[0m^[[38;2;0;215;175m ^[[0m^[[31m ^[[0m^[[38;2;0;95;255m ^[[0m^[[38;2;0;215;175m
 
+
   comptesteval 'zstyle ":fzf-tab:*" description-style gray italic'
   comptesteval '_tst() { local -a a=("one:first" "two:second"); _describe word a }'
   comptest $'tst \t'
@@ -929,6 +930,54 @@
 >C0:{alpha}
 >C0:{beta}
 >placement-inline-from-popup-command
+
+  mkdir -p popup-bin
+  ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
+  ln -sf $ZTST_srcdir/select popup-bin/fzf
+  print -r -- $'#!/bin/sh\necho inline "$@" >> "$POPUP_LOG.inline"; cat >/dev/null; printf \'qq\\nctrl-^\\n\'' > popup-bin/inl
+  chmod +x popup-bin/inl
+  comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command $PWD/popup-bin/inl; zstyle ':fzf-tab:*' placement-cycle ctrl-^"
+  comptesteval "zstyle ':fzf-tab:*' placements inline float 'split:right,30%' popup"
+  comptesteval '_tst() { compadd alpha beta }'
+  rm -f popup.log*
+  # without new-pane the float is skipped: the split, which runs fzf in its pane
+  comptest $'tst \t'
+  [[ $(<popup.log.inline) == *--expect=*",ctrl-^"* ]] && print cycle-expected
+  [[ $(<popup.log.panes) == "split-window -h -l 30% -P -F #{pane_id} -c "* ]] && print split-right-30
+  [[ ! -e popup.log.all ]] && print float-skipped
+  rm -f popup.log*
+  # with new-pane: a float, centered, its border around 80% x 70% of the 120 x 40 window
+  comptesteval "export POPUP_NEWPANE=1"
+  comptest $'tst \t'
+  [[ $(<popup.log.panes) == "new-pane -x 98 -y 30 -X 11 -Y 5 -A -P "* ]] && print float-centered
+  [[ $(<popup.log.hooks) == *"set-hook -w -t %1 window-resized["*"set-hook -u -w -t %1 window-resized["* ]] && print hook-set-and-unset
+  rm -f popup.log*
+  # a resize closes a popup with its query and cursor: it opens again with both
+  comptesteval "unset POPUP_NEWPANE; FZF_TAB_PLACEMENT=popup; export POPUP_RELAUNCH='q2\n3\n'"
+  comptest $'tst \t'
+  [[ $(grep -c '^popup ' popup.log.all) == 2 ]] && print popup-twice
+  [[ $(<popup.log) == *"'--query=q2'"*"'--bind=result-final:pos(3)+unbind(result-final)'"* ]] && print relaunch-kept-query-and-cursor
+  comptesteval "unset FZF_TAB_PLACEMENT TMUX_PANE POPUP_RELAUNCH; zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:*' placement-cycle; zstyle -d ':fzf-tab:*' placements"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  rm -rf popup-bin popup.log*
+0:placement-cycle: the next of placements that can run here (a split, a float); a resize reopens a popup with its query and cursor
+>line: {tst }{}
+>QUERY:{}
+>C0:{alpha}
+>C0:{beta}
+>cycle-expected
+>split-right-30
+>float-skipped
+>line: {tst }{}
+>QUERY:{}
+>C0:{alpha}
+>C0:{beta}
+>float-centered
+>hook-set-and-unset
+>line: {tst }{}
+>popup-twice
+>relaunch-kept-query-and-cursor
 
   (
     fpath=($ZTST_srcdir/../lib $fpath)

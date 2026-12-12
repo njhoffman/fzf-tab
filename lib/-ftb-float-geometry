@@ -1,0 +1,36 @@
+#!/hint/zsh
+# -ftb-float-geometry SPEC WIDTH HEIGHT: tmux new-pane's "-x W -y H -X X -Y Y" in REPLY for a floating
+# pane in a window WIDTH x HEIGHT. SPEC is fzf's --popup syntax: [center|top|bottom|left|right][,W[%]][,H[%]]
+# (one size: both at the center, the width on the left or right, the height at the top or bottom).
+# The sizes are what is inside: the pane's border takes a cell on each side.
+
+emulate -L zsh -o extended_glob
+local pos=center t w h
+integer ww=$2 wh=$3 x y
+local -a sizes=()
+for t in ${(s:,:)1}; do
+  case $t in
+    (center|top|bottom|left|right) pos=$t ;;
+    (<->|<->%) sizes+=($t) ;;
+  esac
+done
+case $pos:$#sizes in
+  (*:0) w=50% h=50% ;;
+  (center:1) w=$sizes[1] h=$sizes[1] ;;
+  (left:1|right:1) w=$sizes[1] h=100% ;;
+  (top:1|bottom:1) w=100% h=$sizes[1] ;;
+  (*) w=$sizes[1] h=$sizes[2] ;;
+esac
+[[ $w == *% ]] && w=$(( ww * ${w%\%} / 100 ))
+[[ $h == *% ]] && h=$(( wh * ${h%\%} / 100 ))
+(( w = w + 2, h = h + 2 ))
+(( w > ww )) && w=$ww
+(( h > wh )) && h=$wh
+(( x = (ww - w) / 2, y = (wh - h) / 2 ))
+case $pos in
+  (left) x=0 ;;
+  (right) x=$(( ww - w )) ;;
+  (top) y=0 ;;
+  (bottom) y=$(( wh - h )) ;;
+esac
+REPLY="-x $w -y $h -X $x -Y $y"

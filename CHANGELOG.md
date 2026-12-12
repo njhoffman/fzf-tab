@@ -7,6 +7,20 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.37] - 2026-12-11
+
+### Added
+
+- `placement-cycle KEY` and `placements`: the open list moves to the next placement with its
+  query: inline, popup, `split:DIR[,SIZE]` (a tmux pane) or `float[:SPEC]` (a floating tmux pane,
+  tmux's new-pane), like fzx's placements.
+- A popup or float reopens at the window's new size after a tmux window resize (once it has
+  held 300 ms), with its query and cursor.
+
+### Fixed
+
+- `placement-toggle` with a key containing a glob character (`^`) never matched.
+
 ## [1.3.0+nj.36] - 2026-12-11
 
 ### Fixed
