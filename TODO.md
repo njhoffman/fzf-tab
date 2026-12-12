@@ -235,8 +235,8 @@ it in `-ftb-generate-complist`.
 
 Three read-only reviews (core code, the preview and config in `~/.shell`, features/docs/upstream), with
 repros on a copy of the repo. Upstream: nothing new since 2026-12-11 (still 24105b1, 87 issues, 27 PRs).
-Fixed at once in `~/.shell`: help previews ran for any `CMD-*` command (0.232.6), and the examples group
-stopped a single match from completing (0.232.7).
+Fixed at once in `~/.shell`: help previews ran for any `CMD-*` command (0.234.1), and the examples group
+stopped a single match from completing (0.234.2).
 
 ### Core (`fzf-tab.zsh`, `lib/`)
 
