@@ -1035,6 +1035,17 @@
 >C0:{alpha one}
 >C0:{beta two}
 
+  mkdir -p bsdir && : > 'bsdir/a\b' && : > 'bsdir/a\c'
+  comptesteval '_tst() { _files }'
+  comptest $'tst bsdir/\t'
+  rm -rf bsdir
+0:a file named with a backslash (_files adds it quoted, -Qf) is inserted as it is quoted
+>line: {tst bsdir/a\\b }{}
+>QUERY:{a\}
+>DESCRIPTION:{file}
+>C1:{a\b}
+>C1:{a\c}
+
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#headers' -q '\"\$query\"'"
 0:upstream's debug-command for the next cases (from upstream's test file)
 

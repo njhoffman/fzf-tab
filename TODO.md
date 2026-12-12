@@ -84,7 +84,7 @@ same 88 and 27, none new; the items below came out of it.
   sees have no side effects on reading (the module hashes are associations, skipped already).
   Test: a sequence seeded with `RANDOM=42` goes on the same across a dump.
 
-- [ ] **No way back to every group after switching.** (p3) [feature] (added 2026-12-03) Once `switch-group` selects
+- [x] **No way back to every group after switching.** (p3) [feature] (added 2026-12-03) (done 2026-12-11 20:28, nj.39: all is a stop between the last group and the first) Once `switch-group` selects
   a group (`ftb-switch-group` writes `current-group.$$`), the list shows only that group until fzf
   closes. Upstream PR #591 (issue #590, mergeable upstream) adds `cancel-group` and
   `cancel-group-or-exit` bindings; it touches `lib/-ftb-fzf` and `lib/ftb-switch-group`, both
@@ -108,7 +108,7 @@ same 88 and 27, none new; the items below came out of it.
   2026-12-11) (done 2026-12-11 17:58) `lib/ftb-tmux-popup:44` (upstream too): `${${fzf_opts/--height*}/--layout*}` is unanchored,
   so `--preview=... eza --layout=x {}` and a preview whose words dump holds `--height` are truncated
   (verified). Fix: `fzf_opts=(${fzf_opts:#--(height|layout)(|=*)})`.
-- [ ] **Files with a backslash in their name insert nothing.** (p2) [bug] (added 2026-12-11)
+- [x] **Files with a backslash in their name insert nothing.** (p2) [bug] (added 2026-12-11) (done 2026-12-11 20:50)
   `fzf-tab.zsh:118`: the carapace fix halves `\\` in every `compadd -Q` word, but `_path_files` adds
   already-quoted words with `-Qf`. Files `a\b` and `a\c`: `: dir/<Tab>`, pick one, the line stays
   `: dir/` (verified). Fix: unescape only words that are carapace's (not `-f`, or not equal to their

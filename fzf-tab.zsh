@@ -114,8 +114,9 @@ builtin unalias -m '[^+]*'
 
   # Strip carapace double-backslash quoting when original compadd used -Q
   # (upstream PR #584), before either path below stores the words: the C
-  # module's fzf-tab-compcap-generate never runs the zsh loop
-  (( ${_opts[(I)-Q]} )) && __hits=("${(@)__hits//\\\\/\\}")
+  # module's fzf-tab-compcap-generate never runs the zsh loop. Not file words
+  # (-f): _path_files adds them already quoted (-Qf), a\\b for a file a\b
+  (( ${_opts[(I)-Q]} )) && [[ -z $isfile ]] && __hits=("${(@)__hits//\\\\/\\}")
   if (( $+builtins[fzf-tab-compcap-generate] )); then
     fzf-tab-compcap-generate __hits __dscr __tmp_value
   else

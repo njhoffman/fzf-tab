@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.40] - 2026-12-11
+
+### Fixed
+
+- A file with a backslash in its name (`a\b`) inserted nothing: the carapace unquoting no longer
+  touches file words, which `_path_files` quotes itself, and the query from their common prefix is
+  the name unquoted, as fzf matches it.
+
 ## [1.3.0+nj.39] - 2026-12-11
 
 ### Changed
