@@ -240,7 +240,7 @@ stopped a single match from completing (0.232.7).
 
 ### Core (`fzf-tab.zsh`, `lib/`)
 
-- [ ] **A non-default `description-prefix` breaks picking and previews.** (p1) [bug] (added 2026-12-12)
+- [x] **A non-default `description-prefix` breaks picking and previews.** (p1) [bug] (added 2026-12-12) (done 2026-12-12 09:16)
   `lib/-ftb-generate-complist` (around 265): the prefix changes the row's text, and apply and the preview look
   rows up by the old text. With `description-prefix '> '`, `_describe` rows insert nothing and preview an
   empty `$word`. Verified (a ztst repro). The test at `test/fzftab.ztst:929` expects the broken `{tst }`. Fix:
@@ -285,7 +285,7 @@ stopped a single match from completing (0.232.7).
 
 ### Preview and config (`~/.shell`: `scripts/fzf-tab-preview`, `zsh/plugin-configs/fzf-tab.zsh`)
 
-- [ ] **A preview runs 5 to 7 help processes per cursor move.** (p1) [perf] (added 2026-12-12)
+- [~] **A preview runs 5 to 7 help processes per cursor move.** (p1) [perf] (added 2026-12-12)
   `fzf-tab-preview:667-711`: a value after a subcommand runs `CMD SUB WORD --help`, `CMD SUB --help`, two topic
   tries per word of the group name, then `CMD help WORD`, one after another, uncached: 1.3-2.8 s on musicman
   values, 5 s on `sleeve cache` providers (`sleeve help <unknown>` alone 1.2 s). Fix: cache `CMD [SUB] --help`

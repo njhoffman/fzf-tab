@@ -275,6 +275,16 @@ for candidate in "${(@)tcandidates}"; do
         rest=$'\e[0m'$primary$rest
       fi
     fi
+    # a description-prefix other than zsh's own changes the row's text: picks and the preview get
+    # the shown text back through _ftb_row_map (to its group-row-source text's row, if it has one)
+    if (( have_desc_prefix )); then
+      local oldplain=${field//$'\e'\[[0-9;]#m} newplain=$name$rest
+      newplain=${newplain//$'\e'\[[0-9;]#m}
+      if [[ $newplain != $oldplain ]]; then
+        (( ${+_ftb_row_map} )) || typeset -gA _ftb_row_map
+        (( $+_ftb_row_map[$newplain] )) || _ftb_row_map[$newplain]=${_ftb_row_map[$oldplain]-$oldplain}
+      fi
+    fi
     candidate=${candidate%%$'\0'*}$'\0'$name$rest$'\0'${candidate#*$'\0'*$'\0'}
   fi
   [[ $group_id == <-> ]] && candidate=$group_id$bs$candidate

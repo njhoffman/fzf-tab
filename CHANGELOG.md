@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.68] - 2026-12-12
+
+### Fixed
+
+- A `description-prefix` other than `-- ` no longer breaks described rows: picking one inserted
+  nothing, and its preview got an empty `$word`. The prefix changed the row's text, which picks and
+  previews look the row up by.
+
 ## [1.3.0+nj.67] - 2026-12-12
 
 ### Fixed
