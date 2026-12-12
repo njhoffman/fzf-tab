@@ -35,7 +35,28 @@ if (( $#_ftb_groups == 1 )); then
   -ftb-zstyle -m single-group color || { group_colors=("$default_color") group_colors2=() }
 fi
 
-if (( $+builtins[fzf-tab-candidates-generate] )); then
+# the rows without a file among them (and no brief show-group, which compares each row's word):
+# built with whole-array substitutions, not a loop over the rows (12k rows: 330 ms looped). A row is
+# TEXT\2...\0group\0N...\0word\0WORD; the group field is the last \0group\0N, as in -ftb-order-groups
+local -i fast_rows=0
+local nul=$'\0' stx=$'\2'
+if (( ! $+builtins[fzf-tab-candidates-generate] )) && [[ $show_group != brief ]] &&
+   (( ! ${#${(M)_ftb_compcap:#*${nul}realdir$nul*}} )); then
+  fast_rows=1
+  # (in a function of its own, as the display's below: its heap goes when it returns)
+  () {
+  local -aU _words=("${(@)_ftb_compcap##*${nul}word$nul}")
+  (( $#_words > 1 )) && same_word=0
+  local _gkey=${nul}group$nul
+  tcandidates=("${(@)_ftb_compcap/(#b)(#s)([^$stx]#)$stx*${_gkey}(<->)(|$nul*)(#e)/$match[2]$bs${group_colors[$match[2]]-}$prefix$nul$match[2]$bs$match[1]$nul}")
+  # (rows without a group: the ones still holding their \2)
+  tcandidates=("${(@)tcandidates/(#b)(#s)([^$stx]#)$stx*/$default_color$nul$match[1]$nul}")
+  }
+fi
+
+if (( fast_rows )); then
+  :
+elif (( $+builtins[fzf-tab-candidates-generate] )); then
   fzf-tab-candidates-generate
 else
   for k _v in "${(@ps:\2:)_ftb_compcap}"; do
@@ -229,7 +250,69 @@ if (( have_secondary )); then
   done
 fi
 local -i have_row_display=$#row_display have_icons=$#file_icons
+# no icon, row-source display or file row: the loop below done with whole-array substitutions (12k
+# rows: 300 ms looped, 1.3 s with description-style, -prefix and second colors). Each row is
+# [N\b]HEAD\0[N\b]FIELD\0TAIL; FIELD is NAME, then from the first " -- " (any spaces) REST. While
+# they are styled, \3 stands between NAME and REST.
+local -i fast_display=0
+if (( ! have_row_display && ! have_icons && ! $#file_rows_seen )); then
+  fast_display=1
+  local mk=$'\3' rst=$'\e[0m' sep_pat='[[:space:]]--[[:space:]]'
+  local -a rows
+  # the group's number kept in front, every other N\b out
+  rows=("${(@)tcandidates/(#b)(#s)((<->)$bs|)(*)/$match[1]${match[3]//[0-9]#$bs}}")
+  # (in a function of its own: zsh frees the heap memory of these expansions when it returns. Held
+  # to the end of this one, each array of 12k rows made the next expansion slower: 4.7 s, not 1.1)
+  () {
+  if [[ -n $description_style$desc_prefix_style ]] || (( have_desc_prefix || have_secondary )); then
+    # NAME\3REST (REST empty without a description)
+    rows=("${(@)rows/(#b)(#s)([^$nul]#$nul)([^$nul]#~*${~sep_pat}*)(${~sep_pat}[^$nul]#|)($nul*)/$match[1]$match[2]$mk$match[3]$match[4]}")
+    local -a old_fields=()
+    (( have_desc_prefix )) && old_fields=("${(@M)rows:#*${mk}[^${nul}]*}")
+    if (( have_secondary )); then
+      # the second color from the name's second word on (not after a first word ending in a comma);
+      # without a description the name ends in a reset
+      local name_pat="([^[:space:]$nul$mk]##~*,)([[:space:]]##)([^[:space:]$nul$mk][^$nul$mk]#)"
+      rows=("${(@)rows/(#b)(#s)(<->)$bs([^$nul]#$nul)${~name_pat}$mk($nul*)/$match[1]$bs$match[2]$match[3]$match[4]${group_colors2[$match[1]]-}$match[5]${${group_colors2[$match[1]]-}:+$rst}$mk$match[6]}")
+      rows=("${(@)rows/(#b)(#s)(<->)$bs([^$nul]#$nul)${~name_pat}$mk([^$nul]*)/$match[1]$bs$match[2]$match[3]$match[4]${group_colors2[$match[1]]-}$match[5]$mk$match[6]}")
+    fi
+    if (( have_desc_prefix )) || [[ -n $desc_prefix_style ]]; then
+      local sep='-- '
+      (( have_desc_prefix )) && sep=$description_prefix
+      # REST: the padding, zsh's "--" and its space, the description
+      rows=("${(@)rows/(#b)(#s)((<->)$bs|)([^$nul]#${nul}[^$nul$mk]#)$mk([[:space:]]#)--( |)([^$nul]#)($nul*)/$match[1]$match[3]$mk$match[4]$rst${desc_prefix_style:-${description_style:-${group_colors[${${match[1]%$bs}:-0}]-}}}$sep$rst${description_style:-${group_colors[${${match[1]%$bs}:-0}]-}}$match[6]$rst$match[7]}")
+    elif [[ -n $description_style ]]; then
+      rows=("${(@)rows/(#b)$mk([^$nul]##)$nul/$mk$rst$description_style$match[1]$rst$nul}")
+    elif (( have_secondary )); then
+      # (the description back in the group's own color)
+      rows=("${(@)rows/(#b)(#s)(<->)$bs([^$mk]#)$mk([^$nul]##)$nul/$match[1]$bs$match[2]$mk${${group_colors2[$match[1]]-}:+$rst${group_colors[$match[1]]-}}$match[3]$nul}")
+    fi
+    # (the styled rows with a description, in the same order as old_fields: their new text)
+    local -a new_fields=()
+    (( have_desc_prefix && $#old_fields )) && new_fields=("${(@M)rows:#*${mk}[^${nul}]*}")
+    rows=("${(@)rows/$mk}")
+    # a description-prefix other than zsh's own changes the row's text: picks and the preview get the
+    # shown text back through _ftb_row_map (filled in one assignment, see below)
+    if (( have_desc_prefix && $#old_fields )); then
+      old_fields=("${(@)${(@)${(@)${(@)old_fields#*$nul}%%$nul*}//$mk}//$'\e'\[[0-9;]#m}")
+      new_fields=("${(@)${(@)${(@)${(@)new_fields#*$nul}%%$nul*}//$mk}//$'\e'\[[0-9;]#m}")
+      if [[ $sep != '-- ' ]]; then
+        rm_keys+=("${(@)new_fields}") rm_olds+=("${(@)old_fields}")
+      else
+        # (zsh's own separator: only a row whose text changed, "--" then a tab)
+        local -i _k
+        for (( _k = 1; _k <= $#old_fields; _k++ )); do
+          [[ $new_fields[_k] == $old_fields[_k] ]] && continue
+          rm_keys+=("$new_fields[_k]"); rm_olds+=("$old_fields[_k]")
+        done
+      fi
+    fi
+  fi
+  }
+  indexed_candidates=("${(@)rows}")
+fi
 for candidate in "${(@)tcandidates}"; do
+  (( fast_display )) && break
   # the group's number, empty for a row without one (no descriptions format)
   group_id=${(M)candidate##<->$bs}
   group_id=${group_id%$bs}

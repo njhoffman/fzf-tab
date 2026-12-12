@@ -256,10 +256,17 @@ stopped a single match from completing (0.234.2).
   Done (nj.80), at 12k rows: reorder 448 -> 129 ms, prompt groups 111 -> 9 ms, words file (5000) 105 -> 31 ms,
   kept for every previewed list; description-prefix was 11 s, not 370 ms (its row map, one element per row),
   now 1.7 s with all three styles.
-- [ ] **The display loop's per-row string work.** (p3) [perf] (added 2026-12-12) `lib/-ftb-generate-complist`'s
+- [x] **The display loop's per-row string work.** (p3) [perf] (added 2026-12-12) (done 2026-12-12 15:32) `lib/-ftb-generate-complist`'s
   loop: 680 ms at 12k plain rows, 1.7 s with description-style, -prefix and a second color. Whole-array
   substitutions for the description split (name, ` -- `, rest) would take most of it; the file and icon
   branches stay per row.
+  Done (nj.81): lists without file, icon or row-source rows are built and styled by whole-array
+  substitutions, 12k rows plain 660 -> 370 ms, styled 1.7 -> 1.1 s, byte for byte the loop's output (26
+  cases compared). Found on the way: zsh keeps an expansion's heap memory until the function returns, and
+  each held 12k-row array slows the next expansion (4.7 s unwrapped); the steps run in anonymous functions.
+- [ ] **File lists still go through the per-row loops.** (p3) [perf] (added 2026-12-12) With icons, row-source
+  displays or file rows, both loops in `lib/-ftb-generate-complist` run per row (a file's `-d` test and
+  colors stay per row; its icon and second-color steps need not). The heap note above may apply there.
 - [x] **back-trigger splits quoted words and goes past `;`.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:55) `fzf-tab.zsh:471-477`
   splits on spaces and `/`: `git commit -m "fix the bug" --amen` becomes `git commit -m "fix the `, and
   `ls; cd foo` becomes `ls; ` (README: never past the command word). Verified. Fix: find the boundary with

@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.81] - 2026-12-12
+
+### Fixed
+
+- Large lists without files open faster: their rows are built and styled with whole-array
+  substitutions instead of a loop per row (12k rows: 660 -> 370 ms plain, 1.7 -> 1.1 s with
+  description-style, description-prefix and second colors). File lists keep the loop.
+
 ## [1.3.0+nj.80] - 2026-12-12
 
 ### Fixed
