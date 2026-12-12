@@ -122,20 +122,17 @@ same 88 and 27, none new; the items below came out of it.
   the empty function field and the tag: `zstyle ':completion:*:*:git-checkout:*' sort false` and tag or
   `*:default` list-colors are ignored (verified with `zstyle -T`). Fix: `":completion::$_ftb_curcontext:"`
   for `:completion:` styles; `:fzf-tab:` styles unchanged.
-- [ ] **tmux before 3.3 cannot open the popup.** (p2) [bug] (added 2026-12-11) `lib/ftb-tmux-popup:142-145`
+- [x] **tmux before 3.3 cannot open the popup.** (p2) [bug] (added 2026-12-11) (done 2026-12-11 20:55) `lib/ftb-tmux-popup:142-145`
   always passes `-b`/`-S` (tmux 3.3+): on tmux 3.2a (Ubuntu 22.04) the popup fails, `result-$$` is
   missing, completion errors (from tmux's history, not run). Fix: pass them only when the zstyles are set,
   or when `tmux -V` is 3.3 or newer.
-- [ ] **Ctrl-C during a slow completer leaves the cursor hidden.** (p2) [bug] (added 2026-12-11)
-  `fzf-tab.zsh:393-421`: `echoti civis` is undone by a plain `echoti cnorm` at the end, so an interrupt
-  skips it. Fix: `{ ... } always { echoti cnorm >/dev/tty 2>/dev/null }`. Not reproduced.
 - [ ] **One fzf-preview for the whole list (upstream #599).** (p2) [feature] (added 2026-12-11) The
   `fzf-preview` zstyle is looked up once with the last compadd's context, so per-group styles
   (`':fzf-tab:complete:*:options' fzf-preview`) cannot apply row by row; more lists mix options and
   arguments since `~/.shell` 0.221.0. Proposal: look up fzf-preview for each distinct row context
   (`ctxt[context]`, nj.27), write a context-to-command map beside compcap, and have the preview
   template run the row's own command. Upstream closed #599 without a change.
-- [ ] **CI never runs a real fzf.** (p2) [test] (added 2026-12-11) fzf is replaced by `test/select`
+- [x] **CI never runs a real fzf.** (p2) [test] (added 2026-12-11) (done 2026-12-11 20:57: the Linux jobs install the latest fzf and a test runs fzf-tab's arguments and rows through `fzf --filter`; the popup's own command line is not covered) fzf is replaced by `test/select`
   everywhere, so a flag an fzf version rejects or misreads (the popup's quoted delimiter above,
   `--color=preview-fg`) passes CI. Add a job that installs a pinned fzf and a recent one and runs the
   generated command line through `fzf --filter` on the captured rows (upstream's workflow has

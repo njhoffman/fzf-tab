@@ -33,6 +33,18 @@ jobs:
             pacman -S --noconfirm zsh base-devel git
           fi
 
+      # a real fzf for the test that runs fzf-tab's arguments through it (fzf --filter); the
+      # others replace fzf with test/select. Arch packages the current release, Ubuntu an old one
+      - name: install fzf
+        run: |
+          if [ "${{ matrix.os }}" = "archlinux:latest" ]; then
+            pacman -S --noconfirm fzf
+          else
+            v=$(curl -fsSL https://api.github.com/repos/junegunn/fzf/releases/latest | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p')
+            curl -fsSL "https://github.com/junegunn/fzf/releases/download/v$v/fzf-$v-linux_amd64.tar.gz" | tar -xz -C /usr/local/bin fzf
+          fi
+          fzf --version
+
       - name: test completion
         run: cd test && zsh -f runtests.zsh fzftab.ztst
 

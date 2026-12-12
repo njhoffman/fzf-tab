@@ -1491,6 +1491,36 @@
 >C0:{beta}
 >compcap.LIVE
 
+  # The real fzf, given exactly what fzf-tab gives its own (arguments and rows), in --filter mode: a
+  # flag that fzf rejects or misreads (a quoted --delimiter, a bad bind) fails here, which test/select
+  # cannot catch. Skipped without a real fzf on PATH (CI installs one).
+  local realfzf=${commands[fzf]:-}
+  [[ -n $realfzf ]] && "$realfzf" --version 2>/dev/null | grep -q '^[0-9]' || realfzf=
+  comptesteval "capfzf() { print -rN -- \"\$@\" > $PWD/cap.args; cat > $PWD/cap.rows; }; zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command capfzf"
+  comptesteval "zstyle ':fzf-tab:*' switch-group F1 F2; zstyle ':fzf-tab:*' fzf-preview 'print -r -- \$word'"
+  comptesteval '_tst() { local -a a=("alpha:first one" "beta:second"); _describe word a; compadd -X other -- gamma delta }'
+  comptest $'tst \t' >/dev/null
+  if [[ -z $realfzf ]]; then
+    print -l 'alpha' 'gamma' 'no errors'
+  else
+    # (print -N ends every argument with a NUL: the last one too)
+    local -a fargs=("${(@0)${$(<cap.args)%$'\0'}}")
+    local err=$PWD/cap.err
+    # each query matches its row only (the field fzf-tab searches is the candidate)
+    local q
+    for q in alp gam; do
+      "$realfzf" "${fargs[@]}" --filter=$q < cap.rows 2>>$err | grep -ao 'alpha\|gamma' | head -1
+    done
+    [[ -s $err ]] && cat $err || print 'no errors'
+  fi
+  comptesteval "zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:*' fzf-preview; zstyle -d ':fzf-tab:*' switch-group"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  rm -f cap.args cap.rows cap.err
+0:the real fzf takes fzf-tab's arguments and rows (skipped without one)
+>alpha
+>gamma
+>no errors
+
 %clean
 
   zmodload -ui zsh/zpty

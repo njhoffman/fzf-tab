@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.44] - 2026-12-11
+
+### Added
+
+- A test runs the real fzf (`--filter`) with the arguments and rows fzf-tab gives it, so a flag fzf
+  rejects or misreads fails; the Linux CI jobs install the current fzf for it.
+
 ## [1.3.0+nj.43] - 2026-12-11
 
 ### Fixed
