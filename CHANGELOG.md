@@ -7,6 +7,11 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- group-order: a row whose PREFIX (or another field) is the word `group` moves with its group when
+  the groups are reordered, and keeps its group's color.
+
 ## [1.3.0+nj.74] - 2026-12-12
 
 ### Added

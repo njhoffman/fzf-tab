@@ -898,11 +898,23 @@
     -ftb-order-groups
     print -r -- ${(j: :)_ftb_groups}
     zstyle -d ':fzf-tab:order' group-order
+    # a field whose value is "group" (PREFIX=group, completing `tst group`) ahead of the group key:
+    # the key is renumbered, the value kept, and the row moves with its group
+    _ftb_groups=('[file]' '[command]')
+    _ftb_compcap=(
+      $'f\2<\x00>\x00PREFIX\x00group\x00group\x001\x00context\x00c\x00word\x00groupfile'
+      $'c\2<\x00>\x00PREFIX\x00group\x00group\x002\x00context\x00c\x00word\x00group'
+    )
+    -ftb-order-groups
+    print -r -- ${(j: :)_ftb_groups}
+    for e in $_ftb_compcap; do local -A v=("${(@0)e#*$'\2'}"); print -rn -- "$v[word]=$v[group]:$v[PREFIX] "; done; print
   )
 0:group-order: by default commands, options, the rest in their order, files last; a style replaces it
 >[command] [option] [assignment] [filter] [file]
 >c=1 o=2 a=3 x=4 f=5 
 >[filter] [file] [option]
+>[command] [file]
+>group=1:group groupfile=2:group 
 
   (
     fpath=($ZTST_srcdir/../lib $fpath)

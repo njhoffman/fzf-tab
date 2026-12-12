@@ -257,7 +257,7 @@ stopped a single match from completing (0.234.2).
   splits on spaces and `/`: `git commit -m "fix the bug" --amen` becomes `git commit -m "fix the `, and
   `ls; cd foo` becomes `ls; ` (README: never past the command word). Verified. Fix: find the boundary with
   `${(z)LBUFFER}`, or store the cut point from `$words`/`CURRENT` in `-ftb-complete`.
-- [ ] **A field value `group` misplaces rows after a reorder.** (p3) [bug] (added 2026-12-12)
+- [x] **A field value `group` misplaces rows after a reorder.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 13:07)
   `lib/-ftb-order-groups:60` takes the first `\0group\0`, which can be a value (`PREFIX=group` for
   `tst group<Tab>`): those rows keep their old group number and color. Verified. Fix: anchor on the key
   position, as `-ftb-split-switches` does.
@@ -280,7 +280,7 @@ stopped a single match from completing (0.234.2).
 - [x] **#601: carapace `ls dir/<Tab>` opens with query `dir/` and 0 matches.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:59)
   Carapace leaves `dir/` in PREFIX but not in `hpre`. `lib/-ftb-generate-query:35-42`: when no row starts with
   the query, drop up to the last `/`. From the issue and the code; `~/.shell` uses carapace adapters.
-- [ ] **Missing tests.** (p2) [test] (added 2026-12-12) back-trigger with quotes and separators, a `group` field
+- [~] **Missing tests.** (p2) [test] (added 2026-12-12) back-trigger with quotes and separators, a `group` field
   value with reordering, standalone popup stdout, hidden groups in group-log; fix the description-prefix test.
 
 ### Preview and config (`~/.shell`: `scripts/fzf-tab-preview`, `zsh/plugin-configs/fzf-tab.zsh`)
@@ -320,7 +320,7 @@ stopped a single match from completing (0.234.2).
   (added 2026-12-12) `zsh/plugin-configs/fzf-tab.zsh:37`; also a save within the same second is missed (mtime has
   1 s resolution, line 32). Verified. Fix: `read ... || [[ -n $kind ]]`, skip rows with no value, key on mtime,
   size and inode.
-- [ ] **Preview tests.** (p2) [test] (added 2026-12-12) `__ftb_colors_load` (odd rows, removed rows, reload),
+- [~] **Preview tests.** (p2) [test] (added 2026-12-12) `__ftb_colors_load` (odd rows, removed rows, reload),
   preview cost (process count under the 300 ms budget), a switch before the subcommand, `[switches]`, a value
   named like a command, apostrophes; examples with a partial PREFIX, a blank line, no explanation.
 
