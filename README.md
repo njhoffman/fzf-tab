@@ -171,6 +171,10 @@ Continuous completion:
 # and completes the next one (after a directory it adds the space; a lone next candidate
 # is not inserted). One key, as upstream, still works. Default: /
 zstyle ':fzf-tab:*' continuous-trigger / ' '
+# when the matches share a longer prefix than the word typed, fzf-tab inserts it and stops, as zsh
+# does; with this it then opens the list of the matches (upstream #596). Esc keeps the prefix.
+# Default: no
+zstyle ':fzf-tab:*' show-after-unambiguous yes
 # keys that go back a word instead: the list closes with nothing inserted, the command line
 # loses the word being completed and the one before it, as the shell splits words (a quoted
 # word goes whole), or in a path its last two segments (`cmd sub arg` -> `cmd `, `a/b/c` ->

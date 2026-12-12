@@ -76,6 +76,17 @@
 0:unambiguous prefix
 >line: {: dir}{}
 
+  comptesteval "zstyle ':fzf-tab:*' show-after-unambiguous yes"
+  comptest $': d\t'
+  comptesteval "zstyle -d ':fzf-tab:*' show-after-unambiguous"
+0:show-after-unambiguous: the prefix goes in, then the list of its matches opens (the picker takes the first)
+>line: {: dir}{}
+>line: {: dir1/}{}
+>QUERY:{dir}
+>DESCRIPTION:{file}
+>C1:{dir1/}
+>C1:{dir2/}
+
   comptesteval '_tst() { compadd ".#abc" ".#def" ".#hij" }'
   comptest $'tst ".#"\t'
 0:unambiguous prefix in quote string

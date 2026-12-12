@@ -339,7 +339,7 @@ stopped a single match from completing (0.234.2).
   `$curtag` is set there.
 - [x] **A key that jumps to the highlighted row's group.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 11:05) A third
   `switch-group` key: `ftb-switch-group` reads the row's id from `{n}`, as prompt-group-color does.
-- [~] **#596: open the list after inserting the unambiguous prefix.** (p3) [feature] (added 2026-12-12) Opt-in
+- [x] **#596: open the list after inserting the unambiguous prefix.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 14:03) Opt-in
   `show-after-unambiguous` at the fast path (`fzf-tab.zsh:262-271`); help-format switches all share `-`.
 - [x] **Show the focused row's group name.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 14:02) `prompt-group-label` beside
   prompt-group-color, through fzf's `change-list-label` in the same focus bind (`lib/-ftb-fzf:156-166`).

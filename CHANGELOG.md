@@ -13,6 +13,8 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
   (`commands 12`); switching groups keeps it after the active name.
 - `prompt-group-label`: the highlighted row's group name before the prompt (`option > `), in its
   group's color with `prompt-group-color`, else dim.
+- `show-after-unambiguous` (upstream #596): after inserting the matches' common prefix, the list of
+  them opens; Esc keeps the prefix.
 
 ### Changed
 

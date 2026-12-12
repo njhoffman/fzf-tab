@@ -274,6 +274,12 @@ builtin unalias -m '[^+]*'
         compstate[list]=
         compstate[insert]=unambiguous
         _ftb_finish=1
+        # show-after-unambiguous (upstream #596): then complete again, which lists the matches of the
+        # longer prefix (_ftb_continue_last skips this path); Esc keeps the prefix, as zsh's own does
+        if -ftb-zstyle -t show-after-unambiguous; then
+          typeset -gi _ftb_continue=1 _ftb_continue_last=1
+          typeset -g _ftb_continue_key=unambiguous
+        fi
         return 0
       fi
 
