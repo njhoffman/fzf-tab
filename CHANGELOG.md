@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.71] - 2026-12-12
+
+### Fixed
+
+- A completer that leaves the directory in `$PREFIX` and shows only the names (carapace:
+  `ls dir/<Tab>`) no longer opens with the query `dir/` and no matches: a query with a `/` that
+  no row holds keeps only what follows its last `/` (upstream #601).
+
 ## [1.3.0+nj.70] - 2026-12-12
 
 ### Changed

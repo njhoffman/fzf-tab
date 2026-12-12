@@ -277,7 +277,7 @@ stopped a single match from completing (0.232.7).
   `lib/ftb-tmux-popup:31` checks only `$+TMUX_PANE`: tmux off PATH gives three "command not found" and status
   127 (verified); an inherited pane with no server (`sudo -E`) likely the same. Fix: fall back to `ftb-fzf`
   when `command tmux display-message -p` fails.
-- [ ] **#601: carapace `ls dir/<Tab>` opens with query `dir/` and 0 matches.** (p2) [bug] (added 2026-12-12)
+- [x] **#601: carapace `ls dir/<Tab>` opens with query `dir/` and 0 matches.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:59)
   Carapace leaves `dir/` in PREFIX but not in `hpre`. `lib/-ftb-generate-query:35-42`: when no row starts with
   the query, drop up to the last `/`. From the issue and the code; `~/.shell` uses carapace adapters.
 - [ ] **Missing tests.** (p2) [test] (added 2026-12-12) back-trigger with quotes and separators, a `group` field

@@ -85,6 +85,23 @@
 >C0:{.#def}
 >C0:{.#hij}
 
+  comptesteval '_tst() { local -a d=(a.apk b.apk sub/); compadd -U -Q -d d -- dir/a.apk dir/b.apk dir/sub/ }'
+  comptest $'tst dir/\t'
+0:a directory left in PREFIX, the rows its names only (carapace, upstream #601): no path in the query
+>line: {tst dir/a.apk }{}
+>QUERY:{}
+>C0:{a.apk}
+>C0:{b.apk}
+>C0:{sub/}
+
+  comptesteval '_tst() { local -a d=(dir/a.apk dir/b.apk); compadd -U -Q -d d -- dir/a.apk dir/b.apk }'
+  comptest $'tst dir/\t'
+0:a query with a / the rows hold stays
+>line: {tst dir/a.apk }{}
+>QUERY:{dir/}
+>C0:{dir/a.apk}
+>C0:{dir/b.apk}
+
   comptesteval '_tst() { compadd /home /usr /lib; compstate[insert]=menu }'
   comptest $'tst \t'
 0:force list
