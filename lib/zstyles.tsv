@@ -29,12 +29,12 @@ fzf-flags	list	-	-	flags added to fzf's command line	upstream
 fzf-min-height	number	-	0	the list's smallest height	upstream
 fzf-pad	number	-	2	lines added to the list's height for fzf's own	upstream
 fzf-preview	command	-	-	the preview, run for the highlighted row	upstream
-fzf-tmux-width-factor	number	-	5	cells added to the widest candidate to size the popup	fork
+fzf-tmux-width-factor	number	-	5	the old name of popup-width-pad	fork
 group-color-map	map	-	-	PATTERN STYLE pairs: the groups whose plain name matches PATTERN in STYLE	fork
 group-colors	styles	-	-	the group colors, in turn, for groups no map row names	upstream
 group-colors-secondary	styles	-	-	each group's second color, from a name's second word on	fork
 group-header-align	one	left center	left	with columns: each name left or centered	fork
-group-header-brackets	one	always focus none	-	[ ] around the names: always, the active one only, none	fork
+group-header-brackets	one	always focus none brackets focus-brackets no-brackets	-	[ ] around the names: always, the active one only, none	fork
 group-header-count	bool	-	no	each name followed by how many rows its group has, dim	fork
 group-header-layout	one	columns compact	columns	each name in a column as wide as the longest, or one space on each side	fork
 group-header-preset	text	brackets brackets-bold focus-brackets focus-brackets-bold underline-brackets-bold no-brackets	-	the header's decorations: brackets, focus-brackets or no-brackets, then the active name's styles, dash-separated	fork
@@ -51,6 +51,7 @@ popup-border-style	one	single rounded double heavy simple padded none	rounded	th
 popup-layout	one	horizontal vertical right left up down	-	the popup's preview beside the list (horizontal) or below it (vertical)	fork
 popup-max-height	number	-	-	the most list rows in the popup (it adds 4)	fork
 popup-max-width	number	-	-	the popup's widest, in cells	fork
+popup-width-pad	number	-	5	cells added to the widest candidate to size the popup	fork
 popup-min-size	numbers	2	0 0	the popup's smallest width and height	upstream
 popup-pad	numbers	2	0 0	added to the popup's width and height	upstream
 popup-smart-tab	bool	-	yes	Tab and Shift-Tab move up and down as the popup's layout lists	upstream

@@ -248,7 +248,7 @@ stopped a single match from completing (0.234.2).
 - [x] **split-switches is slow on long lists even when nothing splits.** (p2) [perf] (added 2026-12-12) (done 2026-12-12 10:58)
   `lib/-ftb-split-switches:18-28` unpacks each row with `local -A`: 0.9 s at 12k command-word rows with no
   switches. Fix: return early when no row's word starts with `-`, then count per group with vectorized filters.
-- [ ] **Other per-row loops on large lists.** (p3) [perf] (added 2026-12-12) At 12k rows: `-ftb-order-groups`
+- [~] **Other per-row loops on large lists.** (p3) [perf] (added 2026-12-12) At 12k rows: `-ftb-order-groups`
   reordering 371 ms; prompt-group-color's loop (`lib/-ftb-fzf:160`) 111 ms (vectorized: 6 ms); the words file
   (`lib/-ftb-fzf:113-126`) 114 ms at 5000 rows, on every list with a preview, read or not; description style,
   prefix and second color add 370 ms to the pure-zsh display loop. Fix: vectorize; build the words file only
@@ -304,7 +304,7 @@ stopped a single match from completing (0.234.2).
 - [x] **Example rows preview only their description.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 11:07) A row in the examples
   group (`play chill`) goes to `CMD SUB WORD --help` as one word. Show the help of the deepest subcommand the
   example names, with that example's lines highlighted. From the code.
-- [ ] **rofi switch previews never find an entry.** (p3) [perf] (added 2026-12-12) `rofi --help` has no
+- [~] **rofi switch previews never find an entry.** (p3) [perf] (added 2026-12-12) `rofi --help` has no
   Switches section; its topic pages (`rofi help matching`) are never tried for switches. Fix: on no entry, try
   `CMD help ${w##-#}` with its line-1 check, and skip `--help` for rofi.
 - [x] **Apostrophes in help text color as a quoted string.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 13:33)
@@ -350,13 +350,14 @@ stopped a single match from completing (0.234.2).
   (or a `missing-desc-log`), so tools missing completion data show up (fzx's seen mode).
 - [x] **`*example*` last in the default group-order.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 13:56)
   `lib/-ftb-order-groups:13`; `~/.shell` restates the whole default to do it. README says nothing on it.
-- [ ] **Two vocabularies for brackets, three list separators.** (p3) [refactor] (added 2026-12-12)
+- [x] **Two vocabularies for brackets, three list separators.** (p3) [refactor] (added 2026-12-12) (done 2026-12-12 14:24)
   `group-header-brackets always|focus|none` vs preset `brackets|focus-brackets|no-brackets`; lists by space or
-  comma, dashes, ` | `. Accept both bracket forms.
-- [ ] **`fzf-tmux-width-factor` adds cells and lacks the `popup-` prefix.** (p3) [refactor] (added 2026-12-12)
+  comma, dashes, ` | `. Accept both bracket forms. Done for the brackets; the separators stay, each documented
+  where its zstyle is.
+- [x] **`fzf-tmux-width-factor` adds cells and lacks the `popup-` prefix.** (p3) [refactor] (added 2026-12-12) (done 2026-12-12 14:24)
   Alias `popup-width-pad`, keep the old name; and `popup-max-height` counts rows while `popup-max-width` counts
   cells: say so in fzx's rows.
-- [ ] **Docs.** (p3) [docs] (added 2026-12-12) `lib/-ftb-color:4` says `default` is the terminal's color (fzf's
+- [x] **Docs.** (p3) [docs] (added 2026-12-12) (done 2026-12-12 14:24) `lib/-ftb-color:4` says `default` is the terminal's color (fzf's
   `fg` per README); README doesn't say the words file is built on every previewed list.
 
 ## Completed

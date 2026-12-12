@@ -487,6 +487,16 @@
 >9
 
   (
+    export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+    zstyle ':fzf-tab:*' fzf-tmux-width-factor 4
+    zstyle ':fzf-tab:*' popup-width-pad 10
+    print -l abc de | ftb-tmux-popup >/dev/null 2>&1
+    print -r -- ${${${(f)"$(<popup.log)"}[1]#* -w }%% *}
+  )
+0:popup-width-pad: the cells added to the widest row, over its old name fzf-tmux-width-factor
+>13
+
+  (
     export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
     zstyle ':fzf-tab:*' popup-border-style double
     # on its own: nothing on stdout but fzf's (here the stub tmux's: none), no names left behind
@@ -1912,12 +1922,26 @@
     done
     zstyle ':fzf-tab:*' active-group-style reverse
     zstyle ':fzf-tab:*' group-header-brackets always
-    -ftb-header-preset; print -r -- \"override: \$header_brackets \$header_active\"" | command sed $'s/\e\\[00m/|/g'
-0:group-header-preset: dash-separated words give the bracket mode and the active style; the zstyles win
+    -ftb-header-preset; print -r -- \"override: \$header_brackets \$header_active\"
+    # each zstyle takes the other's words
+    zstyle -d ':fzf-tab:*' group-header-brackets; zstyle -d ':fzf-tab:*' active-group-style
+    for p in focus-bold always-italic none; do
+      zstyle ':fzf-tab:*' group-header-preset \$p; -ftb-header-preset; print -r -- \"\$p: \$header_brackets \$header_active\"
+    done
+    for p in brackets focus-brackets no-brackets; do
+      zstyle ':fzf-tab:*' group-header-brackets \$p; -ftb-header-preset; print -r -- \"\$p: \$header_brackets\"
+    done" | command sed $'s/\e\\[00m/|/g'
+0:group-header-preset: dash-separated words give the bracket mode and the active style; the zstyles win; either takes the other's words
 >focus-brackets-bold: focus bold <1>  ab  |<2>  abcdef  |
 >underline-brackets-bold: always underline bold <1> [ab] |<2> [abcdef] |
 >no-brackets-italic: none italic <1> ab |<2> abcdef |
 >override: always reverse
+>focus-bold: focus bold
+>always-italic: always italic
+>none: none none
+>brackets: always
+>focus-brackets: focus
+>no-brackets: none
 
   () {
     emulate -L zsh

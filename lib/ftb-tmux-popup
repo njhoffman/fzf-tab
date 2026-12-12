@@ -82,7 +82,9 @@ zstyle -s ":fzf-tab:$_ftb_curcontext" popup-max-height popup_max_height || popup
 zstyle -s ":fzf-tab:$_ftb_curcontext" popup-max-width popup_max_width || popup_max_width=$window_width
 zstyle -a ":fzf-tab:$_ftb_curcontext" popup-smart-tab-bindings smart_tab_bindings || smart_tab_bindings=(tab:up btab:down)
 zstyle -b ":fzf-tab:$_ftb_curcontext" use-fzf-default-opts use_fzf_default_opts || use_fzf_default_opts="no"
-zstyle -s ":fzf-tab:$_ftb_curcontext" fzf-tmux-width-factor fzf_tmux_width_factor || fzf_tmux_width_factor=5
+# popup-width-pad, the old name fzf-tmux-width-factor: cells added to the widest candidate
+zstyle -s ":fzf-tab:$_ftb_curcontext" popup-width-pad fzf_tmux_width_factor ||
+  zstyle -s ":fzf-tab:$_ftb_curcontext" fzf-tmux-width-factor fzf_tmux_width_factor || fzf_tmux_width_factor=5
 # popup-layout: the preview beside the list (horizontal, or right/left) or below it (vertical,
 # or down/up), in the popup only. It rewrites the last --preview-window, keeping its size and
 # other options but not its position or a <N(...) alternative (fzf keeps an earlier alternative

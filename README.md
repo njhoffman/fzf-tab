@@ -210,7 +210,8 @@ zstyle ':fzf-tab:*' group-header-align center
 # underline-brackets-bold: [name] everywhere, the active one bold and underlined;
 # focus-brackets-bold: only the active name in brackets, bold
 zstyle ':fzf-tab:*' group-header-preset focus-brackets-bold
-# either part on its own, over the preset: always, focus or none; and the active style
+# either part on its own, over the preset: always, focus or none (or the preset's brackets,
+# focus-brackets, no-brackets; a preset takes always, focus and none too); and the active style
 zstyle ':fzf-tab:*' group-header-brackets focus
 ```
 
@@ -296,7 +297,8 @@ A preview gets `group-color-map` as `$ftb_color_map`, one `PATTERN<TAB>STYLE` li
 `$ftb_preview_colors`, `ROLE<TAB>STYLE` lines. `$ftb_list_words` names a file of the list's
 words, `WORD<TAB>COLOR<TAB>SECOND<TAB>GROUP` lines (escape sequences: the word's group colors;
 the group's plain name), for a
-preview that colors those words by value (lists of up to 5000 rows).
+preview that colors those words by value (lists of up to 5000 rows). The file is written every
+time a list with a preview opens, whether the preview reads it or not.
 
 ```zsh
 zstyle ':fzf-tab:*' preview-colors program_name 'bold white' quoted_string bright-green
@@ -355,8 +357,9 @@ zstyle ':fzf-tab:*' popup-border-color fg=black     # default fg=black
 # border and fzf's own lines (max-height 3 gives a popup 7 high), and the popup's width in cells
 zstyle ':fzf-tab:*' popup-max-height 20
 zstyle ':fzf-tab:*' popup-max-width 100
-# added to the widest candidate to size the popup (default 5)
-zstyle ':fzf-tab:*' fzf-tmux-width-factor 25
+# cells added to the widest candidate to size the popup (default 5; fzf-tmux-width-factor, its
+# old name, still works)
+zstyle ':fzf-tab:*' popup-width-pad 25
 # the bindings popup-smart-tab adds when the popup opens above the cursor, where the list
 # is upside down (default tab:up btab:down)
 zstyle ':fzf-tab:*' popup-smart-tab-bindings 'tab:toggle+up' 'btab:toggle+down'

@@ -1,7 +1,7 @@
 #!/hint/zsh
 # -ftb-color SPEC...: the escape sequence for a style, in REPLY (empty for none). SPEC is
 # words: a color (#rrggbb, a 256-color index, a name: black red green yellow blue magenta
-# cyan white gray, default (the terminal's own), bright-NAME, or raw SGR parameters like 38;5;80) and attributes (bold dim
+# cyan white gray, default (the default foreground: inside fzf, fzf's own fg), bright-NAME, or raw SGR parameters like 38;5;80) and attributes (bold dim
 # italic underline reverse). Unknown words are skipped. Used by group-color-map,
 # description-style and the prompt's group color.
 

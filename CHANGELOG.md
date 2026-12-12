@@ -7,6 +7,23 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.79] - 2026-12-12
+
+### Added
+
+- `popup-width-pad`: the new name of `fzf-tmux-width-factor` (cells added to the widest row to size
+  the popup), which still works.
+
+### Changed
+
+- `group-header-brackets` and `group-header-preset` each take the other's words: `brackets`,
+  `focus-brackets`, `no-brackets` in the first, `always`, `focus`, `none` in the second.
+
+### Fixed
+
+- Docs: `default` in a style is the default foreground (fzf's `fg`), and the list's words file is
+  written for every list with a preview.
+
 ## [1.3.0+nj.78] - 2026-12-12
 
 ### Added

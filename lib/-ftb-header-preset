@@ -9,7 +9,8 @@
 # Preset words: brackets (always), focus-brackets (focus), no-brackets (none), and the styles
 # bold, italic, underline, reverse. underline-brackets-bold is underline + brackets + bold;
 # focus-brackets-bold is focus-brackets + bold. group-header-brackets and active-group-style,
-# when set, win over the preset.
+# when set, win over the preset. Either zstyle takes either vocabulary: always, focus and none
+# in a preset (focus-bold), brackets, focus-brackets and no-brackets in group-header-brackets.
 
 emulate -L zsh -o extended_glob
 
@@ -22,14 +23,21 @@ if -ftb-zstyle -s group-header-preset preset; then
   preset=${preset//no-brackets/no_brackets}
   for word in ${(s:-:)preset}; do
     case $word in
-      brackets) header_brackets=always ;;
-      focus_brackets) header_brackets=focus ;;
-      no_brackets) header_brackets=none ;;
+      brackets|always) header_brackets=always ;;
+      focus_brackets|focus) header_brackets=focus ;;
+      no_brackets|none) header_brackets=none ;;
       bold|italic|underline|reverse) styles+=($word) ;;
     esac
   done
   header_active=(${styles:-none})
 fi
--ftb-zstyle -s group-header-brackets word && header_brackets=$word
+if -ftb-zstyle -s group-header-brackets word; then
+  case $word in
+    brackets) word=always ;;
+    focus-brackets) word=focus ;;
+    no-brackets) word=none ;;
+  esac
+  header_brackets=$word
+fi
 -ftb-zstyle -a active-group-style words && header_active=($words)
 return 0
