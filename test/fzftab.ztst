@@ -936,6 +936,26 @@
 >|b\nx|
 >^[[0mI:cc^[[0m|cc|
 
+  (
+    local bs=$'\b' _ftb_curcontext=icons
+    local -Ua _ftb_groups=()
+    # no file rows at all (unit names, options): the icon loop must not run on an empty word
+    local -a _ftb_compcap=(
+      $'aa\2<\x00>\x00word\x00aa'
+      $'bb\2<\x00>\x00word\x00bb'
+    )
+    local -a _ftb_group_colors=()
+    -ftb-group-colors() { : }
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    zstyle ':fzf-tab:icons' file-icon-command sed 's/^/I:/'
+    . $ZTST_srcdir/../lib/-ftb-generate-complist
+    print -rl -- ${(V)${_ftb_complist//$'\0'/|}}
+    zstyle -d ':fzf-tab:icons'
+  ) 2>&1
+0:file-icon-command with no file rows: the list is built, no error
+>|aa|
+>|bb|
+
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   comptesteval '_tst() { compadd -- w{01..25} }'
   comptest $'tst \t' | grep -o 'line: {.*}{}'

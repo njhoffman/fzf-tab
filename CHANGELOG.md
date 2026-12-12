@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.58] - 2026-12-11
+
+### Fixed
+
+- With `file-icon-command` set, a list with no file rows (systemctl units, options, processes) failed
+  with "bad set of key/value pairs for associative array" and fell back to zsh's own list (since
+  1.3.0+nj.53).
+
+
 ## [1.3.0+nj.57] - 2026-12-11
 
 ### Fixed

@@ -127,12 +127,7 @@ same 88 and 27, none new; the items below came out of it.
   always passes `-b`/`-S` (tmux 3.3+): on tmux 3.2a (Ubuntu 22.04) the popup fails, `result-$$` is
   missing, completion errors (from tmux's history, not run). Fix: pass them only when the zstyles are set,
   or when `tmux -V` is 3.3 or newer.
-- [ ] **One fzf-preview for the whole list (upstream #599).** (p2) [feature] (added 2026-12-11) The
-  `fzf-preview` zstyle is looked up once with the last compadd's context, so per-group styles
-  (`':fzf-tab:complete:*:options' fzf-preview`) cannot apply row by row; more lists mix options and
-  arguments since `~/.shell` 0.221.0. Proposal: look up fzf-preview for each distinct row context
-  (`ctxt[context]`, nj.27), write a context-to-command map beside compcap, and have the preview
-  template run the row's own command. Upstream closed #599 without a change.
+
 - [x] **CI never runs a real fzf.** (p2) [test] (added 2026-12-11) (done 2026-12-11 20:57: the Linux jobs install the latest fzf and a test runs fzf-tab's arguments and rows through `fzf --filter`; the popup's own command line is not covered) fzf is replaced by `test/select`
   everywhere, so a flag an fzf version rejects or misreads (the popup's quoted delimiter above,
   `--color=preview-fg`) passes CI. Add a job that installs a pinned fzf and a recent one and runs the
@@ -184,6 +179,11 @@ it in `-ftb-generate-complist`.
   `compcap.$$`, `groups.$$`, `prompt.$$` and `ftb_preview_init.$$` stay in the tmp dir: the shell is still
   alive, so the stale sweep skips them; its next completion overwrites them. Seen in a live probe. Fix:
   remove them in an `always` block (or TRAPINT) around the fzf loop in `-ftb-fzf`.
+- [x] **file-icon-command breaks every list without file rows (nj.53).** (p1) [bug] (added 2026-12-11) (done 2026-12-11 23:46)
+  `lib/-ftb-generate-complist`'s icon loop splits `"${(@ps:\2:)${(@M)...realdir...}}"`; with no realdir row
+  that is one empty word, so the loop runs once and `local -A v=("")` fails ("bad set of key/value
+  pairs"): fzf-tab gives up on the list (`systemctl --user status <Tab>` falls back to zsh's own).
+  Fix: collect the rows first and skip an empty list; a test with icons on and no file rows.
 - [x] **file-icon-command and group-row-source make the row loop quadratic.** (p2) [perf] (added 2026-12-11) (done 2026-12-11 22:33)
   `lib/-ftb-generate-complist`: `(( $#row_display ))` / `(( $#file_icons ))` on every row, and every missed
   `$+file_icons[$key]` leaves an entry `$#` walks: 2.3-2.8 s of the 3.1 s above. Fix: the counts taken once

@@ -122,8 +122,10 @@ local -a indexed_candidates icon_cmd
 local -A file_icons=()
 if -ftb-zstyle -a file-icon-command icon_cmd; then
   local -a icon_paths=() icon_names=() icons=()
-  # (only the rows with a realdir, without unpacking every row)
-  for k _v in "${(@ps:\2:)${(@M)_ftb_compcap:#*$'\0'realdir$'\0'*}}"; do
+  # (only the rows with a realdir, without unpacking every row. With none, splitting the empty
+  # list in quotes would still give one empty word, and the loop must not run then)
+  local -a file_rows=("${(@M)_ftb_compcap:#*$'\0'realdir$'\0'*}")
+  for k _v in ${file_rows:+"${(@ps:\2:)file_rows}"}; do
     local -A v=("${(@0)_v}")
     # a name with a newline would shift every later line of the command's output: no icon
     [[ $k == *$'\n'* || $v[word] == *$'\n'* ]] && continue
