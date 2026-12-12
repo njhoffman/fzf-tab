@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.65] - 2026-12-12
+
+### Changed
+
+- `$ftb_list_words` lines carry the word's group name as a fourth column, so a preview can tell
+  one word in two groups apart (musicman's `context` as a filter and as an assignment).
+
 ## [1.3.0+nj.64] - 2026-12-12
 
 ### Added

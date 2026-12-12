@@ -249,7 +249,7 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   optional second STYLE: the first word of a multi-word name (`recommend` in `recommend add`, a
   switch before its sub-switches) in the first, the words after it in the second; rows, header and
   help previews.
-- [ ] **Help preview coloring by value.** (p2) [feature] (added 2026-12-12) `scripts/fzf-tab-preview`:
+- [~] **Help preview coloring by value.** (p2) [feature] (added 2026-12-12) `scripts/fzf-tab-preview`:
   group items in the dim of their group's color (global roles stay full); the program name
   (program_name) in line 1, Usage and Examples; global roles by pattern (UPPERCASE arguments,
   quoted strings); group items by their value (`context:Study` a filter, `context=Study`,

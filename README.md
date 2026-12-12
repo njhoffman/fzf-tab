@@ -273,7 +273,8 @@ A preview gets `group-color-map` as `$ftb_color_map`, one `PATTERN<TAB>STYLE` li
 `description-style` as `$ftb_description_style`, to color its own text to match. `preview-colors`
 (ROLE STYLE pairs, roles of the preview's own: `program_name`, `arguments`, ...) comes as
 `$ftb_preview_colors`, `ROLE<TAB>STYLE` lines. `$ftb_list_words` names a file of the list's
-words, `WORD<TAB>COLOR<TAB>SECOND` lines (escape sequences: the word's group colors), for a
+words, `WORD<TAB>COLOR<TAB>SECOND<TAB>GROUP` lines (escape sequences: the word's group colors;
+the group's plain name), for a
 preview that colors those words by value (lists of up to 5000 rows).
 
 ```zsh

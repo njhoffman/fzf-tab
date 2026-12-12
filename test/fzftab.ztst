@@ -687,7 +687,7 @@
 >aliases=1 parameters=0
 >ftbal=echo hi
 >roles=program_name:bold white
->words=dir1:<LC><C1><RC>:
+>words=dir1:<LC><C1><RC>::description>file</description
 
   mkdir -p popup-bin
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
