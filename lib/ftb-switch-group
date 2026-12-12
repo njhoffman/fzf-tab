@@ -25,20 +25,23 @@ else
   done
 fi
 
-# calculate and persist current group index. Until a group is selected every
-# group's rows show, so the first switch goes to an end: the next key to the
-# first group, the previous key to the last (upstream started both at group 2)
-local current
-if (( $#group_ids > 0 )) && [[ -f $tmp_dir/current-group.$pid ]]; then
+# calculate and persist current group index. No current-group file is "all": every group's rows,
+# no group active, as when the list opens. The groups and all form one ring: from all the next key
+# goes to the first group and the previous key to the last; past either end is all again
+local current=0
+if [[ -f $tmp_dir/current-group.$pid ]]; then
   current=$(( $(<$tmp_dir/current-group.$pid) + offset ))
 elif (( offset < 0 )); then
   current=$#group_ids
-else
+elif (( offset > 0 )); then
   current=1
 fi
-(( current > $#group_ids )) && current=1
-(( current == 0 )) && current=$#group_ids
-echo $current > $tmp_dir/current-group.$pid
+if (( current < 1 || current > $#group_ids )); then
+  current=0
+  command rm -f $tmp_dir/current-group.$pid
+else
+  echo $current > $tmp_dir/current-group.$pid
+fi
 
 # configure style of active header: any comma-separated combination of bold,
 # italic, underline and reverse (none wins over the others), as in upstream
@@ -87,7 +90,7 @@ fi
 
 # The hidden marker on every line in the selected group, and its label.
 local current_marker='' current_group=''
-if (( $#group_ids )); then
+if (( current )); then
   current_marker=$group_ids[current]$bs
   current_group=$groups[$group_ids[current]]
   # with a bracket mode (group-header-preset) the header shows the name without the format's [ ]

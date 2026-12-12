@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.39] - 2026-12-11
+
+### Changed
+
+- Group switching: all groups (every row, no group active, as the list opens) is a stop between
+  the last group and the first: previous from the first group and next from the last go there,
+  and next from there goes to the first group again.
+
 ## [1.3.0+nj.38] - 2026-12-11
 
 ### Changed

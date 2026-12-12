@@ -1257,9 +1257,10 @@
       2${bs}$'\e[0mbeta\0beta\0' \
       > $tmp_dir/completions.$pid
     print -rl -- '[ab]' '[abcdef]' > $tmp_dir/groups.$pid
-    for n in -1 1; do
+    for n in -1 -1; do
       print -r -- ${(q+)${(f)"$($commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 bold,brackets-focus $tmp_dir $n)"}[1]}
     done
+    # (from the first group, next goes to the second)
     print -r -- ${(q+)${(f)"$($commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 none,brackets-focus $tmp_dir 1)"}[1]}
   }
 0:focus-brackets: the active name takes brackets in its spaces, so no name moves; none keeps them
@@ -1302,17 +1303,20 @@
     mkdir -p $tmp_dir
     print -rl -- 'h' 1${bs}$'·a\0a\0' 2${bs}$'·b\0b\0' 3${bs}$'·c\0c\0' > $tmp_dir/completions.$pid
     print -rl -- 'one' 'two' 'three' > $tmp_dir/groups.$pid
-    for key in 1 X 1 1 1 X -1 -1 -1; do
-      if [[ $key == X ]]; then
-        rm -f $tmp_dir/current-group.$pid; print -n 'all '; continue
+    local -a rows
+    rm -f $tmp_dir/current-group.$pid
+    for key in 1 1 1 1 1 -1 -1 -1 -1 -1; do
+      rows=("${(@f)$($commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 none $tmp_dir $key)}")
+      if [[ -f $tmp_dir/current-group.$pid ]]; then
+        print -n "${key}:$(<$tmp_dir/current-group.$pid)/$(( $#rows - 1 )) "
+      else
+        print -n "${key}:all/$(( $#rows - 1 )) "
       fi
-      $commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 none $tmp_dir $key > /dev/null
-      print -n "$key:$(<$tmp_dir/current-group.$pid) "
     done
     print
   }
-0:the first switch goes to the first group (next) or the last (previous), then steps and wraps
->1:1 all 1:1 1:2 1:3 all -1:3 -1:2 -1:1 
+0:group switching: all (every row, no group active) sits between the last group and the first
+>1:1/1 1:2/1 1:3/1 1:all/3 1:1/1 -1:all/3 -1:3/1 -1:2/1 -1:1/1 -1:all/3 
 
   () {
     emulate -L zsh
