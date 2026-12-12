@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.57] - 2026-12-11
+
+### Fixed
+
+- Ctrl-C while the list is open (inline, popup, split or float) no longer leaves the list's files
+  (`completions`, `compcap`, `groups`, `prompt`, `ftb_preview_init`) in the temp dir until the next
+  completion.
+
+
 ## [1.3.0+nj.56] - 2026-12-11
 
 ### Added

@@ -206,6 +206,12 @@ local -i pass=0
 # by a list an interrupt orphaned
 -ftb-fzf-version 0
 command rm -f $relaunch
+# (the list's files go in always: Ctrl-C while fzf is open, in a split or float too, skips the end of
+# this function. This runs in the widget's $(...) subshell, which SIGINT would kill outright before
+# the always block: a trap of its own, local to this function, makes it an interrupt it handles)
+setopt local_traps
+TRAPINT() { return $(( 128 + $1 )) }
+{
 while true; do
   # a reopened list (resize, placement-toggle, placement-cycle): the user's --select-1 or --exit-0
   # must not pick its lone match or close it, and it shows every group again
@@ -301,7 +307,8 @@ while true; do
   break
 done
 print -r -- $out
-
-command rm $tmp_dir/*.$$ 2>/dev/null
+} always {
+  command rm $tmp_dir/*.$$ 2>/dev/null
+}
 
 return $ret

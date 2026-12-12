@@ -179,7 +179,7 @@ it in `-ftb-generate-complist`.
   any other COMMAND is unbounded. Fix: a `group-row-source-timeout` zstyle (default 2s), the command run
   under `timeout` or killed with its process group after a zselect wait; on expiry the group keeps its
   rows. README and a test with a sleeping command.
-- [ ] **Ctrl-C leaves the list's own files until the next completion.** (p3) [bug] (added 2026-12-11)
+- [x] **Ctrl-C leaves the list's own files until the next completion.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 23:28)
   After C-c while a split or float is open (nj.55 closes the pane), `-ftb-fzf`'s `completions.$$`,
   `compcap.$$`, `groups.$$`, `prompt.$$` and `ftb_preview_init.$$` stay in the tmp dir: the shell is still
   alive, so the stale sweep skips them; its next completion overwrites them. Seen in a live probe. Fix:
