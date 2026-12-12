@@ -2,7 +2,7 @@
 
 Open work on the `njhoffman/fzf-tab` fork.
 
-Reviewed: 2026-12-11
+Reviewed: 2026-12-12
 
 Categories: bug feature refactor docs test chore perf
 
@@ -230,6 +230,132 @@ it in `-ftb-generate-complist`.
 - [x] **placement-cycle from an unlisted placement skips the first entry.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 22:34)
   `lib/-ftb-fzf`: `(ie)` gives `$#placements + 1` for a placement not in the list, and the step starts at
   entry 2. From the code. Fix: `(( at > $#placements )) && at=0`.
+
+## Deep scan (2026-12-12)
+
+Three read-only reviews (core code, the preview and config in `~/.shell`, features/docs/upstream), with
+repros on a copy of the repo. Upstream: nothing new since 2026-12-11 (still 24105b1, 87 issues, 27 PRs).
+Fixed at once in `~/.shell`: help previews ran for any `CMD-*` command (0.232.6), and the examples group
+stopped a single match from completing (0.232.7).
+
+### Core (`fzf-tab.zsh`, `lib/`)
+
+- [ ] **A non-default `description-prefix` breaks picking and previews.** (p1) [bug] (added 2026-12-12)
+  `lib/-ftb-generate-complist` (around 265): the prefix changes the row's text, and apply and the preview look
+  rows up by the old text. With `description-prefix '> '`, `_describe` rows insert nothing and preview an
+  empty `$word`. Verified (a ztst repro). The test at `test/fzftab.ztst:929` expects the broken `{tst }`. Fix:
+  record shown text -> own text in `_ftb_row_map`, as group-row-source does; fix that test.
+- [ ] **split-switches is slow on long lists even when nothing splits.** (p2) [perf] (added 2026-12-12)
+  `lib/-ftb-split-switches:18-28` unpacks each row with `local -A`: 0.9 s at 12k command-word rows with no
+  switches. Fix: return early when no row's word starts with `-`, then count per group with vectorized filters.
+- [ ] **Other per-row loops on large lists.** (p3) [perf] (added 2026-12-12) At 12k rows: `-ftb-order-groups`
+  reordering 371 ms; prompt-group-color's loop (`lib/-ftb-fzf:160`) 111 ms (vectorized: 6 ms); the words file
+  (`lib/-ftb-fzf:113-126`) 114 ms at 5000 rows, on every list with a preview, read or not; description style,
+  prefix and second color add 370 ms to the pure-zsh display loop. Fix: vectorize; build the words file only
+  when `preview-colors` or `group-color-map` is set.
+- [ ] **back-trigger splits quoted words and goes past `;`.** (p2) [bug] (added 2026-12-12) `fzf-tab.zsh:471-477`
+  splits on spaces and `/`: `git commit -m "fix the bug" --amen` becomes `git commit -m "fix the `, and
+  `ls; cd foo` becomes `ls; ` (README: never past the command word). Verified. Fix: find the boundary with
+  `${(z)LBUFFER}`, or store the cut point from `$words`/`CURRENT` in `-ftb-complete`.
+- [ ] **A field value `group` misplaces rows after a reorder.** (p3) [bug] (added 2026-12-12)
+  `lib/-ftb-order-groups:60` takes the first `\0group\0`, which can be a value (`PREFIX=group` for
+  `tst group<Tab>`): those rows keep their old group number and color. Verified. Fix: anchor on the key
+  position, as `-ftb-split-switches` does.
+- [ ] **Hidden groups reach group-log and group colors as `__hide__N`.** (p3) [bug] (added 2026-12-12) With
+  `show-group brief|none`, groups are renamed before `-ftb-log-groups` and `-ftb-group-colors`: group-log
+  records nothing (verified), and the words file and prompt-group-color may miss `group-color-map` (from the
+  code). Fix: keep the real names for those consumers and hide only in the display.
+- [ ] **The second color recolors file names with a space.** (p3) [bug] (added 2026-12-12)
+  `lib/-ftb-generate-complist:261`: `my file` shows `my <SEC>file`, over file-icon-command's colors too.
+  Verified. Fix: skip rows with a `realdir` or a row-source display. Related: without `color` in
+  `single-group`, `group_colors2` is not reset like `group_colors` (line 34).
+- [ ] **Standalone `ftb-tmux-popup` prints `REPLY=...` and leaks globals.** (p3) [bug] (added 2026-12-12)
+  `lib/ftb-tmux-popup:66` re-declares the local `REPLY` from line 25, which prints it without
+  `typeset_silent`; `popup_border_style`, `popup_border_color`, `line` and `use_fzf_default_opts` leak.
+  Verified with the stub. Fix: drop `REPLY` there, declare the rest local.
+- [ ] **No fallback when `TMUX_PANE` is set but tmux is unusable.** (p3) [bug] (added 2026-12-12)
+  `lib/ftb-tmux-popup:31` checks only `$+TMUX_PANE`: tmux off PATH gives three "command not found" and status
+  127 (verified); an inherited pane with no server (`sudo -E`) likely the same. Fix: fall back to `ftb-fzf`
+  when `command tmux display-message -p` fails.
+- [ ] **#601: carapace `ls dir/<Tab>` opens with query `dir/` and 0 matches.** (p2) [bug] (added 2026-12-12)
+  Carapace leaves `dir/` in PREFIX but not in `hpre`. `lib/-ftb-generate-query:35-42`: when no row starts with
+  the query, drop up to the last `/`. From the issue and the code; `~/.shell` uses carapace adapters.
+- [ ] **Missing tests.** (p2) [test] (added 2026-12-12) back-trigger with quotes and separators, a `group` field
+  value with reordering, standalone popup stdout, hidden groups in group-log; fix the description-prefix test.
+
+### Preview and config (`~/.shell`: `scripts/fzf-tab-preview`, `zsh/plugin-configs/fzf-tab.zsh`)
+
+- [ ] **A preview runs 5 to 7 help processes per cursor move.** (p1) [perf] (added 2026-12-12)
+  `fzf-tab-preview:667-711`: a value after a subcommand runs `CMD SUB WORD --help`, `CMD SUB --help`, two topic
+  tries per word of the group name, then `CMD help WORD`, one after another, uncached: 1.3-2.8 s on musicman
+  values, 5 s on `sleeve cache` providers (`sleeve help <unknown>` alone 1.2 s). Fix: cache `CMD [SUB] --help`
+  per list (fzf-tab's tmp dir) or command, mtime and width; run `CMD SUB WORD --help` only for words in SUB's
+  Commands; run the topic tries in parallel under a 300 ms budget.
+- [ ] **A value named like a subcommand previews that subcommand.** (p2) [bug] (added 2026-12-12)
+  `fzf-tab-preview:703-709`: playlist `play` under `musicman shuffle` shows `musicman play`'s help. Verified.
+  Fix: try the bare `CMD help WORD` only for field/filter groups, or skip it for words in `CMD --help`'s Commands.
+- [ ] **A switch before the subcommand loses the subcommand path.** (p2) [bug] (added 2026-12-12)
+  `fzf-tab-preview:636-646` stops at the first word that isn't the next context part:
+  `test-progress -C /tmp watch --follow` shows no entry. Verified. Fix: skip switches and their values before
+  matching the parts in order.
+- [ ] **Switches in split-switches' `[switches]` group get no help entry.** (p2) [bug] (added 2026-12-12)
+  `fzf-tab-preview:649` tests only `*option*`. Verified with `musicman --version`. Fix:
+  `(*option*|*switch*|*flag*)`, as group-color-map.
+- [ ] **Example rows preview only their description.** (p2) [feature] (added 2026-12-12) A row in the examples
+  group (`play chill`) goes to `CMD SUB WORD --help` as one word. Show the help of the deepest subcommand the
+  example names, with that example's lines highlighted. From the code.
+- [ ] **rofi switch previews never find an entry.** (p3) [perf] (added 2026-12-12) `rofi --help` has no
+  Switches section; its topic pages (`rofi help matching`) are never tried for switches. Fix: on no entry, try
+  `CMD help ${w##-#}` with its line-1 check, and skip `--help` for rofi.
+- [ ] **Apostrophes in help text color as a quoted string.** (p3) [bug] (added 2026-12-12)
+  `fzf-tab-preview:510-520`: "test-progress's version and the shell repo's" is green from `'s` to `repo'`.
+  Verified. Fix: a quote opens only at a token start or after `=`/`(`, and closes at a word end.
+- [ ] **The examples cache misses releases behind a wrapper.** (p3) [bug] (added 2026-12-12)
+  `zsh/plugin-configs/fzf-tab.zsh:400-404` keys on `${commands[cmd]:A}`'s mtime: musicman's wrapper dates from
+  2026-11-22, its code from today. Fix: add `CMD --version` to the key, or an age limit.
+- [ ] **The examples parser stops at a blank line and mislabels examples with no explanation.** (p3) [bug]
+  (added 2026-12-12) `zsh/plugin-configs/fzf-tab.zsh:416-428`: `%%$'\n\n'*` cuts the extras file; the next line
+  is taken as the description even when it's a command. Verified. Fix: no cut; a description only at indent 6.
+- [ ] **The colors file loader drops a last row with no newline, and sets empty values.** (p3) [bug]
+  (added 2026-12-12) `zsh/plugin-configs/fzf-tab.zsh:37`; also a save within the same second is missed (mtime has
+  1 s resolution, line 32). Verified. Fix: `read ... || [[ -n $kind ]]`, skip rows with no value, key on mtime,
+  size and inode.
+- [ ] **Preview tests.** (p2) [test] (added 2026-12-12) `__ftb_colors_load` (odd rows, removed rows, reload),
+  preview cost (process count under the 300 ms budget), a switch before the subcommand, `[switches]`, a value
+  named like a command, apostrophes; examples with a partial PREFIX, a blank line, no explanation.
+
+### Features, docs, consistency
+
+- [ ] **A spec of the fork's zstyles in the repo.** (p2) [refactor] (added 2026-12-12) `lib/zstyles.tsv` with
+  NAME, KIND, VALUES, DEFAULT, SUMMARY; fzx's settings.tsv reads it (its copy has drifted: it calls
+  split-switches "switches with several names in rows of their own"), README's table can come from it, and a
+  test fails when a zstyle the code reads has no row.
+- [ ] **Color zstyles take two forms.** (p2) [refactor] (added 2026-12-12) `group-colors` and
+  `group-colors-secondary` take escape sequences, the others style words (`~/.shell` calls the private
+  `-ftb-color`). Accept style words there too: a value not starting with `\e` goes through `-ftb-color`
+  (`lib/-ftb-group-colors:17-18`). Also `group-header-style` takes attributes only (`lib/-ftb-generate-header`).
+- [ ] **Pass the zsh tag to previews as `$ftb_tag`.** (p2) [feature] (added 2026-12-12) Store `$curtag` per row
+  beside `context` in `-ftb-compadd`; the preview now guesses subcommand/switch/field from group names. Check
+  `$curtag` is set there.
+- [ ] **A key that jumps to the highlighted row's group.** (p2) [feature] (added 2026-12-12) A third
+  `switch-group` key: `ftb-switch-group` reads the row's id from `{n}`, as prompt-group-color does.
+- [ ] **#596: open the list after inserting the unambiguous prefix.** (p3) [feature] (added 2026-12-12) Opt-in
+  `show-after-unambiguous` at the fast path (`fzf-tab.zsh:262-271`); help-format switches all share `-`.
+- [ ] **Show the focused row's group name.** (p3) [feature] (added 2026-12-12) `prompt-group-label` beside
+  prompt-group-color, through fzf's `change-list-label` in the same focus bind (`lib/-ftb-fzf:156-166`).
+- [ ] **Per-group counts in the header.** (p3) [feature] (added 2026-12-12) `group-header-count`: `commands 12`.
+- [ ] **Record rows with no description.** (p3) [feature] (added 2026-12-12) Per group and command in group-log
+  (or a `missing-desc-log`), so tools missing completion data show up (fzx's seen mode).
+- [ ] **`*example*` last in the default group-order.** (p3) [feature] (added 2026-12-12)
+  `lib/-ftb-order-groups:13`; `~/.shell` restates the whole default to do it. README says nothing on it.
+- [ ] **Two vocabularies for brackets, three list separators.** (p3) [refactor] (added 2026-12-12)
+  `group-header-brackets always|focus|none` vs preset `brackets|focus-brackets|no-brackets`; lists by space or
+  comma, dashes, ` | `. Accept both bracket forms.
+- [ ] **`fzf-tmux-width-factor` adds cells and lacks the `popup-` prefix.** (p3) [refactor] (added 2026-12-12)
+  Alias `popup-width-pad`, keep the old name; and `popup-max-height` counts rows while `popup-max-width` counts
+  cells: say so in fzx's rows.
+- [ ] **Docs.** (p3) [docs] (added 2026-12-12) `lib/-ftb-color:4` says `default` is the terminal's color (fzf's
+  `fg` per README); README doesn't say the words file is built on every previewed list.
 
 ## Completed
 
