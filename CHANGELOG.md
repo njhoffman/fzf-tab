@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.69] - 2026-12-12
+
+### Fixed
+
+- back-trigger keeps quoted words whole and stops at a command word after a separator:
+  `git commit -m "fix the bug" --amen` goes back to `git commit -m `, not into the quote, and
+  `ls; cd foo` stays instead of becoming `ls; `.
+
 ## [1.3.0+nj.68] - 2026-12-12
 
 ### Fixed

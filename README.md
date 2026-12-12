@@ -169,9 +169,10 @@ Continuous completion:
 # is not inserted). One key, as upstream, still works. Default: /
 zstyle ':fzf-tab:*' continuous-trigger / ' '
 # keys that go back a word instead: the list closes with nothing inserted, the command line
-# loses the word being completed and the one before it, up to the space or / ahead of it
-# (`cmd sub arg` -> `cmd `, `a/b/c` -> `a/`), and completion lists there. Never past the
-# command word. Default: none
+# loses the word being completed and the one before it, as the shell splits words (a quoted
+# word goes whole), or in a path its last two segments (`cmd sub arg` -> `cmd `, `a/b/c` ->
+# `a/`), and completion lists there. Never past the command word, the first after a `;`, `&&`,
+# `|` and the like. Default: none
 zstyle ':fzf-tab:*' back-trigger ctrl-bspace alt-u
 ```
 

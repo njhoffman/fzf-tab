@@ -253,7 +253,7 @@ stopped a single match from completing (0.232.7).
   (`lib/-ftb-fzf:113-126`) 114 ms at 5000 rows, on every list with a preview, read or not; description style,
   prefix and second color add 370 ms to the pure-zsh display loop. Fix: vectorize; build the words file only
   when `preview-colors` or `group-color-map` is set.
-- [ ] **back-trigger splits quoted words and goes past `;`.** (p2) [bug] (added 2026-12-12) `fzf-tab.zsh:471-477`
+- [x] **back-trigger splits quoted words and goes past `;`.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:55) `fzf-tab.zsh:471-477`
   splits on spaces and `/`: `git commit -m "fix the bug" --amen` becomes `git commit -m "fix the `, and
   `ls; cd foo` becomes `ls; ` (README: never past the command word). Verified. Fix: find the boundary with
   `${(z)LBUFFER}`, or store the cut point from `$words`/`CURRENT` in `-ftb-complete`.

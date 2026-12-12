@@ -464,16 +464,35 @@ fzf-tab-complete() {
       # zsh leaves as `dir/` to go on into), move on to the next argument.
       # Other suffixes stay zsh's: a space after a word, none after `--opt=`.
       [[ $_ftb_continue_key == ' ' && $LBUFFER == */ ]] && LBUFFER+=' '
-      # the back key: drop the word being completed, then the separator before it and the word
-      # before that, up to the space or / ahead of it (`cmd sub arg` -> `cmd `, `a/b/c` -> `a/`).
-      # Never past the command word: with no separator left the line stays, and lists again
-      # (the user's options are in force here: extended_glob for this only)
+      # the back key: drop the word being completed and the word before it (`cmd sub arg` ->
+      # `cmd `); in a path, its last two segments (`a/b/c` -> `a/`). Words are the shell's own, so
+      # a quoted word goes whole (`-m "fix the bug" --am` -> `-m `). Never past the command word,
+      # the first after a `;`, `&&`, `|` and the like: there the line stays, and lists again
+      # (the user's options are in force here: extended_glob and no ksh_arrays for this only)
       [[ $_ftb_continue_key == back ]] && () {
-        setopt localoptions extended_glob
-        local up=${LBUFFER%%[^ /]#}
-        up=${up%%[ /]##}
-        up=${up%%[^ /]#}
-        [[ $up == *[^[:space:]/]*[[:space:]/] ]] && LBUFFER=$up
+        setopt localoptions extended_glob no_ksh_arrays
+        # the word being completed: the last of the line's words, an unclosed quote included (the
+        # x after it makes an empty one after a space)
+        local -a toks=("${(@z):-${LBUFFER}x}")
+        local cur=${toks[-1]%x} base=${LBUFFER[1,$#LBUFFER-$#toks[-1]+1]}
+        if [[ $cur == */* ]]; then
+          cur=${${cur%/*}%/}
+          [[ $cur == */* ]] && cur=${cur%/*}/ || cur=
+          LBUFFER=$base$cur
+          return
+        fi
+        local trimmed=${base%%[[:space:]]##}
+        toks=("${(@z)trimmed}")
+        (( $#toks >= 2 )) || return
+        local -a seps=(';' '&&' '||' '|' '|&' '&' '&!' '&|' '(' ')' '{' '}' ';;' ';&' ';|' $'\n'
+          '!' 'then' 'do' 'else' 'elif' 'if' 'while' 'until' 'time' 'nocorrect' 'noglob')
+        local -i j at=0
+        for (( j = $#toks; j >= 1; j-- )); do
+          (( ${seps[(Ie)$toks[j]]} )) && { at=j; break }
+        done
+        # the word to drop must come after the command word
+        (( $#toks > at + 1 )) || return
+        LBUFFER=${trimmed[1,$#trimmed-$#toks[-1]]}
       }
       zle .split-undo
       zle .reset-prompt

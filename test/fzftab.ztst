@@ -338,6 +338,30 @@
 >C0:{beta}
 
   rm -f $ZTST_srcdir/once.state
+  comptest $'tst "a b" \t'
+0:back-trigger drops a quoted word whole
+>line: {tst "a b" }{}
+>QUERY:{}
+>C0:{xray}
+>C0:{yankee}
+>line: {tst alpha }{}
+>QUERY:{}
+>C0:{alpha}
+>C0:{beta}
+
+  rm -f $ZTST_srcdir/once.state
+  comptest $'tst a; tst \t'
+0:back-trigger stays at a command word after a separator
+>line: {tst a; tst }{}
+>QUERY:{}
+>C0:{alpha}
+>C0:{beta}
+>line: {tst a; tst alpha }{}
+>QUERY:{}
+>C0:{alpha}
+>C0:{beta}
+
+  rm -f $ZTST_srcdir/once.state
   comptesteval "zstyle -d ':fzf-tab:*' back-trigger"
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select-once $ZTST_srcdir/once.state ' ' -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   rm -f $ZTST_srcdir/once.state
