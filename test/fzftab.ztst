@@ -818,6 +818,29 @@
 >C1:{[35m101[0m  sleep 60[0m}
 >C1:{[35m202[0m  vim file.txt[0m}
 
+  comptesteval '_tst() { local -a pids=(101 202) list=("101 x  sleep" "202 x  vim"); _wanted processes expl "process ID" compadd -l -d list -a pids }'
+  # a source sees the completion's words; one that runs past group-row-source-timeout is killed with
+  # what it started, and the group keeps its own rows
+  comptesteval 'ftb_src() { printf "101\t%s-101\n" "$words[1]" }; ftb_slow() { command sleep 47 & wait; printf "101\tslow\n" }'
+  comptesteval "zstyle ':fzf-tab:*' group-row-source '*process*' ftb_src"
+  comptest $'tst \t' | grep -a '^C'
+  comptesteval "zstyle ':fzf-tab:*' group-row-source '*process*' ftb_slow; zstyle ':fzf-tab:*' group-row-source-timeout 0.3"
+  zmodload -F zsh/datetime p:EPOCHREALTIME
+  local t0=$EPOCHREALTIME
+  comptest $'tst \t' | grep -a '^C'
+  print -r -- elapsed-ok $(( EPOCHREALTIME - t0 < 3 ))
+  # (the sleep it started is gone too)
+  pgrep -f '^sleep 47$' >/dev/null || print no-orphan
+  comptesteval "zstyle -d ':fzf-tab:*' group-row-source; zstyle -d ':fzf-tab:*' group-row-source-timeout; unfunction ftb_src ftb_slow"
+0:group-row-source: a source sees the completion's words; past group-row-source-timeout it is killed and the group keeps its rows
+>C1:{tst-101[0m}
+>C1:{202 x  vim}
+>C1:{101 x  sleep}
+>C1:{202 x  vim}
+>elapsed-ok 1
+>no-orphan
+
+
   mkdir -p popup-bin
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
   ln -sf $ZTST_srcdir/select popup-bin/fzf

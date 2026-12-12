@@ -233,6 +233,9 @@ Rows from another lister (fzx, for one) for groups it knows:
 # alone in the list, the header line shows HEADER (column titles). Rows COMMAND does not name keep
 # their text. The preview gets the COMMAND of the row's group as $ftb_row_source.
 zstyle ':fzf-tab:*' group-row-source '*process*' 'fzx rows ps:user' '*unit*' 'fzx rows systemd:system'
+# the shell waits for COMMAND: one that runs longer than this many seconds (fractions allowed; 0: no
+# limit) is killed with every process it started, and its group keeps its own rows. Default: 2
+zstyle ':fzf-tab:*' group-row-source-timeout 2
 ```
 
 Every group name met, for a tool that assigns colors to them:

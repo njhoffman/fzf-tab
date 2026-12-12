@@ -170,7 +170,9 @@ if -ftb-zstyle -a group-row-source row_source_map && (( $#_ftb_groups )); then
     done
     [[ -n $src ]] || continue
     _ftb_row_sources[gi]=$src
-    out=$(ftb_group=$gname eval "$src" </dev/null 2>/dev/null) || continue
+    # (time-limited by group-row-source-timeout)
+    -ftb-row-source "$src" $gname || continue
+    out=$REPLY
     word_display=()
     for line in "${(@f)out}"; do
       [[ $line == *$'\t'* ]] || continue

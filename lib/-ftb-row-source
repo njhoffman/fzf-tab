@@ -1,0 +1,43 @@
+#!/hint/zsh
+# -ftb-row-source COMMAND GROUP: runs a group-row-source COMMAND (shell code, $ftb_group set to GROUP)
+# in a subshell of this shell, so it sees what the completion sees ($words, $CURRENT, functions); its
+# output in REPLY. It has group-row-source-timeout seconds (2 by default, fractions allowed, 0 for no
+# limit): past that it and every process it started are killed and it fails, so the group keeps its
+# own rows instead of the shell waiting on a slow lister. Fails as well when COMMAND fails.
+# (No emulate: COMMAND runs with the options the completion has, as it did before the limit.)
+zmodload -F zsh/datetime p:EPOCHREALTIME
+zmodload zsh/zselect
+local src=$1 group=$2 limit
+REPLY=
+-ftb-zstyle -s group-row-source-timeout limit || limit=2
+[[ $limit == (<->|<->.<->|.<->) ]] || limit=2
+if (( limit <= 0 )); then
+  REPLY=$(ftb_group=$group eval "$src" </dev/null 2>/dev/null)
+  return
+fi
+-ftb-tmp-dir || return 1
+local out=$REPLY/rows.$$
+REPLY=
+command rm -f -- $out
+# (a failed COMMAND leaves no file)
+( ftb_group=$group eval "$src" </dev/null >| $out 2>/dev/null || command rm -f -- $out ) &!
+local -i pid=$!
+local start=$EPOCHREALTIME
+while kill -0 $pid 2>/dev/null; do
+  if (( EPOCHREALTIME - start > limit )); then
+    # the subshell and everything under it (a lister's own children: fd under fzx, say)
+    local -a kids=($pid) tree=()
+    while (( $#kids )); do
+      tree+=($kids)
+      kids=(${(f)"$(command pgrep -P ${(j:,:)kids} 2>/dev/null)"})
+    done
+    kill -TERM $tree 2>/dev/null
+    command rm -f -- $out
+    return 1
+  fi
+  zselect -t 1
+done
+[[ -f $out ]] || return 1
+REPLY=$(<$out)
+command rm -f -- $out
+return 0

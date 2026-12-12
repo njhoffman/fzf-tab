@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.56] - 2026-12-11
+
+### Added
+
+- `group-row-source-timeout` (seconds, 2 by default, 0 for no limit): a group-row-source command that
+  runs longer is killed with every process it started, and its group keeps its own rows, so a slow
+  lister no longer hangs Tab.
+
+
 ## [1.3.0+nj.55] - 2026-12-11
 
 ### Fixed

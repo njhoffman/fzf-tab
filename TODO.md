@@ -173,7 +173,7 @@ same 88 and 27, none new; the items below came out of it.
 Measured on charon: an empty command-word Tab in `~/.shell` (12.3k rows, C module) took 3.1 s, 2.6 s of
 it in `-ftb-generate-complist`.
 
-- [ ] **group-row-source has no time limit.** (p2) [bug] (added 2026-12-11) `lib/-ftb-generate-complist`
+- [x] **group-row-source has no time limit.** (p2) [bug] (added 2026-12-11) (done 2026-12-11 23:24) `lib/-ftb-generate-complist`
   runs each COMMAND with `$(eval ...)` while the shell waits, so a slow lister hangs Tab (fzx's dirs module,
   run outside fzx, walks all of ~: over a minute). `~/.shell`'s `fzf-tab-rows` caps its own calls at 2s, but
   any other COMMAND is unbounded. Fix: a `group-row-source-timeout` zstyle (default 2s), the command run
