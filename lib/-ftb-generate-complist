@@ -138,12 +138,70 @@ if -ftb-zstyle -a file-icon-command icon_cmd; then
     done
   fi
 fi
+# group-row-source PATTERN COMMAND ...: a group whose name matches PATTERN shows the rows COMMAND
+# prints (shell code, run once per list with $ftb_group set to the group's name): an optional
+# first line <TAB>HEADER, then WORD<TAB>DISPLAY lines. A row whose match inserts WORD shows
+# DISPLAY instead of its text; _ftb_row_map takes DISPLAY without its colors (what fzf prints
+# and writes to {f}) back to the row's own text. Rows COMMAND does not name keep their text.
+local -a row_source_map
+typeset -ga _ftb_row_sources=() _ftb_row_headers=()
+local -A row_display=()
+if -ftb-zstyle -a group-row-source row_source_map && (( $#_ftb_groups )); then
+  (( ${+_ftb_row_map} )) || typeset -gA _ftb_row_map
+  local -i gi pj
+  local gname pat src out line rword rdisp key
+  local -A word_display=() ran=()
+  for (( gi = 1; gi <= $#_ftb_groups; gi++ )); do
+    -ftb-group-name $_ftb_groups[gi]
+    gname=$REPLY src=
+    for (( pj = 1; pj < $#row_source_map; pj += 2 )); do
+      pat=$row_source_map[pj]
+      [[ $gname == ${~pat} ]] && { src=$row_source_map[pj+1]; break }
+    done
+    [[ -n $src ]] || continue
+    _ftb_row_sources[gi]=$src
+    out=$(ftb_group=$gname eval "$src" </dev/null 2>/dev/null) || continue
+    word_display=()
+    for line in "${(@f)out}"; do
+      [[ $line == *$'\t'* ]] || continue
+      rword=${line%%$'\t'*} rdisp=${line#*$'\t'}
+      if [[ -z $rword ]]; then
+        _ftb_row_headers[gi]=$rdisp
+      else
+        word_display[$rword]=$rdisp
+      fi
+    done
+    (( $#word_display )) || continue
+    # this group's rows: their text (the row key) and the word each inserts
+    for k _v in "${(@ps:\2:)_ftb_compcap}"; do
+      [[ $_v == *$'\0'group$'\0'$gi(|$'\0'*) ]] || continue
+      local -A v=("${(@0)_v}")
+      rword=${(Q)v[word]}
+      (( $+word_display[$rword] )) || continue
+      rdisp=$word_display[$rword]
+      key=${rdisp//$'\e'\[[0-9;]#m}
+      # two rows showing the same text could not be told apart: the second keeps its own
+      (( $+_ftb_row_map[$key] )) && continue
+      _ftb_row_map[$key]=$k
+      row_display[$gi$'\0'$k]=$rdisp
+    done
+  done
+fi
+
 # description-style: the " -- description" part of a row (zsh's list separator after the
 # name) in its own style, after the group's color
 -ftb-zstyle -a description-style tmp && -ftb-color $tmp && description_style=$REPLY
 for candidate in "${(@)tcandidates}"; do
   group_id=${candidate%%$bs*}
   candidate=${candidate//[0-9]#$bs}
+  if (( $#row_display )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
+    field=${${candidate#*$'\0'}%%$'\0'*}
+    if (( $+row_display[$group_id$'\0'$field] )); then
+      candidate=${candidate%%$'\0'*}$'\0'$row_display[$group_id$'\0'$field]$'\e[0m\0'${candidate##*$'\0'}
+      indexed_candidates+=$group_id$bs$candidate
+      continue
+    fi
+  fi
   if (( $#file_icons )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
     field=${${candidate#*$'\0'}%%$'\0'*}
     (( $+file_icons[$field] )) &&

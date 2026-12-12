@@ -11,6 +11,12 @@ if { -ftb-zstyle -m show-group "quiet" }; then
   return
 fi
 
+# a lone group-row-source group: its column titles, as they line up over its rows
+if (( $#_ftb_groups == 1 )) && [[ -n ${_ftb_row_headers[1]-} ]]; then
+  _ftb_headers=("$_ftb_row_headers[1]"$'\e[0m')
+  return
+fi
+
 if (( $#_ftb_groups == 1 )) && { ! -ftb-zstyle -m single-group "header" }; then
   return
 fi

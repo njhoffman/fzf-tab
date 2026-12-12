@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
 
 zmodload zsh/zutil
+setopt extended_glob
 
 local -A headers range query expect
 
@@ -29,8 +30,9 @@ for i in {1..$#lines}; do
     print -r -- ${lines[i]//$'\0'}"<EC>" >&2
 done
 
+# as fzf --ansi prints a selection: without its color escapes
 if [[ $range != QUERY ]]; then
     for i in ${(s:,:)range}; do
-        print -r -- $lines[i]
+        print -r -- ${lines[i]//$'\033'\[[0-9;]#m}
     done
 fi

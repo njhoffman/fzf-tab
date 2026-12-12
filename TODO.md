@@ -488,3 +488,11 @@ same 88 and 27, none new; the items below came out of it.
 
 - [x] **File rows with icons.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 18:36) `file-icon-command`, run once
   per list over the file rows' paths (`~/.shell`: prettypath), the icon before each name.
+
+### Row sources (2026-12-11) (completed 2026-12-11)
+
+- [x] **Rows and previews from fzx for known groups.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 18:46) `group-row-source PATTERN
+  COMMAND`: COMMAND prints `WORD<TAB>DISPLAY` lines (an optional `<TAB>HEADER` first); the group's rows show
+  DISPLAY, picked rows map back to their match, the header line shows HEADER for a lone group, and the preview
+  gets `$ftb_row_source`. For `~/.shell`'s ps, systemd, docker, git, ssh, tmux, man and package lists through
+  `fzx rows`.

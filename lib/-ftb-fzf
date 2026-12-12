@@ -36,6 +36,7 @@ local groups_file="$tmp_dir/groups.$$"
 
 ftb_preview_init=${ftb_preview_init//__FTB_COMPCAP__/${(q)compcap_file}}
 ftb_preview_init=${ftb_preview_init//__FTB_GROUPS__/${(q)groups_file}}
+ftb_preview_init=${ftb_preview_init//__FTB_ROWMAP__/${(q)tmp_dir}/rowmap.$$}
 
 # Inject the dump of 'words'
 ftb_preview_init=${ftb_preview_init//__FTB_WORDS_DUMP__/$(typeset -p words)}
@@ -92,6 +93,16 @@ if [[ -n $fzf_preview ]]; then
   (( $#_lines )) && ftb_preview_init+="export ftb_color_map=${(qqqq)${(pj:\n:)_lines}}"$'\n'
   -ftb-zstyle -a description-style description_style &&
     ftb_preview_init+="export ftb_description_style=${(qqqq)${(j: :)description_style}}"$'\n'
+fi
+
+# group-row-source: the shown-text map for the preview's lookup, and $ftb_row_source, the
+# COMMAND of the row's group
+if (( $#_ftb_row_map )); then
+  print -rn -- ${(pj:\0:)${(@kv)_ftb_row_map}} > $tmp_dir/rowmap.$$
+fi
+if (( $#_ftb_row_sources )) && [[ -n $fzf_preview ]]; then
+  ftb_preview_init+="local -a _ftb_row_srcs=(${(@qq)_ftb_row_sources})"$'\n'
+  ftb_preview_init+='export ftb_row_source=${_ftb_row_srcs[${ctxt[group]:-0}]-}'$'\n'
 fi
 
 print -rl -- $_ftb_compcap > $tmp_dir/compcap.$$

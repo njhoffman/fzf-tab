@@ -318,6 +318,8 @@ builtin unalias -m '[^+]*'
 _fzf-tab-apply() {
   local choice bs=$'\2'
   for choice in "$_ftb_choices[@]"; do
+    # a row group-row-source showed differently: back to its own text
+    (( $+_ftb_row_map[$choice] )) && choice=$_ftb_row_map[$choice]
     local match=${_ftb_compcap[(r)${(b)choice}$bs*]}
     if [[ -z $match ]]; then
       local qchoice=${(q)choice}
@@ -394,6 +396,8 @@ fzf-tab-complete() {
   echoti civis >/dev/tty 2>/dev/null
   while (( _ftb_continue )); do
     local _ftb_choices=() _ftb_compcap=() _ftb_finish=0
+    # group-row-source: a row's shown text (without colors) -> the row's own text
+    local -A _ftb_row_map=()
     _ftb_continue=0
     local IN_FZF_TAB=1
     {

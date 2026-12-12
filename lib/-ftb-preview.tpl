@@ -9,6 +9,11 @@ local bs=$'\2'
 local _ftb_cur_file={f}
 local _ftb_row="$(<$_ftb_cur_file)"
 export desc=${${_ftb_row%$'\0'*}#*$'\0'}
+# a row group-row-source showed differently: its own text, from the shown one
+if [[ -r __FTB_ROWMAP__ ]]; then
+  local -A _ftb_row_map=("${(@0)mapfile[__FTB_ROWMAP__]}")
+  (( $+_ftb_row_map[$desc] )) && desc=$_ftb_row_map[$desc]
+fi
 # get ctxt for current completion: the entry of this row's group (its id leads
 # the row, N\b), since a description can be in several groups (an alias and a
 # command of the same name; upstream #263), else the first with the description

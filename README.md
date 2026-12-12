@@ -210,6 +210,18 @@ zstyle ':fzf-tab:*' prompt-group-color yes
 zstyle ':fzf-tab:*' file-icon-command prettypath --format=%icon%
 ```
 
+Rows from another lister (fzx, for one) for groups it knows:
+
+```zsh
+# PATTERN COMMAND pairs: a group whose name matches PATTERN shows the rows COMMAND prints. COMMAND is
+# shell code, run once per list with $ftb_group set to the group's name, and prints an optional
+# <TAB>HEADER line, then one WORD<TAB>DISPLAY line per item. A row whose match inserts WORD shows
+# DISPLAY (colors and all, any columns); picking it still inserts its own match. With the group
+# alone in the list, the header line shows HEADER (column titles). Rows COMMAND does not name keep
+# their text. The preview gets the COMMAND of the row's group as $ftb_row_source.
+zstyle ':fzf-tab:*' group-row-source '*process*' 'fzx rows ps:user' '*unit*' 'fzx rows systemd:system'
+```
+
 `default` in a style is the default foreground, which inside fzf is fzf's own `fg` color, not
 the terminal's: use `white` (or a `#rrggbb`) for the terminal's white.
 

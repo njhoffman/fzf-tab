@@ -755,11 +755,49 @@
   comptest $'tst \t'
   comptesteval 'zstyle -d ":fzf-tab:*" description-style'
 0:description-style: the part after " -- " in its own style, the name in its group's color
->line: {tst }{}
+>line: {tst one }{}
 >QUERY:{}
 >DESCRIPTION:{word}
 >C1:{one [0m[90;3m -- first[0m}
 >C1:{two [0m[90;3m -- second[0m}
+
+  comptesteval '_tst() { local -a pids=(101 202) list=("101 x  sleep" "202 x  vim"); _wanted processes expl "process ID" compadd -l -d list -a pids }'
+  comptesteval 'ftb_src() { printf "\t<DESCRIPTION>PID %s</DESCRIPTION>\n" "$ftb_group"; printf "202\t\033[35m202\033[0m  vim file.txt\n101\t\033[35m101\033[0m  sleep 60\n" }'
+  comptesteval "zstyle ':fzf-tab:*' group-row-source '*process*' ftb_src"
+  comptest $'tst \t'
+  comptesteval "zstyle -d ':fzf-tab:*' group-row-source; unfunction ftb_src"
+0:group-row-source: rows shown from the source by word, the lone group's header its column titles; the pick inserts the word
+>line: {tst 101 }{}
+>QUERY:{}
+>DESCRIPTION:{PID description>process id</description}
+>C1:{[35m101[0m  sleep 60[0m}
+>C1:{[35m202[0m  vim file.txt[0m}
+
+  mkdir -p popup-bin
+  ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
+  ln -sf $ZTST_srcdir/select popup-bin/fzf
+  comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:complete:*' fzf-preview 'print -r -- \"word=\$word source=\$ftb_row_source\"'"
+  comptesteval '_tst() { local -a pids=(101 202) list=("101 x  sleep" "202 x  vim"); _wanted processes expl "process ID" compadd -l -d list -a pids }'
+  comptesteval 'ftb_src() { printf "101\t\033[35m101\033[0m  sleep 60\n202\t\033[35m202\033[0m  vim file.txt\n" }'
+  comptesteval "zstyle ':fzf-tab:*' group-row-source '*process*' 'ftb_src ps:user'"
+  comptest $'tst \t'
+  comptesteval "zstyle -d ':fzf-tab:*' group-row-source; unfunction ftb_src; zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:complete:*' fzf-preview; unset TMUX_PANE"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  local -a fzfargs=(${(Q)${(z)"$(<popup.log)"}})
+  local preview=${${(M)fzfargs:#--preview=*}[1]#--preview=}
+  preview=${preview//${TMPPREFIX:-\/tmp\/zsh}-fzf-tab-$USER/$PWD/popup.log.tmp}
+  local row nul=$'\0'
+  for row in ${(M)${(f)"$(<popup.log.rows)"}:#*${nul}*}; do
+    # fzf writes {f} as it shows the row: without its colors
+    print -rn -- ${row//$'\e'\[[0-9;]#m} > row
+    SHELL=zsh zsh -fc "${preview//\{f\}/$PWD/row}" 2>&1
+  done
+  rm -rf popup-bin popup.log popup.log.rows popup.log.tmp row
+0:group-row-source: a row shown from the source previews its own match, with $ftb_row_source
+>line: {tst }{}
+>word=101 source=ftb_src ps:user
+>word=202 source=ftb_src ps:user
 
   (
     fpath=($ZTST_srcdir/../lib $fpath)

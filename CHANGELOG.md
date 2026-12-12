@@ -7,6 +7,19 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.31] - 2026-12-11
+
+### Added
+
+- `group-row-source PATTERN COMMAND ...`: the groups whose name matches show the rows COMMAND
+  prints (`WORD<TAB>DISPLAY`, optional `<TAB>HEADER`), matched by the word each row inserts.
+  Picking a row still inserts its own match, and a lone group's header line shows the column
+  titles. The preview finds the row's match and gets `$ftb_row_source`.
+
+### Changed
+
+- The test stub for fzf (`test/select`) prints a selection without its colors, as fzf does.
+
 ## [1.3.0+nj.30] - 2026-12-11
 
 ### Added
