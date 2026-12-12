@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.45] - 2026-12-11
+
+### Fixed
+
+- The macOS CI job (failing since nj.28): the test popup's stub rewrote a file with GNU `sed -i`,
+  which BSD sed reads differently.
+
 ## [1.3.0+nj.44] - 2026-12-11
 
 ### Added

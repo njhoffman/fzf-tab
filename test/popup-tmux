@@ -40,7 +40,8 @@ case $1 in
     [ -n "$rows" ] && rm -rf "$POPUP_LOG.tmp" && cp -r "$(dirname "$rows")" "$POPUP_LOG.tmp"
     # the preview sources ftb_preview_init.PID, which names the files by their place there
     [ -n "$rows" ] && for f in "$POPUP_LOG.tmp"/ftb_preview_init.*; do
-      [ -f "$f" ] && sed -i "s#$(dirname "$rows")#$POPUP_LOG.tmp#g" "$f"
+      # (no sed -i: BSD sed, on macOS, takes the script for -i's backup suffix)
+      [ -f "$f" ] && sed "s#$(dirname "$rows")#$POPUP_LOG.tmp#g" "$f" > "$f.new" && mv "$f.new" "$f"
     done
     ;;
 esac
