@@ -1,0 +1,35 @@
+#!/hint/zsh
+# -ftb-log-groups FILE: add the groups of this list that FILE does not have yet, one line each:
+# NAME<TAB>COMMAND<TAB>DATE, NAME the group's plain name (-ftb-group-name), COMMAND the command
+# completed (the second field of the completion context: git, -command-, ...). The group-log
+# zstyle names FILE; a color editor reads it to show every group name met so far. FILE is read
+# once per shell; later lists check this shell's copy and only append.
+
+emulate -L zsh -o extended_glob
+
+local file=$1 line name cmd REPLY
+local -i i
+typeset -gA _ftb_logged_groups
+if (( ! ${+_ftb_logged_groups[__loaded__]} )); then
+  _ftb_logged_groups[__loaded__]=1
+  if [[ -r $file ]]; then
+    for line in "${(@f)$(<$file)}"; do
+      _ftb_logged_groups[${line%$'\t'*}]=1
+    done
+  fi
+fi
+cmd=${${(s.:.)_ftb_curcontext}[2]}
+local -a new=()
+for (( i = 1; i <= $#_ftb_groups; i++ )); do
+  [[ $_ftb_groups[i] == __hide__* ]] && continue
+  -ftb-group-name $_ftb_groups[i]
+  name=$REPLY
+  [[ -n $name ]] || continue
+  (( ${+_ftb_logged_groups[$name$'\t'$cmd]} )) && continue
+  _ftb_logged_groups[$name$'\t'$cmd]=1
+  new+=("$name"$'\t'"$cmd"$'\t'"$(print -P %D{%F})")
+done
+(( $#new )) || return 0
+[[ -d ${file:h} ]] || mkdir -p -- ${file:h} 2>/dev/null
+print -rl -- $new >> $file 2>/dev/null
+return 0

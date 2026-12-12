@@ -233,6 +233,14 @@ Rows from another lister (fzx, for one) for groups it knows:
 zstyle ':fzf-tab:*' group-row-source '*process*' 'fzx rows ps:user' '*unit*' 'fzx rows systemd:system'
 ```
 
+Every group name met, for a tool that assigns colors to them:
+
+```zsh
+# each new NAME<TAB>COMMAND<TAB>DATE (the group's plain name, the command completed) appended to
+# FILE; read once per shell, so a list that opens again costs a lookup
+zstyle ':fzf-tab:*' group-log ~/.local/state/fzf-tab/groups.tsv
+```
+
 `default` in a style is the default foreground, which inside fzf is fzf's own `fg` color, not
 the terminal's: use `white` (or a `#rrggbb`) for the terminal's white.
 

@@ -844,6 +844,38 @@
 >C3:{·v1}
 >C4:{·f1}
 
+  comptesteval "zstyle ':fzf-tab:*' group-log $PWD/groups.log"
+  comptest $'tst \t'
+  comptest $'tst \t'
+  comptesteval "zstyle -d ':fzf-tab:*' group-log"
+  print -rl -- ${(f)"$(<groups.log)"} | cut -f1,2
+  rm -f groups.log
+0:group-log: each group name met once, with its command, however often the list opens
+*>line: {tst *}{}
+*>*
+*>*
+*>*
+*>*
+*>*
+*>*
+*>*
+*>*
+*>*
+*>line: {tst *}{}
+*>*
+*>*
+*>*
+*>*
+*>*
+*>*
+*>*
+*>*
+*>*
+>description>command</description	tst
+>description>option</description	tst
+>description>value</description	tst
+>description>file</description	tst
+
   mkdir -p popup-bin
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
   ln -sf $ZTST_srcdir/select popup-bin/fzf

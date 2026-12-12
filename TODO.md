@@ -503,3 +503,8 @@ same 88 and 27, none new; the items below came out of it.
 
 - [x] **Named header decorations.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 19:34) `group-header-preset`
   (`focus-brackets-bold`, `underline-brackets-bold`, ...), with `group-header-brackets` to override.
+
+### Color editor (2026-12-11) (completed 2026-12-11)
+
+- [x] **Record the group names completion meets.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 19:36) `group-log FILE`: each
+  new group name with its command, for `~/.shell`'s color editor (fzx module) to list the names to assign.

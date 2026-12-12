@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.34] - 2026-12-11
+
+### Added
+
+- `group-log FILE`: each group name a list shows, with the command it came from, appended once to
+  FILE. A color editor uses it to show every name there is to assign.
+
 ## [1.3.0+nj.33] - 2026-12-11
 
 ### Added

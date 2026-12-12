@@ -202,6 +202,9 @@ builtin unalias -m '[^+]*'
   local _ftb_query _ftb_complist=() _ftb_headers=() command opts
   -ftb-order-groups      # group-order: commands, options, the rest, files
   -ftb-generate-complist # sets `_ftb_complist`
+  # group-log FILE: the group names met, for a color editor (-ftb-log-groups)
+  local group_log
+  -ftb-zstyle -s group-log group_log && -ftb-log-groups ${~group_log}
 
   # One key or several: any of them accepts the selection and completes again.
   # A space continues with the next argument (see fzf-tab-complete).
