@@ -307,20 +307,20 @@ stopped a single match from completing (0.234.2).
 - [ ] **rofi switch previews never find an entry.** (p3) [perf] (added 2026-12-12) `rofi --help` has no
   Switches section; its topic pages (`rofi help matching`) are never tried for switches. Fix: on no entry, try
   `CMD help ${w##-#}` with its line-1 check, and skip `--help` for rofi.
-- [~] **Apostrophes in help text color as a quoted string.** (p3) [bug] (added 2026-12-12)
+- [x] **Apostrophes in help text color as a quoted string.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 13:33)
   `fzf-tab-preview:510-520`: "test-progress's version and the shell repo's" is green from `'s` to `repo'`.
   Verified. Fix: a quote opens only at a token start or after `=`/`(`, and closes at a word end.
 - [~] **The examples cache misses releases behind a wrapper.** (p3) [bug] (added 2026-12-12)
   `zsh/plugin-configs/fzf-tab.zsh:400-404` keys on `${commands[cmd]:A}`'s mtime: musicman's wrapper dates from
   2026-11-22, its code from today. Fix: add `CMD --version` to the key, or an age limit.
-- [~] **The examples parser stops at a blank line and mislabels examples with no explanation.** (p3) [bug]
-  (added 2026-12-12) `zsh/plugin-configs/fzf-tab.zsh:416-428`: `%%$'\n\n'*` cuts the extras file; the next line
+- [x] **The examples parser stops at a blank line and mislabels examples with no explanation.** (p3) [bug]
+  (added 2026-12-12) (done 2026-12-12 13:33) `zsh/plugin-configs/fzf-tab.zsh:416-428`: `%%$'\n\n'*` cuts the extras file; the next line
   is taken as the description even when it's a command. Verified. Fix: no cut; a description only at indent 6.
-- [~] **The colors file loader drops a last row with no newline, and sets empty values.** (p3) [bug]
-  (added 2026-12-12) `zsh/plugin-configs/fzf-tab.zsh:37`; also a save within the same second is missed (mtime has
+- [x] **The colors file loader drops a last row with no newline, and sets empty values.** (p3) [bug]
+  (added 2026-12-12) (done 2026-12-12 13:33) `zsh/plugin-configs/fzf-tab.zsh:37`; also a save within the same second is missed (mtime has
   1 s resolution, line 32). Verified. Fix: `read ... || [[ -n $kind ]]`, skip rows with no value, key on mtime,
   size and inode.
-- [~] **Preview tests.** (p2) [test] (added 2026-12-12) `__ftb_colors_load` (odd rows, removed rows, reload),
+- [x] **Preview tests.** (p2) [test] (added 2026-12-12) (done 2026-12-12 13:33) `__ftb_colors_load` (odd rows, removed rows, reload),
   preview cost (process count under the 300 ms budget), a switch before the subcommand, `[switches]`, a value
   named like a command, apostrophes; examples with a partial PREFIX, a blank line, no explanation.
 
