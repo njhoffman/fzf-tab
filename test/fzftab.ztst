@@ -1321,6 +1321,25 @@
 >description>value</description	tst
 >description>file</description	tst
 
+  # show-group none: the header shows no group, and group-log still gets their names
+  # (the shell's copy of the log forgotten: the test before logged these names)
+  comptesteval "unset _ftb_logged_groups; zstyle ':fzf-tab:*' group-log $PWD/groups.log; zstyle ':fzf-tab:*' show-group none"
+  comptest $'tst \t'
+  comptesteval "zstyle -d ':fzf-tab:*' group-log; zstyle -d ':fzf-tab:*' show-group"
+  print -rl -- ${(f)"$(<groups.log)"} | cut -f1,2
+  rm -f groups.log
+0:show-group none: no group in the header, the real names in group-log (no __hide__N)
+>line: {tst c1 }{}
+>QUERY:{}
+>C1:{·c1}
+>C2:{·-o}
+>C3:{·v1}
+>C4:{·f1}
+>description>command</description	tst
+>description>option</description	tst
+>description>value</description	tst
+>description>file</description	tst
+
   mkdir -p popup-bin
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
   ln -sf $ZTST_srcdir/select popup-bin/fzf

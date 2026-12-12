@@ -200,6 +200,8 @@ builtin unalias -m '[^+]*'
 
 -ftb-complete() {
   local -Ua _ftb_groups
+  # the groups the header leaves out (show-group brief or none), by index
+  local -a _ftb_hidden_groups
   local choice choices _ftb_curcontext print_query accept_line bs=$'\2' nul=$'\0'
   local -a continuous_triggers back_triggers
   local ret=0

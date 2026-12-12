@@ -21,7 +21,6 @@ fi
 cmd=${${(s.:.)_ftb_curcontext}[2]}
 local -a new=()
 for (( i = 1; i <= $#_ftb_groups; i++ )); do
-  [[ $_ftb_groups[i] == __hide__* ]] && continue
   -ftb-group-name $_ftb_groups[i]
   name=$REPLY
   [[ -n $name ]] || continue

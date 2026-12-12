@@ -292,15 +292,13 @@ for candidate in "${(@)tcandidates}"; do
 done
 typeset -gUa _ftb_complist=("${(@)indexed_candidates}")
 
-# hide needless group
+# hide needless group: their indices in _ftb_hidden_groups, for the header alone (the names stay,
+# for group-log, group-color-map, the words file and the preview's $group)
+_ftb_hidden_groups=()
 if (( $#_ftb_groups )); then
-  local i to_hide indexs=({1..$#_ftb_groups})
+  local indexs=({1..$#_ftb_groups})
   case $show_group in
-    brief) to_hide=(${indexs:|duplicate_groups}) ;;
-    none) to_hide=($indexs) ;;
+    brief) _ftb_hidden_groups=(${indexs:|duplicate_groups}) ;;
+    none) _ftb_hidden_groups=($indexs) ;;
   esac
-  for i in $to_hide; do
-    # NOTE: _ftb_groups is unique array
-    _ftb_groups[i]="__hide__$i"
-  done
 fi

@@ -261,7 +261,7 @@ stopped a single match from completing (0.234.2).
   `lib/-ftb-order-groups:60` takes the first `\0group\0`, which can be a value (`PREFIX=group` for
   `tst group<Tab>`): those rows keep their old group number and color. Verified. Fix: anchor on the key
   position, as `-ftb-split-switches` does.
-- [ ] **Hidden groups reach group-log and group colors as `__hide__N`.** (p3) [bug] (added 2026-12-12) With
+- [x] **Hidden groups reach group-log and group colors as `__hide__N`.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 13:11) With
   `show-group brief|none`, groups are renamed before `-ftb-log-groups` and `-ftb-group-colors`: group-log
   records nothing (verified), and the words file and prompt-group-color may miss `group-color-map` (from the
   code). Fix: keep the real names for those consumers and hide only in the display.
@@ -280,7 +280,7 @@ stopped a single match from completing (0.234.2).
 - [x] **#601: carapace `ls dir/<Tab>` opens with query `dir/` and 0 matches.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:59)
   Carapace leaves `dir/` in PREFIX but not in `hpre`. `lib/-ftb-generate-query:35-42`: when no row starts with
   the query, drop up to the last `/`. From the issue and the code; `~/.shell` uses carapace adapters.
-- [~] **Missing tests.** (p2) [test] (added 2026-12-12) back-trigger with quotes and separators, a `group` field
+- [x] **Missing tests.** (p2) [test] (added 2026-12-12) (done 2026-12-12 13:11) back-trigger with quotes and separators, a `group` field
   value with reordering, standalone popup stdout, hidden groups in group-log; fix the description-prefix test.
 
 ### Preview and config (`~/.shell`: `scripts/fzf-tab-preview`, `zsh/plugin-configs/fzf-tab.zsh`)

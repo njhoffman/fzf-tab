@@ -7,6 +7,8 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.75] - 2026-12-12
+
 ### Fixed
 
 - group-order: a row whose PREFIX (or another field) is the word `group` moves with its group when
@@ -14,6 +16,9 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 - `ftb-tmux-popup` run on its own (`ls | ftb-tmux-popup`) no longer prints `REPLY=...` before fzf's
   output, and leaves no `line`, `popup_border_style`, `popup_border_color` or `use_fzf_default_opts`
   behind in the shell.
+- `show-group brief` and `none` hide groups from the header only: group-log records their names,
+  `group-color-map` and prompt-group-color find them, and a preview's `$group` is the group's name
+  instead of `__hide__N`.
 
 ## [1.3.0+nj.74] - 2026-12-12
 

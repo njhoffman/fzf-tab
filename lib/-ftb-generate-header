@@ -38,9 +38,10 @@ for i in $_ftb_groups; do
   esac
 done
 
-# calculate the max column width
-for i in $labels; do
-  (( $#i > mlen )) && mlen=$#i
+# calculate the max column width (of the names the header shows)
+for (( i = 1; i <= $#labels; i++ )); do
+  (( ${_ftb_hidden_groups[(Ie)$i]} )) && continue
+  (( $#labels[i] > mlen )) && mlen=$#labels[i]
 done
 mlen+=1
 
@@ -72,7 +73,7 @@ done
 (( $#style_codes )) && hstyle=$'\033['${(j:;:)style_codes}m
 
 for (( i=1; i<=$#_ftb_groups; i++ )); do
-  [[ $_ftb_groups[i] == "__hide__"* ]] && continue
+  (( ${_ftb_hidden_groups[(Ie)$i]} )) && continue
 
   if (( len + $#labels[i] > COLUMNS - 5 )); then
     _ftb_headers+=$tmp
