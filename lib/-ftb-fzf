@@ -81,6 +81,19 @@ local -a _active_style_valid=(${(M)_active_style_lower:#(bold|italic|underline|r
 local -a _active_style_sorted=(${(ou)_active_style_valid})
 local normalized_active_group_style=${${(j:,:)_active_style_sorted}:-none}
 
+# group-color-map and description-style for the preview, which runs without this shell's
+# zstyles: NAME<TAB>STYLE lines, and the style as written
+local -a color_map description_style
+if [[ -n $fzf_preview ]]; then
+  -ftb-zstyle -a group-color-map color_map
+  local -a _lines=()
+  local -i _j
+  for (( _j = 1; _j < $#color_map; _j += 2 )); do _lines+=("$color_map[_j]"$'\t'"$color_map[_j+1]"); done
+  (( $#_lines )) && ftb_preview_init+="export ftb_color_map=${(qqqq)${(pj:\n:)_lines}}"$'\n'
+  -ftb-zstyle -a description-style description_style &&
+    ftb_preview_init+="export ftb_description_style=${(qqqq)${(j: :)description_style}}"$'\n'
+fi
+
 print -rl -- $_ftb_compcap > $tmp_dir/compcap.$$
 print -rl -- $_ftb_groups  > $tmp_dir/groups.$$
 print -r -- $ftb_preview_init > $tmp_dir/ftb_preview_init.$$
@@ -91,25 +104,43 @@ binds=${binds//{_FTB_INIT_}/. $tmp_dir/ftb_preview_init.$$ {f} $'\n'}
 # ($words), and placed in --preview fzf would replace any {}, {q} or {1..3} in it with row
 # text, unquoted, which the preview shell then ran (find . -exec ls {} \; <Tab>)
 
+# prompt-group-color: the prompt (fzf's own, $FZF_PROMPT without its colors) in the color of
+# the highlighted row's group, set by a focus bind. fzf hides the group index that leads each
+# row from its fields (N\b reads as an overstrike), so the script gets the row's position
+# ({n}, which counts the header lines) and carries each row's group; after a group switch (ftb-switch-group) only that
+# group's rows are listed, and current-group.PID names it.
+if -ftb-zstyle -t prompt-group-color; then
+  local -a group_colors row_groups
+  -ftb-group-colors
+  local _row
+  for _row in "${(@)_ftb_complist}"; do
+    [[ $_row == (#b)(<->)$'\b'* ]] && row_groups+=($match[1]) || row_groups+=(0)
+  done
+  print -r -- "local -a c=(${(@qq)group_colors}) r=($row_groups); local -aU u=(\$r); local g=\${r[\$1+1-$#_ftb_headers]}
+[[ -r ${(qq)tmp_dir}/current-group.$$ ]] && g=\${u[\$(<${(qq)tmp_dir}/current-group.$$)]}
+print -rn -- \${c[g]}\${FZF_PROMPT//\$'\\e'\\[[0-9;]#m}\$'\\e[0m'" > $tmp_dir/prompt.$$
+  binds+=",focus:transform-prompt($commands[zsh] -fo extendedglob ${(q)tmp_dir}/prompt.$$ {n})"
+fi
+
 local -i header_lines=$#_ftb_headers
 local -i lines=$(( $#_ftb_compcap + fzf_pad + header_lines ))
 local reload_command="$commands[zsh] -f $FZF_TAB_HOME/lib/ftb-switch-group $$ $header_lines $normalized_active_group_style $tmp_dir"
 
-# detect if we will use tmux popup
-
+# Placement: $FZF_TAB_PLACEMENT (popup or inline) picks the tmux popup or fzf in the
+# terminal for this completion over fzf-command (a widget sets it for one key); the
+# placement-toggle key closes fzf and opens the same list, with its query, in the other.
+# The default goes through ftb-fzf, which runs the fzf binary ($commands[fzf]) past any fzf
+# function or alias; another fzf-command (sk, fzf with flags) runs as configured.
+local placement_toggle inline_command=$fzf_command
+-ftb-zstyle -s placement-toggle placement_toggle
+[[ $inline_command == ftb-tmux-popup ]] && inline_command=fzf
+[[ $inline_command == fzf ]] && inline_command=ftb-fzf
+case ${FZF_TAB_PLACEMENT-} in
+  popup) fzf_command=ftb-tmux-popup ;;
+  inline) fzf_command=$inline_command ;;
+esac
+[[ $fzf_command == fzf ]] && fzf_command=ftb-fzf
 local use_tmux_popup=0
-if [[ $fzf_command == "ftb-tmux-popup" ]]; then
-  use_tmux_popup=1
-else
-  # The default goes through ftb-fzf, which runs the fzf binary ($commands[fzf])
-  # past any fzf function or alias; another fzf-command (sk, fzf with flags)
-  # runs as configured
-  [[ $fzf_command == fzf ]] && fzf_command=ftb-fzf
-  # fzf will cause the current line to refresh, so move the cursor down.
-  echoti cud1 >/dev/tty
-  # reset cursor before call fzf
-  echoti cnorm >/dev/tty 2>/dev/null
-fi
 
 # ftb-fzf and ftb-tmux-popup are autoloaded functions (fzf-tab.zsh): called by
 # name they run in this shell and see its zstyles, $_ftb_curcontext and
@@ -139,34 +170,58 @@ fi
 # or with the popup, queued up for the command line. It goes off while fzf runs;
 # focus-reporting restore turns it on again after, for a shell that wants it on
 # at the prompt (fzf-tab cannot ask the terminal whether it was on).
-{ print -n -- '\e[?1004l' >/dev/tty } 2>/dev/null
 
-FZF_DEFAULT_OPTS=$fzf_default_opts FZF_DEFAULT_OPTS_FILE=$fzf_default_opts_file SHELL=$ZSH_NAME ${(z)fzf_command} \
-  --ansi \
-  --bind=$binds \
-  --bind="${switch_group[1]}:reload($reload_command -1),${switch_group[2]}:reload($reload_command 1)" \
-  --cycle \
-  --delimiter='\x00' \
-  --expect=${(j:,:)continuous_triggers},$print_query,$accept_line \
-  --header-lines=$header_lines \
-  --height=${FZF_TMUX_HEIGHT:=$(( min(max(lines, fzf_min_height), LINES / 3 * 2)  ))} \
-  --layout=reverse \
-  --multi \
-  --nth=2 \
-  --print-query \
-  --query=$_ftb_query \
-  --tiebreak=begin \
-  --no-history \
-  ${fzf_preview:+--preview=. ${(q)tmp_dir}/ftb_preview_init.$$ {f}$'\n'$fzf_preview} \
-  $no_preview \
-  $fzf_flags < $tmp_dir/completions.$$ || ret=$?
+local out query=$_ftb_query
+local -a out_lines
+while true; do
+  if [[ $fzf_command == ftb-tmux-popup ]]; then
+    use_tmux_popup=1
+  else
+    use_tmux_popup=0
+    # fzf will cause the current line to refresh, so move the cursor down.
+    echoti cud1 >/dev/tty
+    # reset cursor before call fzf
+    echoti cnorm >/dev/tty 2>/dev/null
+  fi
+  ret=0
+  { print -n -- '\e[?1004l' >/dev/tty } 2>/dev/null
+  out=$(FZF_DEFAULT_OPTS=$fzf_default_opts FZF_DEFAULT_OPTS_FILE=$fzf_default_opts_file SHELL=$ZSH_NAME ${(z)fzf_command} \
+    --ansi \
+    --bind=$binds \
+    --bind="${switch_group[1]}:reload($reload_command -1),${switch_group[2]}:reload($reload_command 1)" \
+    --cycle \
+    --delimiter='\x00' \
+    --expect=${(j:,:)continuous_triggers},$print_query,$accept_line${placement_toggle:+,$placement_toggle} \
+    --header-lines=$header_lines \
+    --height=${FZF_TMUX_HEIGHT:=$(( min(max(lines, fzf_min_height), LINES / 3 * 2)  ))} \
+    --layout=reverse \
+    --multi \
+    --nth=2 \
+    --print-query \
+    --query=$query \
+    --tiebreak=begin \
+    --no-history \
+    ${fzf_preview:+--preview=. ${(q)tmp_dir}/ftb_preview_init.$$ {f}$'\n'$fzf_preview} \
+    $no_preview \
+    $fzf_flags < $tmp_dir/completions.$$)
+  ret=$?
 
-[[ $focus_reporting == restore ]] && { print -n -- '\e[?1004h' >/dev/tty } 2>/dev/null
+  [[ $focus_reporting == restore ]] && { print -n -- '\e[?1004h' >/dev/tty } 2>/dev/null
+  if (( ! use_tmux_popup )); then
+    echoti civis >/dev/tty 2>/dev/null
+    echoti cuu1 >/dev/tty
+  fi
 
-if (( ! use_tmux_popup )); then
-  echoti civis >/dev/tty 2>/dev/null
-  echoti cuu1 >/dev/tty
-fi
+  # the placement-toggle key: the same list, with its query, in the other placement
+  out_lines=("${(@f)out}")
+  if [[ -n $placement_toggle && $out_lines[2] == $placement_toggle ]]; then
+    query=$out_lines[1]
+    (( use_tmux_popup )) && fzf_command=$inline_command || fzf_command=ftb-tmux-popup
+    continue
+  fi
+  break
+done
+print -r -- $out
 
 command rm $tmp_dir/*.$$ 2>/dev/null
 

@@ -1,0 +1,23 @@
+#!/hint/zsh
+# -ftb-group-colors: fill the caller's group_colors, one escape sequence per group index: the
+# group-colors zstyle (or the built-in list) by position, then group-color-map's PATTERN STYLE
+# pairs, which win over the position: each group takes the first pattern matching its name
+# (-ftb-group-name: command, external command, option, ...; STYLE as -ftb-color takes it).
+
+emulate -L zsh -o extended_glob
+local REPLY name pat
+local -a map
+local -i i j
+-ftb-zstyle -a group-colors group_colors || group_colors=($_ftb_group_colors)
+-ftb-zstyle -a group-color-map map || return 0
+for (( i = 1; i <= $#_ftb_groups; i++ )); do
+  -ftb-group-name $_ftb_groups[i]
+  name=$REPLY
+  for (( j = 1; j < $#map; j += 2 )); do
+    pat=$map[j]
+    [[ $name == ${~pat} ]] || continue
+    -ftb-color $map[j+1] && group_colors[i]=$'\e[0m'$REPLY
+    break
+  done
+done
+return 0

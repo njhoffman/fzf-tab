@@ -413,6 +413,23 @@
 >height-layout-dropped
 >own-nth
 
+  (
+    export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+    zstyle ':fzf-tab:*' popup-layout horizontal
+    print -l a b | ftb-tmux-popup '--preview-window=right,50%,nowrap,<100(down,50%,nowrap)' >/dev/null 2>&1
+    print -r -- ${(M)${(Q)${(z)"$(<popup.log)"}}:#--preview-window=*}
+    zstyle ':fzf-tab:*' popup-layout vertical
+    print -l a b | ftb-tmux-popup '--preview-window=left:40%:wrap' >/dev/null 2>&1
+    print -r -- ${(M)${(Q)${(z)"$(<popup.log)"}}:#--preview-window=*}
+    print -l a b | ftb-tmux-popup >/dev/null 2>&1
+    print -r -- ${(M)${(Q)${(z)"$(<popup.log)"}}:#--preview-window=*}
+    zstyle -d ':fzf-tab:*' popup-layout
+  )
+0:popup-layout: the position replaces the inherited one and its <N(...) alternative; the rest stays
+>--preview-window=50%,nowrap,right
+>--preview-window=40%,wrap,down
+>--preview-window=down
+
   comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH FZF_DEFAULT_OPTS_FILE=$PWD/fzfrc"
   comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:*' use-fzf-default-opts yes"
   comptesteval '_tst() { compadd alpha beta }'
@@ -664,6 +681,166 @@
 >no-command-line-in-preview
 >words=tst|{}|{q}| word=alpha
 
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-color -ftb-group-name
+    local REPLY
+    for spec in '#00d7af' '#005fff bold' 'gray italic' 241 bright-red 'italic,dim' '38;5;80' nonsense; do
+      -ftb-color $spec; print -r -- "$spec=${(V)REPLY}"
+    done
+    for h in $'\e[1m[command]\e[0m' '-- option --' 'local directory' 'File'; do
+      -ftb-group-name $h; print -r -- $REPLY
+    done
+  )
+0:-ftb-color reads hex, 256-color, named and attribute styles; -ftb-group-name strips decoration
+>#00d7af=^[[38;2;0;215;175m
+>#005fff bold=^[[38;2;0;95;255;1m
+>gray italic=^[[90;3m
+>241=^[[38;5;241m
+>bright-red=^[[91m
+>italic,dim=^[[3;2m
+>38;5;80=^[[38;5;80m
+>nonsense=
+>command
+>option
+>local directory
+>file
+
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-order-groups -ftb-group-name
+    local _ftb_curcontext=order
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    local -Ua _ftb_groups=('[file]' '[option]' '[assignment]' '[command]' '[filter]')
+    local -a _ftb_compcap=(
+      $'f\2<\x00>\x00group\x001\x00word\x00f'
+      $'o\2<\x00>\x00group\x002\x00word\x00o'
+      $'a\2<\x00>\x00group\x003\x00word\x00a'
+      $'c\2<\x00>\x00group\x004\x00word\x00c'
+      $'x\2<\x00>\x00group\x005\x00word\x00x'
+    )
+    -ftb-order-groups
+    print -r -- ${(j: :)_ftb_groups}
+    local e; for e in $_ftb_compcap; do local -A v=("${(@0)e#*$'\2'}"); print -rn -- "$v[word]=$v[group] "; done; print
+    zstyle ':fzf-tab:order' group-order '*filter*' '*'
+    _ftb_groups=('[file]' '[option]' '[filter]')
+    _ftb_compcap=($'f\2<\x00>\x00group\x001' $'o\2<\x00>\x00group\x002' $'x\2<\x00>\x00group\x003')
+    -ftb-order-groups
+    print -r -- ${(j: :)_ftb_groups}
+    zstyle -d ':fzf-tab:order' group-order
+  )
+0:group-order: by default commands, options, the rest in their order, files last; a style replaces it
+>[command] [option] [assignment] [filter] [file]
+>c=1 o=2 a=3 x=4 f=5 
+>[filter] [file] [option]
+
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
+    local _ftb_curcontext=cmap
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    local -Ua _ftb_groups=('[external command]' '[file]' '[option]' '[builtin command]')
+    local -a _ftb_group_colors=(P1 P2 P3 P4) group_colors
+    zstyle ':fzf-tab:cmap' group-color-map '*command*' '#00d7af' option '#005fff' '*' red
+    -ftb-group-colors
+    print -r -- ${(V)group_colors}
+    zstyle -d ':fzf-tab:cmap' group-color-map
+  )
+0:group-color-map: the first pattern a group's name matches gives its color, over the position's
+>^[[0m^[[38;2;0;215;175m ^[[0m^[[31m ^[[0m^[[38;2;0;95;255m ^[[0m^[[38;2;0;215;175m
+
+  comptesteval 'zstyle ":fzf-tab:*" description-style gray italic'
+  comptesteval '_tst() { local -a a=("one:first" "two:second"); _describe word a }'
+  comptest $'tst \t'
+  comptesteval 'zstyle -d ":fzf-tab:*" description-style'
+0:description-style: the part after " -- " in its own style, the name in its group's color
+>line: {tst }{}
+>QUERY:{}
+>DESCRIPTION:{word}
+>C1:{one [0m[90;3m -- first[0m}
+>C1:{two [0m[90;3m -- second[0m}
+
+  comptesteval '_tst() { _wanted files expl file compadd f1; _wanted commands expl command compadd c1; _wanted options expl option compadd -- -o; _wanted values expl value compadd v1 }'
+  comptesteval 'zstyle ":completion:*:tst:*" sort false'
+  comptest $'tst \t'
+  comptesteval 'zstyle -d ":completion:*:tst:*" sort'
+0:group-order by default: command, option, the rest, files last (each group keeps its color by place)
+>line: {tst c1 }{}
+>QUERY:{}
+>DESCRIPTION:{command}
+>DESCRIPTION:{option}
+>DESCRIPTION:{value}
+>DESCRIPTION:{file}
+>C1:{·c1}
+>C2:{·-o}
+>C3:{·v1}
+>C4:{·f1}
+
+  mkdir -p popup-bin
+  ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
+  ln -sf $ZTST_srcdir/select popup-bin/fzf
+  print -r -- $'#!/bin/sh\necho inline "$@" >> "$POPUP_LOG.inline"; cat >/dev/null; printf \'qq\\nalt-^\\n\'' > popup-bin/inl
+  chmod +x popup-bin/inl
+  comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command $PWD/popup-bin/inl; zstyle ':fzf-tab:*' placement-toggle alt-^; zstyle ':fzf-tab:*' popup-layout vertical"
+  comptesteval '_tst() { compadd alpha beta }'
+  comptest $'tst \t'
+  local log=$(<popup.log)
+  [[ $(<popup.log.inline) == *--expect=*",alt-^"* ]] && print toggle-expected
+  [[ $log == *"'--query=qq'"* ]] && print popup-kept-query
+  [[ $log == *"'--preview-window=down'"* ]] && print popup-vertical
+  rm -f popup.log popup.log.inline
+  comptesteval 'FZF_TAB_PLACEMENT=popup'
+  comptest $'tst \t'
+  [[ -e popup.log && ! -e popup.log.inline ]] && print placement-popup
+  rm -f popup.log
+  comptesteval "FZF_TAB_PLACEMENT=inline; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup"
+  comptest $'tst \t'
+  [[ ! -e popup.log ]] && print placement-inline-from-popup-command
+  comptesteval "unset FZF_TAB_PLACEMENT TMUX_PANE; zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:*' placement-toggle; zstyle -d ':fzf-tab:*' popup-layout"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  rm -rf popup-bin popup.log popup.log.rows popup.log.tmp popup.log.inline
+0:placement: the toggle key reopens the list in the popup with its query; FZF_TAB_PLACEMENT picks one; popup-layout
+>line: {tst }{}
+>toggle-expected
+>popup-kept-query
+>popup-vertical
+>line: {tst }{}
+>placement-popup
+>line: {tst }{}
+>QUERY:{}
+>C0:{alpha}
+>C0:{beta}
+>placement-inline-from-popup-command
+
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
+    local _ftb_curcontext=pr tmp_dir=$PWD binds=x
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    local -Ua _ftb_groups=('[command]' '[option]')
+    local -a _ftb_group_colors=($'\e[94m' $'\e[32m') _ftb_headers=(header)
+    local -a _ftb_complist=($'1\bc1\0x' $'2\b-o\0y')
+    zstyle ':fzf-tab:pr' prompt-group-color yes
+    zstyle ':fzf-tab:pr' group-color-map option '#005fff'
+    # the block -ftb-fzf runs, cut out of it
+    eval "$(sed -n '/^if -ftb-zstyle -t prompt-group-color/,/^fi$/p' $ZTST_srcdir/../lib/-ftb-fzf)"
+    [[ $binds == x,focus:transform-prompt\(*prompt.$$\ \{n\}\) ]] && print bind
+    # {n} counts the header line: 2 is the second row, -o
+    print -r -- ${(V)"$(FZF_PROMPT=$'\e[38;5;39m> ' zsh -fo extendedglob prompt.$$ 2)"}
+    print -r -- ${(V)"$(FZF_PROMPT='> ' zsh -fo extendedglob prompt.$$ 1)"}
+    # after a group switch the list holds that group only: current-group names it
+    print 2 > current-group.$$
+    print -r -- ${(V)"$(FZF_PROMPT='> ' zsh -fo extendedglob prompt.$$ 1)"}
+    rm -f prompt.$$ current-group.$$
+    zstyle -d ':fzf-tab:pr'
+  )
+0:prompt-group-color: the prompt, without its own colors, in the highlighted row's group color
+>bind
+>^[[0m^[[38;2;0;95;255m> ^[[0m
+>^[[94m> ^[[0m
+>^[[0m^[[38;2;0;95;255m> ^[[0m
+
 
 
   comptesteval $'_tst() { local -a d=(\'alpha one\' \'beta two\'); compadd -Q -d d -- \'alpha\\\\ one\' \'beta\\\\ two\' }'
@@ -769,6 +946,8 @@
       zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2}
     }
     zstyle ':fzf-tab:identical-colors' group-colors $'\e[0m' $'\e[0m'
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
     . $ZTST_srcdir/../lib/-ftb-generate-complist
     zstyle -d ':fzf-tab:identical-colors' group-colors
     local -a first_fields=("${(@0)_ftb_complist[1]}")

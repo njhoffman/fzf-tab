@@ -1,0 +1,9 @@
+#!/hint/zsh
+# -ftb-group-name HEADER: a group's plain name, in REPLY: its header (the descriptions format
+# applied, like "[command]" or "-- option --") without colors, surrounding punctuation and
+# spaces, lowercased. group-color-map and group-order match these names.
+
+emulate -L zsh -o extended_glob
+REPLY=${1//$'\e'\[[0-9;]#m}
+REPLY=${${REPLY##[[:space:][:punct:]]#}%%[[:space:][:punct:]]#}
+REPLY=${(L)REPLY}

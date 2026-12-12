@@ -21,7 +21,7 @@ for i in $_ftb_groups; do
 done
 mlen+=1
 
--ftb-zstyle -a group-colors group_colors || group_colors=($_ftb_group_colors)
+-ftb-group-colors     # sets group_colors (group-colors, group-color-map)
 # group-header-layout: columns (default), every name in a column as wide as the
 # longest; or compact, one space on each side of every name (two between names).
 # group-header-align (columns only): left (default) or center in the column.

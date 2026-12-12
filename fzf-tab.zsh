@@ -200,6 +200,7 @@ builtin unalias -m '[^+]*'
   emulate -L zsh -o extended_glob
 
   local _ftb_query _ftb_complist=() _ftb_headers=() command opts
+  -ftb-order-groups      # group-order: commands, options, the rest, files
   -ftb-generate-complist # sets `_ftb_complist`
 
   # One key or several: any of them accepts the selection and completes again.

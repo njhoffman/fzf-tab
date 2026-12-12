@@ -91,22 +91,6 @@ same 88 and 27, none new; the items below came out of it.
   reworked in the fork (nj.20-24), so take its idea rather than the patch: a key that removes
   `current-group.$$`, reloads every row and clears the header's active style.
 
-## Display and placement (2026-12-11)
-
-- [~] **Style a row's description apart from its name.** (p2) [feature] (added 2026-12-11) A zstyle for the
-  ` -- description` part of each row (default none; `~/.shell`: gray italic), applied after the group color.
-- [~] **Group colors by name.** (p2) [feature] (added 2026-12-11) `group-color-map NAME COLOR ...` (`command`
-  `#00d7af`, `option` `#005fff`), ahead of the positional `group-colors`; exported to previews as
-  `$ftb_color_map`, so a preview can use the same colors.
-- [~] **Prompt in the highlighted row's group color.** (p3) [feature] (added 2026-12-11) A `focus` bind that
-  recolors the prompt (fzf's own symbol kept) with the color of the focused row's group.
-- [~] **Switch between inline fzf and the tmux popup while the list is open.** (p2) [feature] (added
-  2026-12-11) A key (alt-^, as fzx) that closes fzf and reopens the same list, with the query, in the other
-  placement; the next completion uses the configured `fzf-command` again. Plus a way to pick the placement for
-  one completion (a widget argument or variable), for `~/.shell`'s ctrl-space (inline) and alt-n (popup).
-- [~] **Popup preview layout.** (p3) [feature] (added 2026-12-11) `popup-layout horizontal|vertical`: the
-  preview beside or below the list in the popup only.
-
 ## Deep scan (2026-12-11)
 
 - [x] **The tmux popup matches nothing.** (p1) [bug] (added 2026-12-11) (done 2026-12-11 17:58) `lib/ftb-tmux-popup:45-52` (fork
@@ -478,3 +462,24 @@ same 88 and 27, none new; the items below came out of it.
   for `musicman view`. Store each match's `$curcontext` in its compcap entry (`context`) and export
   it to the preview as `$ftb_context` (`complete:-command-:`, `complete:musicman:argument-rest`,
   `complete:musicman:options`). Test: the preview of a command word and of an option.
+
+### Display and placement (2026-12-11) (completed 2026-12-11)
+
+- [x] **Style a row's description apart from its name.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 18:11) A zstyle for the
+  ` -- description` part of each row (default none; `~/.shell`: gray italic), applied after the group color.
+- [x] **Group colors by name.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 18:11) `group-color-map PATTERN STYLE ...` (`command`
+  `#00d7af`, `option` `#005fff`), ahead of the positional `group-colors`; exported to previews as
+  `$ftb_color_map`, so a preview can use the same colors.
+- [x] **Prompt in the highlighted row's group color.** (p3) [feature] (added 2026-12-11) (done 2026-12-11 18:11) A `focus` bind that
+  recolors the prompt (fzf's own symbol kept) with the color of the focused row's group.
+- [x] **Switch between inline fzf and the tmux popup while the list is open.** (p2) [feature] (added
+  2026-12-11) (done 2026-12-11 18:11) A key (alt-^, as fzx) that closes fzf and reopens the same list, with the query, in the other
+  placement; the next completion uses the configured `fzf-command` again. Plus a way to pick the placement for
+  one completion (a widget argument or variable), for `~/.shell`'s ctrl-space (inline) and alt-n (popup).
+- [x] **Popup preview layout.** (p3) [feature] (added 2026-12-11) (done 2026-12-11 18:11) `popup-layout horizontal|vertical`: the
+  preview beside or below the list in the popup only.
+- [x] **Group order by kind.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 18:11) `group-order PATTERN ...`, by
+  default commands, options, the rest, files last, when nothing sets an order.
+- [x] **The C module drops the last group's color.** (p2) [bug] (added 2026-12-11) (done 2026-12-11 18:11)
+  `modules/Src/fzftab.c:471` compared the group index with `>=`: with as many groups as `group-colors`, the
+  last one showed none (upstream has it too).

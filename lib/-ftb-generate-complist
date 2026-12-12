@@ -1,6 +1,6 @@
 #!/hint/zsh
 
-local dsuf dpre k _v filepath first_word show_group default_color prefix bs=$'\b'
+local dsuf dpre k _v filepath first_word show_group default_color prefix tmp REPLY bs=$'\b'
 local -a list_colors group_colors tcandidates reply match mbegin mend
 local -i  same_word=1 colorful=0
 local -Ua duplicate_groups=()
@@ -13,7 +13,7 @@ local -A word_map=()
 -ftb-zstyle -s prefix prefix || {
   zstyle -m ':completion:*:descriptions' format '*' && prefix='·'
 }
--ftb-zstyle -a group-colors group_colors || group_colors=($_ftb_group_colors)
+-ftb-group-colors     # sets group_colors (group-colors, group-color-map)
 zstyle -a ":completion:$_ftb_curcontext" list-colors list_colors
 
 # init colorize
@@ -111,11 +111,22 @@ if (( $? != 1 )); then
     tcandidates=("${(@o)tcandidates}")
   fi
 fi
-local candidate group_id
+local candidate group_id description_style field rest name
 local -a indexed_candidates
+# description-style: the " -- description" part of a row (zsh's list separator after the
+# name) in its own style, after the group's color
+-ftb-zstyle -a description-style tmp && -ftb-color $tmp && description_style=$REPLY
 for candidate in "${(@)tcandidates}"; do
   group_id=${candidate%%$bs*}
   candidate=${candidate//[0-9]#$bs}
+  if [[ -n $description_style && $candidate == *$'\0'*$'\0'* ]]; then
+    field=${${candidate#*$'\0'}%%$'\0'*}
+    name=${field%%[[:space:]]--[[:space:]]*}
+    if [[ $name != $field ]]; then
+      rest=${field#$name}
+      candidate=${candidate%%$'\0'*}$'\0'$name$'\e[0m'$description_style$rest$'\e[0m'$'\0'${candidate#*$'\0'*$'\0'}
+    fi
+  fi
   [[ $group_id == <-> ]] && candidate=$group_id$bs$candidate
   indexed_candidates+=$candidate
 done

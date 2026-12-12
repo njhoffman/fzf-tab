@@ -7,6 +7,31 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.29] - 2026-12-11
+
+### Added
+
+- `group-order`: the groups in the order of name patterns. When nothing else sets an order,
+  commands come first, then options, then the other groups, with files and directories last.
+- `group-color-map PATTERN STYLE ...`: colors by group name (`'*command*' '#00d7af'
+  '*option*' '#005fff'`), the first matching pattern winning over `group-colors`' colors by
+  place. Styles take `#rrggbb`, 256-color indexes, color names
+  and attributes. Previews get the map as `$ftb_color_map`.
+- `description-style`: the ` -- description` part of a row in its own style (`gray italic`).
+  Previews get it as `$ftb_description_style`.
+- `prompt-group-color`: the prompt, with fzf's own symbol, takes the color of the highlighted
+  row's group.
+- `placement-toggle KEY`: reopens the list, with its query, in the other place (tmux popup or
+  fzf in the terminal). `FZF_TAB_PLACEMENT=popup|inline` picks the place for one completion.
+- `popup-layout horizontal|vertical` (or `right`, `left`, `up`, `down`): where the popup puts
+  the preview. It replaces the position of an inherited `--preview-window`, and any `<N(...)`
+  alternative it has, and keeps the rest.
+
+### Fixed
+
+- With the C module, the last group got no color when there were exactly as many groups as
+  `group-colors` (an off-by-one that upstream has too).
+
 ## [1.3.0+nj.28] - 2026-12-11
 
 ### Fixed

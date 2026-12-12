@@ -73,6 +73,31 @@ zstyle -s ":fzf-tab:$_ftb_curcontext" popup-max-width popup_max_width || popup_m
 zstyle -a ":fzf-tab:$_ftb_curcontext" popup-smart-tab-bindings smart_tab_bindings || smart_tab_bindings=(tab:up btab:down)
 zstyle -b ":fzf-tab:$_ftb_curcontext" use-fzf-default-opts use_fzf_default_opts || use_fzf_default_opts="no"
 zstyle -s ":fzf-tab:$_ftb_curcontext" fzf-tmux-width-factor fzf_tmux_width_factor || fzf_tmux_width_factor=5
+# popup-layout: the preview beside the list (horizontal, or right/left) or below it (vertical,
+# or down/up), in the popup only. It rewrites the last --preview-window, keeping its size and
+# other options but not its position or a <N(...) alternative (fzf keeps an earlier alternative
+# under a later --preview-window, and the popup is narrower than the terminal it was set for).
+local popup_layout pos spec
+local -i k
+if zstyle -s ":fzf-tab:$_ftb_curcontext" popup-layout popup_layout; then
+  case $popup_layout in
+    horizontal) pos=right ;;
+    vertical) pos=down ;;
+    right|left|up|down) pos=$popup_layout ;;
+  esac
+  if [[ -n $pos ]]; then
+    k=${fzf_opts[(I)--preview-window=*]}
+    if (( k )); then
+      spec=${fzf_opts[k]#--preview-window=}
+      spec=${spec//<[0-9]##\([^\)]#\)}
+      local -a parts=(${(s.,.)${spec//:/,}})
+      parts=(${parts:#(up|down|left|right|top|bottom)})
+      fzf_opts[k]=--preview-window=${(j:,:)${(@)parts:#}}${parts:+,}$pos
+    else
+      fzf_opts+=(--preview-window=$pos)
+    fi
+  fi
+fi
 
 # get the size of content, note we should remove all ANSI color code
 comp_lines=$(( ${#${(f)mapfile[$tmp_dir/completions.$$]}} + $popup_pad[2] ))

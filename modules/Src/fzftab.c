@@ -468,7 +468,7 @@ static int bin_fzf_tab_candidates_generate(char* nam, char** args, Options ops, 
         if (group) {
             // use strtol ?
             int group_index = atoi(group);
-            char* color = group_index >= group_colors_len ? "" : group_colors[group_index - 1];
+            char* color = group_index > group_colors_len ? "" : group_colors[group_index - 1];
             // add prefix
             result = ftb_strcat(
                 result, 11, group, bs, color, prefix, dpre, nul, group, bs, desc, nul, dsuf);

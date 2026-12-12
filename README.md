@@ -188,6 +188,28 @@ zstyle ':fzf-tab:*' group-header-style dim
 zstyle ':fzf-tab:*' group-header-align center
 ```
 
+Group order and colors, and the description:
+
+```zsh
+# the order of the groups: patterns matched against each group's name (its header without
+# colors, brackets or spaces, lowercased), each group in the place of the first pattern it
+# matches; a lone * places every group no other pattern matches. Default: commands, then
+# options, then the rest in the order they came, then files and directories:
+zstyle ':fzf-tab:*' group-order '*command*' '(*option*|*switch*|*flag*)' '*' '(*file*|*director*|*path*)'
+# colors by group name, over group-colors' colors by place: PATTERN STYLE pairs, each group
+# taking the first pattern its name matches. A style is words: a color (#rrggbb, a 256-color
+# index, black red green yellow blue magenta cyan white gray, bright-NAME, or SGR parameters
+# like 38;5;80) and attributes (bold dim italic underline reverse)
+zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af' '(*option*|*switch*)' '#005fff' file blue
+# the description after a candidate's " -- " in its own style (default: the group's color)
+zstyle ':fzf-tab:*' description-style gray italic
+# the prompt (fzf's own symbol and text) in the color of the highlighted row's group
+zstyle ':fzf-tab:*' prompt-group-color yes
+```
+
+A preview gets `group-color-map` as `$ftb_color_map`, one `PATTERN<TAB>STYLE` line per pair, and
+`description-style` as `$ftb_description_style`, to color its own text to match.
+
 Focus reporting:
 
 ```zsh
@@ -244,6 +266,25 @@ zstyle ':fzf-tab:*' fzf-tmux-width-factor 25
 zstyle ':fzf-tab:*' popup-smart-tab-bindings 'tab:toggle+up' 'btab:toggle+down'
 # use-fzf-default-opts (upstream's) also applies to the popup
 zstyle ':fzf-tab:*' use-fzf-default-opts yes
+```
+
+Where the list opens:
+
+```zsh
+# the popup's preview beside the list (horizontal, or right/left) or below it (vertical, or
+# down/up); inline fzf keeps fzf-flags' --preview-window (default: fzf's own)
+zstyle ':fzf-tab:*' popup-layout horizontal
+# a key that closes the list and opens it again, with its query, in the other place: the
+# popup or fzf in the terminal (this list only: the next completion uses fzf-command)
+zstyle ':fzf-tab:*' placement-toggle alt-^
+```
+
+`FZF_TAB_PLACEMENT=popup` or `inline` picks the place for one completion over `fzf-command`,
+for a widget of its own on another key:
+
+```zsh
+fzf-tab-popup() { local FZF_TAB_PLACEMENT=popup; zle fzf-tab-complete }
+zle -N fzf-tab-popup && bindkey '^[n' fzf-tab-popup
 ```
 
 ## Binary module
