@@ -11,6 +11,9 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 - group-order: a row whose PREFIX (or another field) is the word `group` moves with its group when
   the groups are reordered, and keeps its group's color.
+- `ftb-tmux-popup` run on its own (`ls | ftb-tmux-popup`) no longer prints `REPLY=...` before fzf's
+  output, and leaves no `line`, `popup_border_style`, `popup_border_color` or `use_fzf_default_opts`
+  behind in the shell.
 
 ## [1.3.0+nj.74] - 2026-12-12
 

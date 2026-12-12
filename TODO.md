@@ -269,7 +269,7 @@ stopped a single match from completing (0.234.2).
   `lib/-ftb-generate-complist:261`: `my file` shows `my <SEC>file`, over file-icon-command's colors too.
   Verified. Fix: skip rows with a `realdir` or a row-source display. Related: without `color` in
   `single-group`, `group_colors2` is not reset like `group_colors` (line 34).
-- [ ] **Standalone `ftb-tmux-popup` prints `REPLY=...` and leaks globals.** (p3) [bug] (added 2026-12-12)
+- [x] **Standalone `ftb-tmux-popup` prints `REPLY=...` and leaks globals.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 13:09)
   `lib/ftb-tmux-popup:66` re-declares the local `REPLY` from line 25, which prints it without
   `typeset_silent`; `popup_border_style`, `popup_border_color`, `line` and `use_fzf_default_opts` leak.
   Verified with the stub. Fix: drop `REPLY` there, declare the rest local.

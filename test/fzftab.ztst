@@ -475,6 +475,23 @@
 >7
 >9
 
+  (
+    export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+    zstyle ':fzf-tab:*' popup-border-style double
+    # on its own: nothing on stdout but fzf's (here the stub tmux's: none), no names left behind
+    # (FZF_TAB_HOME is set on purpose; mapfile is the module's)
+    local -a before=(${(k)parameters} before)
+    print -l a b | ftb-tmux-popup >popup.out 2>/dev/null
+    print -r -- "stdout=[$(<popup.out)]"
+    print -r -- left: ${(o)${${(k)parameters}:|before}:#(FZF_TAB_HOME|mapfile|zle_bracketed_paste)}
+    print -r -- ${${(f)"$(<popup.log)"}[1]%% -S *}
+    rm -f popup.out
+  )
+0:popup on its own: no REPLY=... on stdout, no globals left behind
+>stdout=[]
+>left:
+>popup -x 5 -y 17 -b double
+
 
   comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
   comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:*' popup-border-style double"

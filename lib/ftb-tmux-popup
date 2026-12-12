@@ -17,12 +17,13 @@ if (( ! $+functions[zsh_math_func_min] )); then
   zmathfunc
 fi
 
+# (REPLY declared once: a second `local REPLY` prints its value, on stdout when run on its own)
+local REPLY
 # fzf-tab's directory (-ftb-fzf's tmp_dir), or the same one found here when
 # the popup runs on its own
 if [[ -z $tmp_dir ]]; then
   # autoloaded with fzf-tab; on its own the popup is found in the same fpath directory
   (( $+functions[-ftb-tmp-dir] )) || autoload -Uz -- -ftb-tmp-dir
-  local REPLY
   -ftb-tmp-dir || return 1
   local tmp_dir=$REPLY
 fi
@@ -63,7 +64,8 @@ if (( ! $+IN_FZF_TAB )); then
   cat > $tmp_dir/completions.$$
 fi
 
-local text REPLY comp_lines comp_length length popup_pad popup_min_size popup_max_width popup_max_height smart_tab_bindings fzf_tmux_width_factor
+local text comp_lines comp_length length popup_pad popup_min_size popup_max_width popup_max_height smart_tab_bindings fzf_tmux_width_factor
+local line popup_border_style popup_border_color use_fzf_default_opts
 zstyle -a ":fzf-tab:$_ftb_curcontext" popup-border-style popup_border_style || popup_border_style="rounded"
 zstyle -a ":fzf-tab:$_ftb_curcontext" popup-border-color popup_border_color || popup_border_color="fg=black"
 zstyle -a ":fzf-tab:$_ftb_curcontext" popup-pad popup_pad || popup_pad=(0 0)
