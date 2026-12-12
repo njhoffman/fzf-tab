@@ -173,6 +173,17 @@ same 88 and 27, none new; the items below came out of it.
 Measured on charon: an empty command-word Tab in `~/.shell` (12.3k rows, C module) took 3.1 s, 2.6 s of
 it in `-ftb-generate-complist`.
 
+- [ ] **group-row-source has no time limit.** (p2) [bug] (added 2026-12-11) `lib/-ftb-generate-complist`
+  runs each COMMAND with `$(eval ...)` while the shell waits, so a slow lister hangs Tab (fzx's dirs module,
+  run outside fzx, walks all of ~: over a minute). `~/.shell`'s `fzf-tab-rows` caps its own calls at 2s, but
+  any other COMMAND is unbounded. Fix: a `group-row-source-timeout` zstyle (default 2s), the command run
+  under `timeout` or killed with its process group after a zselect wait; on expiry the group keeps its
+  rows. README and a test with a sleeping command.
+- [ ] **Ctrl-C leaves the list's own files until the next completion.** (p3) [bug] (added 2026-12-11)
+  After C-c while a split or float is open (nj.55 closes the pane), `-ftb-fzf`'s `completions.$$`,
+  `compcap.$$`, `groups.$$`, `prompt.$$` and `ftb_preview_init.$$` stay in the tmp dir: the shell is still
+  alive, so the stale sweep skips them; its next completion overwrites them. Seen in a live probe. Fix:
+  remove them in an `always` block (or TRAPINT) around the fzf loop in `-ftb-fzf`.
 - [x] **file-icon-command and group-row-source make the row loop quadratic.** (p2) [perf] (added 2026-12-11) (done 2026-12-11 22:33)
   `lib/-ftb-generate-complist`: `(( $#row_display ))` / `(( $#file_icons ))` on every row, and every missed
   `$+file_icons[$key]` leaves an entry `$#` walks: 2.3-2.8 s of the 3.1 s above. Fix: the counts taken once
