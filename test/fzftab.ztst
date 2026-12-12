@@ -391,6 +391,20 @@
 >smart-tab
 >default-opts
 
+  (
+    export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+    zstyle ':fzf-tab:*' fzf-tmux-width-factor 4
+    # rows as fzf-tab writes them: the hidden group prefix and NUL-separated fields count for nothing
+    print -l $'1\b\0abc\0' $'2\b\0de\0' | ftb-tmux-popup >/dev/null 2>&1
+    print -r -- ${${${(f)"$(<popup.log)"}[1]#* -w }%% *}
+    # past 500 rows (perl, when there is one) the same: de500 is the widest
+    print -l $'1\b\0abc\0' $'2\b\0de\0'{1..500} | ftb-tmux-popup >/dev/null 2>&1
+    print -r -- ${${${(f)"$(<popup.log)"}[1]#* -w }%% *}
+  )
+0:popup width: what fzf shows of a row (no group prefix, no NULs, no newline), at 500 rows or more too
+>7
+>9
+
 
   comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
   comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:*' popup-border-style double"

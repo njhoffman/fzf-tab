@@ -158,7 +158,7 @@ same 88 and 27, none new; the items below came out of it.
   `lib/-ftb-fzf:85,89`, `lib/ftb-tmux-popup:132-134,147`: `$tmp_dir`, `$FZF_TAB_HOME`,
   `$commands[fzf]`/`[zsh]` in the reload command, the init bind and the popup script; a TMPPREFIX or
   plugin path with a space or `)` breaks them (from the code). Fix: `${(q)...}` each.
-- [ ] **Popup width: perl assumed, hidden characters counted.** (p3) [bug] (added 2026-12-11)
+- [x] **Popup width: perl assumed, hidden characters counted.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 21:38)
   `lib/ftb-tmux-popup:88-95`: above 500 rows it runs `perl` unchecked (none: the popup is
   `fzf-tmux-width-factor` wide); at 500 or fewer the zsh loop counts the NULs and the `N\b` group prefix
   (about 4 columns too wide). Fix: strip them in the loop and use it when perl is missing.

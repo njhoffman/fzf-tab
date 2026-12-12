@@ -101,15 +101,18 @@ fi
 
 # get the size of content, note we should remove all ANSI color code
 comp_lines=$(( ${#${(f)mapfile[$tmp_dir/completions.$$]}} + $popup_pad[2] ))
-if (( comp_lines <= 500 )); then
+# what fzf shows of a row: no colors, no NUL field separators, no hidden N\b group prefix (perl for
+# long lists, when there is one)
+if (( comp_lines <= 500 )) || (( ! $+commands[perl] )); then
   comp_length=0
   for line in ${(f)mapfile[$tmp_dir/completions.$$]}; do
+    line=${${line//$'\0'}#<->$'\b'}
     length=${(m)#${(S)line//$'\x1b['[0-9]#*m}}
     (( length >= comp_length )) && comp_length=$length
   done
 else
   # FIXME: can't get the correct width of CJK characters.
-  comp_length=$( command perl -ne 's/\x1b\[[0-9;]*m//g;s/\x00//g; $m= length() if $m < length(); END { print $m }' < $tmp_dir/completions.$$ )
+  comp_length=$( command perl -ne 'chomp;s/\x1b\[[0-9;]*m//g;s/\x00//g;s/^\d+\x08//; $m= length() if $m < length(); END { print $m }' < $tmp_dir/completions.$$ )
 fi
 comp_length=$(( comp_length + $popup_pad[1] ))
 

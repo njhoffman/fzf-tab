@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.51] - 2026-12-11
+
+### Fixed
+
+- The popup's width counts what fzf shows of a row: not the hidden group prefix, the NUL field
+  separators or (past 500 rows) the newline; without perl, long lists are measured in zsh instead of
+  falling back to the width factor alone.
+
+
 ## [1.3.0+nj.50] - 2026-12-11
 
 ### Fixed
