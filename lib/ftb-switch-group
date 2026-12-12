@@ -43,12 +43,13 @@ echo $current > $tmp_dir/current-group.$pid
 # configure style of active header: any comma-separated combination of bold,
 # italic, underline and reverse (none wins over the others), as in upstream
 # PR #582 (which has no italic)
-local sgr_on='' sgr_off='' style
+local sgr_on='' sgr_off='' style brackets=''
 local -a active_style_tokens sgr_on_codes sgr_off_codes
 active_style_tokens=(${(s:,:)active_group_style})
 
 if (( ${active_style_tokens[(I)none]} )); then
-  active_style_tokens=(none)
+  # none wins over the styles; the bracket mode is no style and stays
+  active_style_tokens=(none ${(M)active_style_tokens:#brackets-*})
 fi
 
 for style in $active_style_tokens; do
@@ -71,6 +72,9 @@ for style in $active_style_tokens; do
       ;;
     (none)
       ;;
+    (brackets-*)
+      brackets=${style#brackets-}
+      ;;
   esac
 done
 
@@ -86,6 +90,11 @@ local current_marker='' current_group=''
 if (( $#group_ids )); then
   current_marker=$group_ids[current]$bs
   current_group=$groups[$group_ids[current]]
+  # with a bracket mode (group-header-preset) the header shows the name without the format's [ ]
+  if [[ -n $brackets && $current_group == \[*\] ]]; then
+    current_group=${${current_group#\[}%\]}
+  fi
+  [[ $brackets == always ]] && current_group="[$current_group]"
 fi
 
 # print headers
@@ -98,7 +107,12 @@ if (( header_lines != 0 )); then
   local header
   for header in "${(@)list[1,header_lines]}"; do
     if [[ -n $current_group && $current_group != __hide__* ]]; then
-      header=${header/(#b)($'\x1b['[0-9;]#m)( #)(${current_group})( #)($'\x1b[00m')/$match[1]$match[2]$sgr_on$match[3]$sgr_off$match[4]$match[5]}
+      if [[ $brackets == focus ]]; then
+        # the spaces kept on each side of the name take the brackets, in the active style
+        header=${header/(#b)($'\x1b['[0-9;]#m)( #) (${current_group}) ( #)($'\x1b[00m')/${match[1]}${match[2]}${sgr_on}[${match[3]}]${sgr_off}${match[4]}${match[5]}}
+      else
+        header=${header/(#b)($'\x1b['[0-9;]#m)( #)(${current_group})( #)($'\x1b[00m')/$match[1]$match[2]$sgr_on$match[3]$sgr_off$match[4]$match[5]}
+      fi
     fi
     print -r -- $header
   done

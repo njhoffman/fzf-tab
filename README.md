@@ -186,6 +186,15 @@ zstyle ':fzf-tab:*' group-header-layout compact
 zstyle ':fzf-tab:*' group-header-style dim
 # with columns, each name left (default) or centered in its column
 zstyle ':fzf-tab:*' group-header-align center
+# the header's decorations as one name of dash-separated words: brackets (on every name),
+# focus-brackets (on the active name only; the others keep a space on each side, so no name moves
+# when you switch groups) or no-brackets, and the active name's styles bold, italic, underline,
+# reverse. The descriptions format's own [ ] come off when a bracket word is given.
+# underline-brackets-bold: [name] everywhere, the active one bold and underlined;
+# focus-brackets-bold: only the active name in brackets, bold
+zstyle ':fzf-tab:*' group-header-preset focus-brackets-bold
+# either part on its own, over the preset: always, focus or none; and the active style
+zstyle ':fzf-tab:*' group-header-brackets focus
 ```
 
 Group order and colors, and the description:

@@ -498,3 +498,8 @@ same 88 and 27, none new; the items below came out of it.
   DISPLAY, picked rows map back to their match, the header line shows HEADER for a lone group, and the preview
   gets `$ftb_row_source`. For `~/.shell`'s ps, systemd, docker, git, ssh, tmux, man and package lists through
   `fzx rows`.
+
+### Header presets (completed 2026-12-11)
+
+- [x] **Named header decorations.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 19:34) `group-header-preset`
+  (`focus-brackets-bold`, `underline-brackets-bold`, ...), with `group-header-brackets` to override.

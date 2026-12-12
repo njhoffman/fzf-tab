@@ -21,8 +21,24 @@ if (( $#_ftb_groups == 1 )) && { ! -ftb-zstyle -m single-group "header" }; then
   return
 fi
 
-# calculate the max column width
+# group-header-preset (-ftb-header-preset): the names as the header line shows them. With a
+# bracket mode, the descriptions format's own [ ] come off: always puts them back on every name,
+# focus leaves a space on each side for ftb-switch-group to put them on the active one
+local header_brackets bare
+local -a header_active labels=()
+-ftb-header-preset
 for i in $_ftb_groups; do
+  bare=$i
+  [[ -n $header_brackets && $bare == \[*\] ]] && bare=${${bare#\[}%\]}
+  case $header_brackets in
+    always) labels+=("[$bare]") ;;
+    focus) labels+=(" $bare ") ;;
+    *) labels+=("$bare") ;;
+  esac
+done
+
+# calculate the max column width
+for i in $labels; do
   (( $#i > mlen )) && mlen=$#i
 done
 mlen+=1
@@ -57,18 +73,18 @@ done
 for (( i=1; i<=$#_ftb_groups; i++ )); do
   [[ $_ftb_groups[i] == "__hide__"* ]] && continue
 
-  if (( len + $#_ftb_groups[i] > COLUMNS - 5 )); then
+  if (( len + $#labels[i] > COLUMNS - 5 )); then
     _ftb_headers+=$tmp
     tmp='' && len=0
   fi
   # the name, after the spaces that center it in its column
   pad_left=0 width=$mlen
   if [[ $layout == compact ]]; then
-    pad_left=1 width=$(( $#_ftb_groups[i] + 2 ))
+    pad_left=1 width=$(( $#labels[i] + 2 ))
   elif [[ $align == center ]]; then
-    pad_left=$(( (mlen - $#_ftb_groups[i]) / 2 ))
+    pad_left=$(( (mlen - $#labels[i]) / 2 ))
   fi
-  cell=${(l:pad_left:)${:-}}$_ftb_groups[i]
+  cell=${(l:pad_left:)${:-}}$labels[i]
   if (( len + width > COLUMNS - 5 )); then
     # the last column doesn't need padding after the name
     _ftb_headers+=$tmp$group_colors[i]$hstyle$cell$'\033[00m'

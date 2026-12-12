@@ -1,0 +1,35 @@
+#!/hint/zsh
+# -ftb-header-preset: the group header line's decorations, from the group-header-preset zstyle
+# (a name made of dash-separated words) and the zstyles that override it. Sets in the caller:
+#   header_brackets  always: [name] on every name; focus: brackets on the active name only, the
+#                    others with a space in their place, so no name moves when the active one
+#                    changes; none: the bare names; empty: the names as the descriptions format
+#                    made them (no preset, upstream's behavior)
+#   header_active    the active name's styles (bold italic underline reverse, or none)
+# Preset words: brackets (always), focus-brackets (focus), no-brackets (none), and the styles
+# bold, italic, underline, reverse. underline-brackets-bold is underline + brackets + bold;
+# focus-brackets-bold is focus-brackets + bold. group-header-brackets and active-group-style,
+# when set, win over the preset.
+
+emulate -L zsh -o extended_glob
+
+local preset word
+local -a words=() styles=()
+header_brackets='' header_active=()
+if -ftb-zstyle -s group-header-preset preset; then
+  # focus-brackets and no-brackets are one word each
+  preset=${preset//focus-brackets/focus_brackets}
+  preset=${preset//no-brackets/no_brackets}
+  for word in ${(s:-:)preset}; do
+    case $word in
+      brackets) header_brackets=always ;;
+      focus_brackets) header_brackets=focus ;;
+      no_brackets) header_brackets=none ;;
+      bold|italic|underline|reverse) styles+=($word) ;;
+    esac
+  done
+  header_active=(${styles:-none})
+fi
+-ftb-zstyle -s group-header-brackets word && header_brackets=$word
+-ftb-zstyle -a active-group-style words && header_active=($words)
+return 0

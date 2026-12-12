@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.33] - 2026-12-11
+
+### Added
+
+- `group-header-preset`: the header line's decorations named by dash-separated words.
+  `focus-brackets-bold` puts brackets on the active group only, with spaces in their place on the
+  others so nothing moves when you switch. `underline-brackets-bold` keeps them on every name.
+  `group-header-brackets always|focus|none` and `active-group-style` override the preset.
+
 ## [1.3.0+nj.32] - 2026-12-11
 
 ### Added

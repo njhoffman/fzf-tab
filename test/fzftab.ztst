@@ -1113,6 +1113,47 @@
   zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
     zstyle ':fzf-tab:*' group-colors '<1>' '<2>'
     zstyle ':fzf-tab:*' group-header-layout compact
+    COLUMNS=80 _ftb_groups=('[ab]' '[abcdef]')
+    local header_brackets; local -a header_active
+    for p in focus-brackets-bold underline-brackets-bold no-brackets-italic; do
+      zstyle ':fzf-tab:*' group-header-preset \$p
+      -ftb-header-preset
+      -ftb-generate-header; print -r -- \"\$p: \$header_brackets \$header_active \$_ftb_headers\"
+    done
+    zstyle ':fzf-tab:*' active-group-style reverse
+    zstyle ':fzf-tab:*' group-header-brackets always
+    -ftb-header-preset; print -r -- \"override: \$header_brackets \$header_active\"" | command sed $'s/\e\\[00m/|/g'
+0:group-header-preset: dash-separated words give the bracket mode and the active style; the zstyles win
+>focus-brackets-bold: focus bold <1>  ab  |<2>  abcdef  |
+>underline-brackets-bold: always underline bold <1> [ab] |<2> [abcdef] |
+>no-brackets-italic: none italic <1> ab |<2> abcdef |
+>override: always reverse
+
+  () {
+    emulate -L zsh
+    local tmp_dir=$ZTST_tmp/focus-brackets
+    local pid=$$ bs=$'\b' n
+    mkdir -p $tmp_dir
+    # focus-brackets: every name has a space on each side, which the active one's brackets take
+    print -rl -- \
+      $'\e[0m  ab  \e[00m\e[0m  abcdef  \e[00m' \
+      1${bs}$'\e[0malpha\0alpha\0' \
+      2${bs}$'\e[0mbeta\0beta\0' \
+      > $tmp_dir/completions.$pid
+    print -rl -- '[ab]' '[abcdef]' > $tmp_dir/groups.$pid
+    for n in -1 1; do
+      print -r -- ${(q+)${(f)"$($commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 bold,brackets-focus $tmp_dir $n)"}[1]}
+    done
+    print -r -- ${(q+)${(f)"$($commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 none,brackets-focus $tmp_dir 1)"}[1]}
+  }
+0:focus-brackets: the active name takes brackets in its spaces, so no name moves; none keeps them
+>$'\C-[[0m  ab  \C-[[00m\C-[[0m \C-[[22;1m[abcdef]\C-[[22m \C-[[00m'
+>$'\C-[[0m \C-[[22;1m[ab]\C-[[22m \C-[[00m\C-[[0m  abcdef  \C-[[00m'
+>$'\C-[[0m  ab  \C-[[00m\C-[[0m [abcdef] \C-[[00m'
+
+  zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-colors '<1>' '<2>'
+    zstyle ':fzf-tab:*' group-header-layout compact
     COLUMNS=80 _ftb_groups=('[ab]' '[cd]')
     zstyle ':fzf-tab:*' group-header-style dim
     -ftb-generate-header; print -r -- \"\$_ftb_headers\"

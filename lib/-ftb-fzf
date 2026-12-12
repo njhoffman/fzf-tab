@@ -77,9 +77,16 @@ fi
 # styles as separate words (bold underline, upstream's form) or comma-separated
 # (bold,underline): a whole comma-separated word matched no style name and was
 # dropped, which left the active group with none
+# group-header-preset (-ftb-header-preset) gives the active style and the bracket mode when
+# active-group-style is not set; the mode goes to ftb-switch-group as one more word
+local header_brackets
+local -a header_active
+-ftb-header-preset
+(( $#header_active )) && active_group_style=($header_active)
 local -a _active_style_lower=(${(L)${(s:,:)${(j:,:)active_group_style}}})
 local -a _active_style_valid=(${(M)_active_style_lower:#(bold|italic|underline|reverse|none)})
 local -a _active_style_sorted=(${(ou)_active_style_valid})
+[[ -n $header_brackets ]] && _active_style_sorted+=(brackets-$header_brackets)
 local normalized_active_group_style=${${(j:,:)_active_style_sorted}:-none}
 
 # group-color-map and description-style for the preview, which runs without this shell's
