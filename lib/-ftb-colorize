@@ -12,6 +12,9 @@ zstat -A lstat -L -- $1
 fzf-tab-lscolors::from-mode "$1" "$lstat[3]" $stat[3]
 # fall back to name
 [[ -z $REPLY ]] && fzf-tab-lscolors::from-name $1
+# a regular file no name pattern colors: list-colors' fi, as the C module and ls use it (the
+# vendored library gives regular files no mode color)
+[[ -z $REPLY ]] && (( (lstat[3] & 0170000) == 0100000 )) && REPLY=${modecolors[fi]-}
 
 # If this is a symlink
 if [[ -n $lstat[14] ]]; then

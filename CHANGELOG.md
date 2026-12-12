@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.49] - 2026-12-11
+
+### Fixed
+
+- list-colors' `fi` colors regular files without the C module too (the vendored ls-colors library
+  gives them no mode color).
+
+
 ## [1.3.0+nj.48] - 2026-12-11
 
 ### Fixed

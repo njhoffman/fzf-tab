@@ -1165,8 +1165,8 @@
   comptesteval '_tst() { compadd -V unsorted zeta alpha mid }'
   comptest $'tst \t'
   comptesteval "zstyle -d ':completion:*:*:tst:*' sort"
-  mkdir -p lcdir/bin lcdir/src
-  comptesteval "zstyle ':completion:*:default' list-colors 'di=<DD>'"
+  mkdir -p lcdir/bin lcdir/src && : > lcdir/f
+  comptesteval "zstyle ':completion:*:default' list-colors 'di=<DD>' 'fi=<FF>'"
   comptesteval '_tst() { _files }'
   comptest $'tst lcdir/\t'
   comptesteval "zstyle -d ':completion:*:default' list-colors"
@@ -1180,6 +1180,7 @@
 >line: {tst lcdir/bin/}{}
 >QUERY:{}
 >C0:{[0m[<DD>mbin[0m/}
+>C0:{[0m[<FF>mf[0m}
 >C0:{[0m[<DD>msrc[0m/}
 
 

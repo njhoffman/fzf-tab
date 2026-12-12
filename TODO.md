@@ -150,7 +150,7 @@ same 88 and 27, none new; the items below came out of it.
   (`fzf-tab.zsh:125-131`) falls back to the word and strips `\n`. `d=("" "two desc" $'x\ny'); compadd
   -d d -- one two three`: with the module, `one`'s row is empty and `three` splits into two dead rows
   (verified). Fix: normalize `__dscr` in zsh before calling the module (keeps upstream's C as it is).
-- [ ] **list-colors' fi colors regular files only with the C module.** (p3) [bug] (added 2026-12-11)
+- [x] **list-colors' fi colors regular files only with the C module.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 21:35)
   The zsh path's vendored zsh-ls-colors (`lib/zsh-ls-colors/ls-colors.zsh` `from-mode`) gives a regular
   file no mode color and falls back to its name, so `fi=` never applies (the C module applies it).
   The library is upstream's: fix it in `-ftb-colorize` (an empty REPLY for a regular file takes `fi`).
