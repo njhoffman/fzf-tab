@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.50] - 2026-12-11
+
+### Fixed
+
+- A temporary directory, plugin path or fzf/zsh path with a space (or other shell characters)
+  broke group switching, the preview's init, the prompt color and the popup: they are quoted in
+  the commands fzf and tmux run. A `)` in one still ends fzf's own `reload(...)`.
+
+
 ## [1.3.0+nj.49] - 2026-12-11
 
 ### Fixed

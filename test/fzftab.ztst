@@ -1161,6 +1161,28 @@
 >C0:{two desc}
 >C0:{xy}
 
+  mkdir -p 'sp ace'
+  # a stand-in fzf that runs the group switch's reload command as fzf would (sh -c), while the list
+  # is open
+  print -r -- '#!/usr/bin/env zsh
+  cat >/dev/null
+  local bind=${${(M)@:#--bind=*reload\(*}[1]}
+  local cmd=${${${bind#*:reload\(}%%\),*}% -1}
+  [[ $cmd == *"sp\ ace"* ]] && print quoted > keep.out
+  sh -c "$cmd 1" 2>&1 | grep -ao "alpha\|beta\|No such file.*" | head -2 >> keep.out' > keepfzf
+  chmod +x keepfzf
+  comptesteval "typeset -g _ftb_saved_tmpprefix=\${TMPPREFIX-}; TMPPREFIX='$PWD/sp ace/zsh'"
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command $PWD/keepfzf"
+  comptesteval '_tst() { compadd -X one -- alpha; compadd -X two -- beta }'
+  comptest $'tst \t' >/dev/null
+  comptesteval "TMPPREFIX=\$_ftb_saved_tmpprefix; zstyle -d ':fzf-tab:*' fzf-command"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  cat keep.out
+  rm -rf 'sp ace' keepfzf keep.out
+0:paths in the commands fzf runs are quoted: a temporary directory with a space
+>quoted
+>alpha
+
   comptesteval "zstyle ':completion:*:*:tst:*' sort false"
   comptesteval '_tst() { compadd -V unsorted zeta alpha mid }'
   comptest $'tst \t'

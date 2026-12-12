@@ -154,7 +154,7 @@ same 88 and 27, none new; the items below came out of it.
   The zsh path's vendored zsh-ls-colors (`lib/zsh-ls-colors/ls-colors.zsh` `from-mode`) gives a regular
   file no mode color and falls back to its name, so `fi=` never applies (the C module applies it).
   The library is upstream's: fix it in `-ftb-colorize` (an empty REPLY for a regular file takes `fi`).
-- [ ] **Paths go unquoted into commands fzf and tmux run.** (p3) [bug] (added 2026-12-11)
+- [x] **Paths go unquoted into commands fzf and tmux run.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 21:37)
   `lib/-ftb-fzf:85,89`, `lib/ftb-tmux-popup:132-134,147`: `$tmp_dir`, `$FZF_TAB_HOME`,
   `$commands[fzf]`/`[zsh]` in the reload command, the init bind and the popup script; a TMPPREFIX or
   plugin path with a space or `)` breaks them (from the code). Fix: `${(q)...}` each.

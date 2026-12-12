@@ -174,13 +174,13 @@ s=\$(tmux display-message -p -t ${(q)TMUX_PANE} ${(q)size_fmt})
 zselect -t 30
 [[ \$s == \$(tmux display-message -p -t ${(q)TMUX_PANE} ${(q)size_fmt}) && -S ${(q)sock} ]] || exit 0
 curl -s --max-time 2 --unix-socket ${(q)sock} http://localhost -d ${(q)post} >/dev/null" > $resized
-  command tmux set-hook -w -t $TMUX_PANE $hook "run-shell -b 'zsh -f $resized'"
+  command tmux set-hook -w -t $TMUX_PANE $hook "run-shell -b ${(qq):-zsh -f ${(q)resized}}"
 fi
 
 # a pane's shell has tmux's environment, not this one's: PATH goes with fzf's own variables
 echo -E "env PATH=${(qq)PATH} FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAULT_OPTS_FILE=${(qq)fzf_default_opts_file} SHELL=$ZSH_NAME \
-  $commands[fzf] ${(qq)fzf_opts[@]} \
-  < $tmp_dir/completions.$$ > $tmp_dir/result-$$" > $tmp_dir/fzf-$$
+  ${(q)commands[fzf]} ${(qq)fzf_opts[@]} \
+  < ${(q)tmp_dir}/completions.$$ > ${(q)tmp_dir}/result-$$" > $tmp_dir/fzf-$$
 {
   case $placement in
     (split*|float*)
@@ -202,7 +202,7 @@ echo -E "env PATH=${(qq)PATH} FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAU
         [[ $(command tmux list-commands new-pane 2>/dev/null) == *\[-[A-Za-z]#A* ]] && pane_cmd+=(-A)
       fi
       pane=$(command tmux $pane_cmd -P -F '#{pane_id}' -c $PWD \
-        "zsh -fc ${(qq):-. $tmp_dir/fzf-$$; print \$? > $rc_file}") || ret=1
+        "zsh -fc ${(qq):-. ${(q)tmp_dir}/fzf-$$; print \$? > ${(q)rc_file}}") || ret=1
       # until fzf ends (its status in rc-$$) or the pane is gone (killed: no status, an abort)
       zmodload zsh/zselect
       integer i=0
@@ -221,7 +221,7 @@ echo -E "env PATH=${(qq)PATH} FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAU
       fi
       tmux popup -x $popup_x -y $popup_y $border \
            -w $popup_width -h $popup_height \
-           -d $PWD -E ". $tmp_dir/fzf-$$" || ret=$?
+           -d $PWD -E ". ${(q)tmp_dir}/fzf-$$" || ret=$?
       ;;
   esac
   echo -E "$(<$tmp_dir/result-$$ 2>/dev/null)"
