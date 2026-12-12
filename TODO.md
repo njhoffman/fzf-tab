@@ -236,7 +236,9 @@ it in `-ftb-generate-complist`.
 Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors.tsv`,
 `plugin-configs/fzf-tab.zsh`, `scripts/fzf-tab-preview`) and fzx (`modules/fzftab`).
 
-- [ ] **Edit zstyle settings and global colors in fzx's fzftab module.** (p2) [feature] (added 2026-12-12)
+- [x] **Edit zstyle settings and global colors in fzx's fzftab module.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 05:38)
+  fzx 0.188.0: fzftab:colors (roles from `fzf-tab-preview --roles`), fzftab:settings, alt-e/alt-E
+  second colors in groups and cycle.
   Done here (2026-12-12): the tsv format and ~/.shell's loader (shell 0.231.0), the seeded set and
   color rows, `fzf-tab-preview --roles`. Handed to the fzx session (fzx 0.187.x): the
   fzftab:colors and fzftab:settings modes and second-color editing; it confirmed the format.
