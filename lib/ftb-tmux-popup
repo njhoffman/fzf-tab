@@ -117,6 +117,7 @@ fi
 comp_length=$(( comp_length + $popup_pad[1] ))
 
 local popup_height popup_y popup_width popup_x adjust_height
+local -i bottom_up=0
 
 # adjust the popup height if the fzf finder info style is not default
 if (( $fzf_opts[(I)--info=*(hidden|inline)*] > 0 && $fzf_opts[(I)--style=*(minimal|full)*] > 0 )); then
@@ -137,6 +138,7 @@ if (( cursor_y * 2 > window_height )); then
       fzf_opts+=(--bind=${(j:,:)smart_tab_bindings})
     fi
     fzf_opts+=(--layout=default)
+    bottom_up=1
     # bottom-up, the prompt is the popup's last row: a preview below the list would sit under it,
     # between the prompt and the command line. Every --preview-window's down (bottom), its <N(...)
     # alternative's too, becomes up
@@ -165,6 +167,45 @@ if [[ "$use_fzf_default_opts" == "yes" ]]; then
   fzf_default_opts=$FZF_DEFAULT_OPTS
   fzf_default_opts_file=${FZF_DEFAULT_OPTS_FILE-}
 fi
+# bottom-up, a key that changes the preview's layout (fzfrc's alt-? cycle, fzf-tab's own binds)
+# would put a down layout under the prompt as well: each --bind with a change-preview-window is
+# bound again, after the others, with down (bottom) turned to up inside change-preview-window's
+# argument only (a key named down stays)
+if (( bottom_up )); then
+  local -a bind_specs=() words
+  local opt_text=$fzf_default_opts
+  [[ -n $fzf_default_opts_file && -r $fzf_default_opts_file ]] &&
+    opt_text+=$'\n'${(F)${(@)${(f)"$(<$fzf_default_opts_file)"}:#[[:space:]]#\#*}}
+  words=("${(@Q)${(z)opt_text}}" "${(@)fzf_opts}")
+  for (( k = 1; k <= $#words; k++ )); do
+    case $words[k] in
+      (--bind=*) bind_specs+=("${words[k]#--bind=}") ;;
+      (--bind) (( k < $#words )) && bind_specs+=("$words[k+1]") ;;
+    esac
+  done
+  local bind_spec flipped rest arg head kind
+  local -i depth at
+  for bind_spec in "${(@M)bind_specs:#*change-preview-window*}"; do
+    flipped='' rest=$bind_spec
+    # (#b)'s first group is greedy: from the last change-preview-window back
+    while [[ $rest == (#b)(*)change-preview-window([\(:])(*) ]]; do
+      head=$match[1] kind=$match[2] arg=$match[3]
+      at=$(( $#arg + 1 ))
+      if [[ $kind == '(' ]]; then
+        depth=1
+        for (( at = 1; at <= $#arg; at++ )); do
+          [[ $arg[at] == '(' ]] && (( depth++ ))
+          [[ $arg[at] == ')' ]] && (( --depth == 0 )) && break
+        done
+      fi
+      flipped=change-preview-window$kind${${arg[1,at-1]}//(#b)((#s)|[,:|\(])(down|bottom)(#b)([,:|\)]|(#e))/$match[1]up$match[3]}${arg[at,-1]}$flipped
+      rest=$head
+    done
+    flipped=$rest$flipped
+    [[ $flipped != $bind_spec ]] && fzf_opts+=(--bind=$flipped)
+  done
+fi
+
 # fzf inside the popup must not open a popup of its own (upstream #587): turn
 # off a --tmux/--popup from the defaults. Only when they have one, which also
 # means this fzf knows the option ($(<file) reads without a fork).

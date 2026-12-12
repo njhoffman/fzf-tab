@@ -328,7 +328,8 @@ Where the list opens:
 ```zsh
 # the popup's preview beside the list (horizontal, or right/left) or below it (vertical, or
 # down/up); inline fzf keeps fzf-flags' --preview-window (default: fzf's own). A popup above the
-# cursor lists bottom-up, its prompt last: there a preview below (down) goes above instead (up)
+# cursor lists bottom-up, its prompt last: there a preview below (down) goes above instead (up),
+# and so do the down layouts of keys that change it (change-preview-window, fzf's defaults' too)
 zstyle ':fzf-tab:*' popup-layout horizontal
 # a key that closes the list and opens it again, with its query, in the other place: the
 # popup or fzf in the terminal (this list only: the next completion uses fzf-command)

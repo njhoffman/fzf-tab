@@ -490,6 +490,15 @@
     export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
     print -l a b | ftb-tmux-popup '--preview-window=right,50%,nowrap,<40(down,50%,nowrap)' '--preview-window=down:30%' '--preview=print down' >/dev/null 2>&1
     print -r -- ${(M)${(Q)${(z)"$(<popup.log)"}}:#--(preview-window=*|preview=*|layout=*)}
+    # its layout keys too: fzf's defaults' and its own change-preview-window binds, bound again
+    # with down turned up (a key named down stays)
+    zstyle ':fzf-tab:*' use-fzf-default-opts yes
+    print -r -- "--bind 'alt-?:change-preview-window(down,30%,<1(right)|right)'" > fzfrc-flip
+    FZF_DEFAULT_OPTS="--bind=down:down,alt-d:change-preview-window:bottom" FZF_DEFAULT_OPTS_FILE=$PWD/fzfrc-flip \
+      ftb-tmux-popup --bind=x:change-preview-window:right </dev/null >/dev/null 2>&1
+    print -r -- ${(M)${(Q)${(z)"$(<popup.log)"}}:#--bind=*}
+    zstyle -d ':fzf-tab:*' use-fzf-default-opts
+    rm -f fzfrc-flip
     # above the cursor, top-down: the preview stays below
     export POPUP_SCREEN='0 10 0 5 40 120 on bottom'
     print -l a b | ftb-tmux-popup '--preview-window=down:30%' >/dev/null 2>&1
@@ -497,6 +506,7 @@
   )
 0:a bottom-up popup puts its preview above the list, never between the prompt and the command line
 >--preview-window=right,50%,nowrap,<40(up,50%,nowrap) --preview-window=up:30% --preview=print down --layout=default
+>--bind=x:change-preview-window:right --bind=tab:up,btab:down --bind=down:down,alt-d:change-preview-window:up --bind=alt-?:change-preview-window(up,30%,<1(right)|right)
 >--preview-window=down:30% --layout=reverse
 
   comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH FZF_DEFAULT_OPTS_FILE=$PWD/fzfrc"

@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.63] - 2026-12-12
+
+### Fixed
+
+- In a bottom-up popup, keys that change the preview's layout (`change-preview-window`, such as
+  fzfrc's alt-? cycle) put their `down` layouts above the list too.
+
 ## [1.3.0+nj.62] - 2026-12-12
 
 ### Added
