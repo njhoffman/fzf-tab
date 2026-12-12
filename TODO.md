@@ -265,7 +265,7 @@ stopped a single match from completing (0.234.2).
   `show-group brief|none`, groups are renamed before `-ftb-log-groups` and `-ftb-group-colors`: group-log
   records nothing (verified), and the words file and prompt-group-color may miss `group-color-map` (from the
   code). Fix: keep the real names for those consumers and hide only in the display.
-- [ ] **The second color recolors file names with a space.** (p3) [bug] (added 2026-12-12)
+- [x] **The second color recolors file names with a space.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 13:26)
   `lib/-ftb-generate-complist:261`: `my file` shows `my <SEC>file`, over file-icon-command's colors too.
   Verified. Fix: skip rows with a `realdir` or a row-source display. Related: without `color` in
   `single-group`, `group_colors2` is not reset like `group_colors` (line 34).
@@ -273,7 +273,7 @@ stopped a single match from completing (0.234.2).
   `lib/ftb-tmux-popup:66` re-declares the local `REPLY` from line 25, which prints it without
   `typeset_silent`; `popup_border_style`, `popup_border_color`, `line` and `use_fzf_default_opts` leak.
   Verified with the stub. Fix: drop `REPLY` there, declare the rest local.
-- [ ] **No fallback when `TMUX_PANE` is set but tmux is unusable.** (p3) [bug] (added 2026-12-12)
+- [~] **No fallback when `TMUX_PANE` is set but tmux is unusable.** (p3) [bug] (added 2026-12-12)
   `lib/ftb-tmux-popup:31` checks only `$+TMUX_PANE`: tmux off PATH gives three "command not found" and status
   127 (verified); an inherited pane with no server (`sudo -E`) likely the same. Fix: fall back to `ftb-fzf`
   when `command tmux display-message -p` fails.
@@ -307,16 +307,16 @@ stopped a single match from completing (0.234.2).
 - [ ] **rofi switch previews never find an entry.** (p3) [perf] (added 2026-12-12) `rofi --help` has no
   Switches section; its topic pages (`rofi help matching`) are never tried for switches. Fix: on no entry, try
   `CMD help ${w##-#}` with its line-1 check, and skip `--help` for rofi.
-- [ ] **Apostrophes in help text color as a quoted string.** (p3) [bug] (added 2026-12-12)
+- [~] **Apostrophes in help text color as a quoted string.** (p3) [bug] (added 2026-12-12)
   `fzf-tab-preview:510-520`: "test-progress's version and the shell repo's" is green from `'s` to `repo'`.
   Verified. Fix: a quote opens only at a token start or after `=`/`(`, and closes at a word end.
-- [ ] **The examples cache misses releases behind a wrapper.** (p3) [bug] (added 2026-12-12)
+- [~] **The examples cache misses releases behind a wrapper.** (p3) [bug] (added 2026-12-12)
   `zsh/plugin-configs/fzf-tab.zsh:400-404` keys on `${commands[cmd]:A}`'s mtime: musicman's wrapper dates from
   2026-11-22, its code from today. Fix: add `CMD --version` to the key, or an age limit.
-- [ ] **The examples parser stops at a blank line and mislabels examples with no explanation.** (p3) [bug]
+- [~] **The examples parser stops at a blank line and mislabels examples with no explanation.** (p3) [bug]
   (added 2026-12-12) `zsh/plugin-configs/fzf-tab.zsh:416-428`: `%%$'\n\n'*` cuts the extras file; the next line
   is taken as the description even when it's a command. Verified. Fix: no cut; a description only at indent 6.
-- [ ] **The colors file loader drops a last row with no newline, and sets empty values.** (p3) [bug]
+- [~] **The colors file loader drops a last row with no newline, and sets empty values.** (p3) [bug]
   (added 2026-12-12) `zsh/plugin-configs/fzf-tab.zsh:37`; also a save within the same second is missed (mtime has
   1 s resolution, line 32). Verified. Fix: `read ... || [[ -n $kind ]]`, skip rows with no value, key on mtime,
   size and inode.

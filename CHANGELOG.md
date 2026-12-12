@@ -7,6 +7,12 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- A file name with a space (`my file`) is no longer split by the second color
+  (group-colors-secondary, a map's `STYLE | STYLE2`); and with one group and `single-group` without
+  `color`, the second color goes along with the first.
+
 ## [1.3.0+nj.75] - 2026-12-12
 
 ### Fixed

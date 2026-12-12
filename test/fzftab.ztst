@@ -1224,6 +1224,36 @@
 >1^H^[[0mI ^[[0mG^[[0m^[[32m|^[[33mgamma|^[[33m/^[[0m
 
   (
+    local bs=$'\b' _ftb_curcontext=second
+    local -Ua _ftb_groups=('[file]' '[word]')
+    # a file name with a space is one name: no second color in it; a word's second word takes it
+    local -a _ftb_compcap=(
+      $'my file\2<\x00>\x00group\x001\x00realdir\x00/tmp/\x00word\x00my\\ file'
+      $'rec add\2<\x00>\x00group\x002\x00word\x00rec\\ add'
+    )
+    -ftb-group-colors() { group_colors=($'\e[31m' $'\e[32m') group_colors2=($'\e[33m' $'\e[33m') }
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    . $ZTST_srcdir/../lib/-ftb-generate-complist
+    print -rl -- ${(V)${${_ftb_complist//$'\0'/|}//[0-9]#$bs}}
+  )
+  (
+    local bs=$'\b' _ftb_curcontext=second
+    # one group, single-group without color: the second color goes too
+    local -Ua _ftb_groups=('[word]')
+    local -a _ftb_compcap=($'rec add\2<\x00>\x00group\x001\x00word\x00rec\\ add')
+    -ftb-group-colors() { group_colors=($'\e[32m') group_colors2=($'\e[33m') }
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    zstyle ':fzf-tab:second' single-group header
+    . $ZTST_srcdir/../lib/-ftb-generate-complist
+    print -rl -- ${(V)${${_ftb_complist//$'\0'/|}//[0-9]#$bs}}
+    zstyle -d ':fzf-tab:second'
+  )
+0:second color: none inside a file name with a space; none with one group and single-group without color
+>^[[31m|my file|
+>^[[32m|rec ^[[33madd^[[0m|
+>|rec add|
+
+  (
     local bs=$'\b' _ftb_curcontext=icons
     local -Ua _ftb_groups=()
     # no descriptions format: rows without a group; a name with a newline gets no icon and does not

@@ -31,7 +31,8 @@ fi
 
 if (( $#_ftb_groups == 1 )); then
   -ftb-zstyle -m single-group prefix || prefix=''
-  -ftb-zstyle -m single-group color || group_colors=("$default_color")
+  # (the second color goes with the first)
+  -ftb-zstyle -m single-group color || { group_colors=("$default_color") group_colors2=() }
 fi
 
 if (( $+builtins[fzf-tab-candidates-generate] )); then
@@ -214,12 +215,27 @@ local -i have_desc_prefix=0
 -ftb-zstyle -s description-prefix description_prefix && have_desc_prefix=1
 -ftb-zstyle -a description-prefix-style tmp && -ftb-color $tmp && desc_prefix_style=$REPLY
 local -i have_secondary=${#${(M)group_colors2:#?*}}
+# a file name is one name, spaces and all: no second color in it (group and text, \1 between, as
+# the icons are keyed)
+local -A file_rows_seen=()
+if (( have_secondary )); then
+  local -a file_rows2=("${(@M)_ftb_compcap:#*$'\0'realdir$'\0'*}")
+  for k _v in ${file_rows2:+"${(@ps:\2:)file_rows2}"}; do
+    local -A v=("${(@0)_v}")
+    # (the key built first: $'\1' written inside a subscript does not match)
+    local seen_key=${v[group]-}$'\1'$k
+    file_rows_seen[$seen_key]=1
+  done
+fi
 local -i have_row_display=$#row_display have_icons=$#file_icons
 for candidate in "${(@)tcandidates}"; do
   # the group's number, empty for a row without one (no descriptions format)
   group_id=${(M)candidate##<->$bs}
   group_id=${group_id%$bs}
   candidate=${candidate//[0-9]#$bs}
+  # (a file row's key, from its text before an icon's name colors it)
+  local file_key=
+  (( $#file_rows_seen )) && file_key=$group_id$'\1'${${candidate#*$'\0'}%%$'\0'*}
   if (( have_row_display )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
     field=${${candidate#*$'\0'}%%$'\0'*}
     if (( $+row_display[$group_id$'\0'$field] )); then
@@ -258,7 +274,8 @@ for candidate in "${(@)tcandidates}"; do
     rest=${field#$name}
     local primary=${group_colors[${group_id:-0}]-} second=${group_colors2[${group_id:-0}]-}
     # the second color from the name's second word on
-    if [[ -n $second && $name == (#b)([^[:space:]]##)([[:space:]]##)([^[:space:]]*) && $match[1] != *, ]]; then
+    if [[ -n $second && $name == (#b)([^[:space:]]##)([[:space:]]##)([^[:space:]]*) && $match[1] != *, ]] &&
+       { [[ -z $file_key ]] || (( ! $+file_rows_seen[$file_key] )) }; then
       name=$match[1]$match[2]$second$match[3]
       [[ -n $rest ]] || name+=$'\e[0m'
     fi
