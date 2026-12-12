@@ -206,8 +206,10 @@ zstyle ':fzf-tab:*' description-style gray italic
 # the prompt (fzf's own symbol and text) in the color of the highlighted row's group
 zstyle ':fzf-tab:*' prompt-group-color yes
 # a command that reads paths, one per line, and prints an icon for each: run once per list over
-# the file rows, each icon before its row's name (not part of what the query matches)
-zstyle ':fzf-tab:*' file-icon-command prettypath --format=%icon%
+# the file rows, each icon before its row's name (not part of what the query matches). A line
+# ICON<TAB>NAME colors the name too (and a directory's / after it), NAME being the file's name in
+# the command's colors
+zstyle ':fzf-tab:*' file-icon-command prettypath $'--format=%icon% \t%name%'
 ```
 
 Rows from another lister (fzx, for one) for groups it knows:

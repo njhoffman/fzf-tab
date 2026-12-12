@@ -115,7 +115,8 @@ local candidate group_id description_style field rest name
 local -a indexed_candidates icon_cmd
 # file-icon-command: a command that reads paths, one per line, and prints an icon for each (with
 # its colors), run once over the file rows; each icon goes before its row's name, outside the
-# field fzf searches
+# field fzf searches. A line ICON<TAB>NAME also colors the name: NAME is the file's name in the
+# command's colors, used when it reads as the row's text once its colors are removed.
 local -A file_icons=()
 if -ftb-zstyle -a file-icon-command icon_cmd; then
   local -a icon_paths=() icon_names=() icons=()
@@ -204,8 +205,18 @@ for candidate in "${(@)tcandidates}"; do
   fi
   if (( $#file_icons )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
     field=${${candidate#*$'\0'}%%$'\0'*}
-    (( $+file_icons[$field] )) &&
-      candidate=$'\e[0m'$file_icons[$field]$'\e[0m'$candidate
+    if (( $+file_icons[$field] )); then
+      local icon=$file_icons[$field] cname=
+      # ICON<TAB>NAME: NAME is the name in the command's colors, used when it reads as the row
+      if [[ $icon == *$'\t'* ]]; then
+        cname=${icon#*$'\t'} icon=${icon%%$'\t'*}
+        [[ ${cname//$'\e'\[[0-9;]#m} == $field ]] || cname=
+      fi
+      candidate=$'\e[0m'$icon$'\e[0m'$candidate
+      # the name's color goes on over the suffix after it (a directory's /), not fzf's own fg
+      [[ -n $cname ]] &&
+        candidate=${candidate%%$'\0'*}$'\0'${cname%%($'\e[0m'|$'\e[m')#}$'\0'${candidate##*$'\0'}$'\e[0m'
+    fi
   fi
   if [[ -n $description_style && $candidate == *$'\0'*$'\0'* ]]; then
     field=${${candidate#*$'\0'}%%$'\0'*}

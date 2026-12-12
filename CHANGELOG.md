@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.32] - 2026-12-11
+
+### Added
+
+- `file-icon-command` can color the file names too: a line `ICON<TAB>NAME` puts NAME, the name
+  in the command's colors (prettypath's `%name%`), in place of the row's plain name, and the
+  name's color carries on over a directory's `/`.
+
 ## [1.3.0+nj.31] - 2026-12-11
 
 ### Added

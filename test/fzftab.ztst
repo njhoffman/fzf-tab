@@ -813,12 +813,19 @@
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
     zstyle ':fzf-tab:icons' file-icon-command sed 's/^/I:/'
     . $ZTST_srcdir/../lib/-ftb-generate-complist
-    zstyle -d ':fzf-tab:icons'
     print -rl -- ${(V)${_ftb_complist//$'\0'/|}}
+    # ICON<TAB>NAME: the name in the command's colors, when it reads as the row (not sub/beta)
+    zstyle ':fzf-tab:icons' file-icon-command sed $'s/.*/I \t\e[33m&\e[0m/'
+    () { . $ZTST_srcdir/../lib/-ftb-generate-complist
+      print -rl -- ${(V)${_ftb_complist//$'\0'/|}} }
+    zstyle -d ':fzf-tab:icons'
   )
 0:file-icon-command: one run over the file rows' paths, each icon before its row's name
 >1^H^[[0mI:alpha^[[0m|alpha|
 >1^H^[[0mI:sub/beta^[[0m|beta|
+>1^H|other|
+>1^H^[[0mI ^[[0m|^[[33malpha|^[[0m
+>1^H^[[0mI ^[[0m|beta|
 >1^H|other|
 
   comptesteval '_tst() { _wanted files expl file compadd f1; _wanted commands expl command compadd c1; _wanted options expl option compadd -- -o; _wanted values expl value compadd v1 }'

@@ -488,6 +488,8 @@ same 88 and 27, none new; the items below came out of it.
 
 - [x] **File rows with icons.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 18:36) `file-icon-command`, run once
   per list over the file rows' paths (`~/.shell`: prettypath), the icon before each name.
+- [x] **File names in the icon command's colors.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 18:54) `ICON<TAB>NAME`
+  lines from `file-icon-command`; without them file rows fell back to fzf's own fg (red with `fg:1`).
 
 ### Row sources (2026-12-11) (completed 2026-12-11)
 
