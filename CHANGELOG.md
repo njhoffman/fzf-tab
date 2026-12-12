@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.43] - 2026-12-11
+
+### Fixed
+
+- The tmux popup opens on tmux before 3.3 (Ubuntu 22.04's 3.2a): the border flags (`-b`, `-S`,
+  from `popup-border-style` and `popup-border-color`) go only to tmux 3.3 and newer.
+
 ## [1.3.0+nj.42] - 2026-12-11
 
 ### Fixed

@@ -359,9 +359,18 @@
   )
   print -r -- ${${(f)"$(<popup.log)"}[1]%% -d *}
   [[ $(<popup.log) == *--layout=reverse* ]] && print below
-0:popup: border style and color, maximum width and height
+  # tmux 3.2 has no -b or -S: the popup opens without them
+  (
+    export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+    export POPUP_TMUX_VERSION=3.2a
+    zstyle ':fzf-tab:*' popup-border-style double
+    print -l a b | ftb-tmux-popup >/dev/null 2>&1
+  )
+  print -r -- ${${(f)"$(<popup.log)"}[1]%% -w *}
+0:popup: border style and color, maximum width and height; no border flags before tmux 3.3
 >popup -x 5 -y 18 -b double -S fg=red -w 12 -h 7
 >below
+>popup -x 5 -y 17
 
   (
     export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH

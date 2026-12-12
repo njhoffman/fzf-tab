@@ -213,9 +213,13 @@ echo -E "env PATH=${(qq)PATH} FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAU
       [[ -s $rc_file ]] && ret=$(<$rc_file) || ret=130
       ;;
     (*)
-      tmux popup -x $popup_x -y $popup_y \
-           -b $popup_border_style \
-           -S $popup_border_color \
+      # the border's lines and style (-b, -S) are tmux 3.3's; an older tmux refuses the popup
+      local -a border=()
+      local tmux_version=${${(s: :)$(command tmux -V 2>/dev/null)}[2]}
+      if [[ $tmux_version == next-* ]] || { autoload -Uz is-at-least && is-at-least 3.3 ${tmux_version%%[a-z]#}; }; then
+        border=(-b $popup_border_style -S $popup_border_color)
+      fi
+      tmux popup -x $popup_x -y $popup_y $border \
            -w $popup_width -h $popup_height \
            -d $PWD -E ". $tmp_dir/fzf-$$" || ret=$?
       ;;

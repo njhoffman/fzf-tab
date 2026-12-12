@@ -9,9 +9,11 @@
 # split-window and new-pane log their arguments to $POPUP_LOG.panes and run the pane's command
 # (the last argument) on the spot, printing a pane id; set-hook logs to $POPUP_LOG.hooks;
 # list-commands new-pane answers only with $POPUP_NEWPANE set. $POPUP_RELAUNCH, on the first popup
-# only, is written where a window resize would leave the query and cursor (relaunch.PID).
+# only, is written where a window resize would leave the query and cursor (relaunch.PID). -V reports
+# tmux $POPUP_TMUX_VERSION (3.4 by default).
 case $1 in
   display-message) echo "$POPUP_SCREEN" ;;
+  -V) echo "tmux ${POPUP_TMUX_VERSION:-3.4}" ;;
   list-commands) [ -n "$POPUP_NEWPANE" ] && echo "new-pane (newp) [-AbCdh] [-x width] [shell-command]" || exit 1 ;;
   has-session) exit 0 ;;
   set-hook) shift; echo "set-hook $*" >>"$POPUP_LOG.hooks" ;;
