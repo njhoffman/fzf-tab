@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.52] - 2026-12-11
+
+### Changed
+
+- CI's "test binary module" step runs only the module's pass (the step before it runs the pure-zsh
+  one).
+
+
 ## [1.3.0+nj.51] - 2026-12-11
 
 ### Fixed

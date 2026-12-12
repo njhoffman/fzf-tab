@@ -162,7 +162,7 @@ same 88 and 27, none new; the items below came out of it.
   `lib/ftb-tmux-popup:88-95`: above 500 rows it runs `perl` unchecked (none: the popup is
   `fzf-tmux-width-factor` wide); at 500 or fewer the zsh loop counts the NULs and the `N\b` group prefix
   (about 4 columns too wide). Fix: strip them in the loop and use it when perl is missing.
-- [ ] **CI runs the pure-zsh pass twice.** (p3) [chore] (added 2026-12-11) `.github/workflows/*.yaml`:
+- [x] **CI runs the pure-zsh pass twice.** (p3) [chore] (added 2026-12-11) (done 2026-12-11 21:38) `.github/workflows/*.yaml`:
   "test completion" runs the suite without the module, then "test binary module" runs
   `runtests.zsh`, which with the module built runs both passes. Fix: run the second step with
   `FZF_TAB_NO_MODULE=0`, or drop the first.

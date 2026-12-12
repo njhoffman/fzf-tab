@@ -25,5 +25,6 @@ jobs:
       - name: build binary module
         run: zsh -fc 'source ./fzf-tab.zsh && build-fzf-tab-module'
 
+      # (the module's pass only: the step above ran the pure-zsh one)
       - name: test binary module
-        run: cd test && zsh -f runtests.zsh fzftab.ztst
+        run: cd test && FZF_TAB_NO_MODULE=0 zsh -f runtests.zsh fzftab.ztst
