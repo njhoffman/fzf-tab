@@ -223,8 +223,17 @@ zstyle ':fzf-tab:*' split-switches yes
 # like 38;5;80) and attributes (bold dim italic underline reverse). A color a pattern assigns
 # leaves group-colors' cycle, so no other group repeats it; the cycle starts over past its end
 zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af' '(*option*|*switch*)' '#005fff' file blue
+# a second color: a name of several words (`recommend add` in a row, `docker command` in the
+# header) has its words after the first in it, not after a word ending in a comma (`-c, --ctx`).
+# In group-color-map as "STYLE | STYLE2"; for group-colors' cycle, escape sequences by place
+zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af | #5f87af'
+zstyle ':fzf-tab:*' group-colors-secondary $'\e[38;5;67m' $'\e[38;5;110m'
 # the description after a candidate's " -- " in its own style (default: the group's color)
 zstyle ':fzf-tab:*' description-style gray italic
+# the text that stands for zsh's "-- " before a description (default: "-- "), and its style
+# (default: description-style)
+zstyle ':fzf-tab:*' description-prefix '· '
+zstyle ':fzf-tab:*' description-prefix-style gray
 # the prompt (fzf's own symbol and text) in the color of the highlighted row's group
 zstyle ':fzf-tab:*' prompt-group-color yes
 # a command that reads paths, one per line, and prints an icon for each: run once per list over
@@ -261,7 +270,15 @@ zstyle ':fzf-tab:*' group-log ~/.local/state/fzf-tab/groups.tsv
 the terminal's: use `white` (or a `#rrggbb`) for the terminal's white.
 
 A preview gets `group-color-map` as `$ftb_color_map`, one `PATTERN<TAB>STYLE` line per pair, and
-`description-style` as `$ftb_description_style`, to color its own text to match.
+`description-style` as `$ftb_description_style`, to color its own text to match. `preview-colors`
+(ROLE STYLE pairs, roles of the preview's own: `program_name`, `arguments`, ...) comes as
+`$ftb_preview_colors`, `ROLE<TAB>STYLE` lines. `$ftb_list_words` names a file of the list's
+words, `WORD<TAB>COLOR<TAB>SECOND` lines (escape sequences: the word's group colors), for a
+preview that colors those words by value (lists of up to 5000 rows).
+
+```zsh
+zstyle ':fzf-tab:*' preview-colors program_name 'bold white' quoted_string bright-green
+```
 
 Focus reporting:
 

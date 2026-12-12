@@ -111,14 +111,20 @@ if (( header_lines != 0 )); then
   # as it is: a substituted parameter is no pattern here (no GLOB_SUBST), so
   # (b)'s backslashes would be matched literally and a label with [ ] or *,
   # such as a '[%d]' descriptions format makes, never matched.
-  local header
+  # the name as a pattern, each word quoted: a second color (group-colors-secondary) puts an escape
+  # after the space before the second word, which the class after each space takes (no group, so
+  # the match numbers stay)
+  local header name_pat= name_word sep=' ['$'\x1b''\[0-9;m]#'
+  for name_word in ${(s: :)current_group}; do
+    name_pat+=${name_pat:+$sep}${(b)name_word}
+  done
   for header in "${(@)list[1,header_lines]}"; do
     if [[ -n $current_group && $current_group != __hide__* ]]; then
       if [[ $brackets == focus ]]; then
         # the spaces kept on each side of the name take the brackets, in the active style
-        header=${header/(#b)($'\x1b['[0-9;]#m)( #) (${current_group}) ( #)($'\x1b[00m')/${match[1]}${match[2]}${sgr_on}[${match[3]}]${sgr_off}${match[4]}${match[5]}}
+        header=${header/(#b)($'\x1b['[0-9;]#m)( #) (${~name_pat}) ( #)($'\x1b[00m')/${match[1]}${match[2]}${sgr_on}[${match[3]}]${sgr_off}${match[4]}${match[5]}}
       else
-        header=${header/(#b)($'\x1b['[0-9;]#m)( #)(${current_group})( #)($'\x1b[00m')/$match[1]$match[2]$sgr_on$match[3]$sgr_off$match[4]$match[5]}
+        header=${header/(#b)($'\x1b['[0-9;]#m)( #)(${~name_pat})( #)($'\x1b[00m')/$match[1]$match[2]$sgr_on$match[3]$sgr_off$match[4]$match[5]}
       fi
     fi
     print -r -- $header

@@ -1,7 +1,7 @@
 #!/hint/zsh
 
 local dsuf dpre k _v filepath first_word show_group default_color prefix tmp REPLY bs=$'\b'
-local -a list_colors group_colors tcandidates reply match mbegin mend
+local -a list_colors group_colors group_colors2 tcandidates reply match mbegin mend
 local -i  same_word=1 colorful=0
 local -Ua duplicate_groups=()
 local -A word_map=()
@@ -203,10 +203,17 @@ if -ftb-zstyle -a group-row-source row_source_map && (( $#_ftb_groups )); then
 fi
 
 # description-style: the " -- description" part of a row (zsh's list separator after the
-# name) in its own style, after the group's color
+# name) in its own style, after the group's color. description-prefix: the text that stands for
+# zsh's "-- " separator (default: as zsh gives it), in description-prefix-style (default:
+# description-style). A name of several words (`recommend add`) has the words after the first
+# in the group's second color (group-color-map's "STYLE | STYLE2", group-colors-secondary); not
+# after a word ending in a comma (`-c, --context`: one switch's forms)
+local description_prefix desc_prefix_style
+local -i have_desc_prefix=0
 -ftb-zstyle -a description-style tmp && -ftb-color $tmp && description_style=$REPLY
-# (the counts taken once: a hash's $# walks it, and a missed $+hash[key] lookup adds to what it
-# walks, so testing them per row made the loop quadratic)
+-ftb-zstyle -s description-prefix description_prefix && have_desc_prefix=1
+-ftb-zstyle -a description-prefix-style tmp && -ftb-color $tmp && desc_prefix_style=$REPLY
+local -i have_secondary=${#${(M)group_colors2:#?*}}
 local -i have_row_display=$#row_display have_icons=$#file_icons
 for candidate in "${(@)tcandidates}"; do
   # the group's number, empty for a row without one (no descriptions format)
@@ -244,13 +251,31 @@ for candidate in "${(@)tcandidates}"; do
       fi
     fi
   fi
-  if [[ -n $description_style && $candidate == *$'\0'*$'\0'* ]]; then
+  if [[ -n $description_style$desc_prefix_style ]] || (( have_desc_prefix || have_secondary )) &&
+     [[ $candidate == *$'\0'*$'\0'* ]]; then
     field=${${candidate#*$'\0'}%%$'\0'*}
     name=${field%%[[:space:]]--[[:space:]]*}
-    if [[ $name != $field ]]; then
-      rest=${field#$name}
-      candidate=${candidate%%$'\0'*}$'\0'$name$'\e[0m'$description_style$rest$'\e[0m'$'\0'${candidate#*$'\0'*$'\0'}
+    rest=${field#$name}
+    local primary=${group_colors[${group_id:-0}]-} second=${group_colors2[${group_id:-0}]-}
+    # the second color from the name's second word on
+    if [[ -n $second && $name == (#b)([^[:space:]]##)([[:space:]]##)([^[:space:]]*) && $match[1] != *, ]]; then
+      name=$match[1]$match[2]$second$match[3]
+      [[ -n $rest ]] || name+=$'\e[0m'
     fi
+    if [[ -n $rest ]]; then
+      if (( have_desc_prefix )) || [[ -n $desc_prefix_style ]]; then
+        # rest: the padding, zsh's "--" and its space, the description
+        local pad=${(M)rest##[[:space:]]#} desc=${${rest##[[:space:]]#--}# } sep='-- '
+        (( have_desc_prefix )) && sep=$description_prefix
+        rest=$pad$'\e[0m'${desc_prefix_style:-${description_style:-$primary}}$sep$'\e[0m'${description_style:-$primary}$desc$'\e[0m'
+      elif [[ -n $description_style ]]; then
+        rest=$'\e[0m'$description_style$rest$'\e[0m'
+      elif [[ -n $second ]]; then
+        # (the description back in the group's own color)
+        rest=$'\e[0m'$primary$rest
+      fi
+    fi
+    candidate=${candidate%%$'\0'*}$'\0'$name$rest$'\0'${candidate#*$'\0'*$'\0'}
   fi
   [[ $group_id == <-> ]] && candidate=$group_id$bs$candidate
   indexed_candidates+=$candidate

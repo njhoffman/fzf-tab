@@ -243,9 +243,9 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   group-header-*, popup-min-size, fzf-pad, ...); bindings and preview commands left out. Colors:
   description (gray), description_prefix (gray), program_name (bold white), arguments (dim yellow),
   quoted_string (light green), example_description (italic gray).
-- [ ] **description-prefix zstyle.** (p2) [feature] (added 2026-12-12) The ` -- ` before a row's
+- [x] **description-prefix zstyle.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 05:12) The ` -- ` before a row's
   description as a setting (default `-- `), colored by its own role, apart from the description.
-- [ ] **A second color per assignment.** (p2) [feature] (added 2026-12-12) map/cycle rows take an
+- [x] **A second color per assignment.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 05:12) map/cycle rows take an
   optional second STYLE: the first word of a multi-word name (`recommend` in `recommend add`, a
   switch before its sub-switches) in the first, the words after it in the second; rows, header and
   help previews.

@@ -7,6 +7,22 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.64] - 2026-12-12
+
+### Added
+
+- A second color per group: `group-color-map`'s `"STYLE | STYLE2"` and `group-colors-secondary`
+  for the cycle. A name of several words (`recommend add`, the header's `docker command`) shows
+  its words after the first in it; not after a comma (`-c, --context`).
+- `description-prefix` (the text for zsh's `-- ` before a description) and
+  `description-prefix-style`.
+- `preview-colors` (roles of a preview's own, as `$ftb_preview_colors`) and `$ftb_list_words`
+  (the list's words with their group colors), for previews that color help text by value.
+
+### Fixed
+
+- The active group's name in the header is found when a color sits inside it.
+
 ## [1.3.0+nj.63] - 2026-12-12
 
 ### Fixed

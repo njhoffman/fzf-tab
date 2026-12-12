@@ -5,30 +5,40 @@
 # (-ftb-group-name: command, external command, option, ...; STYLE as -ftb-color takes it).
 # A color some pattern assigns is taken out of the cycle, so no other group repeats it, and the
 # cycle starts over for groups past its end (group N+T takes color N).
+# Each group's second color goes in group_colors2 (empty for none): a map STYLE written
+# "STYLE | STYLE2", or group-colors-secondary (escape sequences, by place in the cycle). It colors
+# the words after the first of a multi-word name (`recommend add`, `docker command`).
 
 emulate -L zsh -o extended_glob
 local REPLY name pat
 local -a map
 local -i i j ix
+local -a secondary
 -ftb-zstyle -a group-colors group_colors || group_colors=($_ftb_group_colors)
+-ftb-zstyle -a group-colors-secondary secondary
 -ftb-zstyle -a group-color-map map
-local -a mapped=() cycle=()
+local -a mapped=() cycle=() cycle2=()
 local c bare reset=$'\e[0m'
 for (( j = 2; j <= $#map; j += 2 )); do
-  -ftb-color $map[j] && mapped+=($REPLY)
+  -ftb-color ${map[j]%%\|*} && mapped+=($REPLY)
 done
-for c in $group_colors; do
+for (( i = 1; i <= $#group_colors; i++ )); do
+  c=$group_colors[i]
   bare=${c#$reset}
-  (( $mapped[(Ie)$bare] )) || cycle+=($c)
+  (( $mapped[(Ie)$bare] )) && continue
+  cycle+=($c)
+  cycle2+=("${secondary[i]-}")
 done
 # (a map that takes every cycle color leaves the cycle as it was)
-(( $#cycle )) || cycle=($group_colors)
+(( $#cycle )) || { cycle=($group_colors) cycle2=("${(@)secondary}") }
+group_colors2=()
 (( $#cycle )) || return 0
 # the cycle starts over for groups past its end
 group_colors=()
 for (( i = 1; i <= $#_ftb_groups; i++ )); do
   (( ix = (i - 1) % $#cycle + 1 ))
   group_colors[i]=$cycle[ix]
+  group_colors2[i]=${cycle2[ix]-}
 done
 for (( i = 1; i <= $#_ftb_groups; i++ )); do
   -ftb-group-name $_ftb_groups[i]
@@ -36,7 +46,9 @@ for (( i = 1; i <= $#_ftb_groups; i++ )); do
   for (( j = 1; j < $#map; j += 2 )); do
     pat=$map[j]
     [[ $name == ${~pat} ]] || continue
-    -ftb-color $map[j+1] && group_colors[i]=$'\e[0m'$REPLY
+    -ftb-color ${map[j+1]%%\|*} && group_colors[i]=$'\e[0m'$REPLY
+    group_colors2[i]=
+    [[ $map[j+1] == *\|* ]] && -ftb-color ${map[j+1]#*\|} && group_colors2[i]=$REPLY
     break
   done
 done

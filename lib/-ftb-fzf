@@ -101,6 +101,29 @@ if [[ -n $fzf_preview ]]; then
   (( $#_lines )) && ftb_preview_init+="export ftb_color_map=${(qqqq)${(pj:\n:)_lines}}"$'\n'
   -ftb-zstyle -a description-style description_style &&
     ftb_preview_init+="export ftb_description_style=${(qqqq)${(j: :)description_style}}"$'\n'
+  # preview-colors ROLE STYLE ...: colors for a preview's own roles (a help preview's program name,
+  # arguments, quoted strings), as ROLE<TAB>STYLE lines in $ftb_preview_colors
+  local -a preview_colors
+  if -ftb-zstyle -a preview-colors preview_colors; then
+    _lines=()
+    for (( _j = 1; _j < $#preview_colors; _j += 2 )); do _lines+=("$preview_colors[_j]"$'\t'"$preview_colors[_j+1]"); done
+    ftb_preview_init+="export ftb_preview_colors=${(qqqq)${(pj:\n:)_lines}}"$'\n'
+  fi
+  # the list's words with their group's colors, WORD<TAB>COLOR<TAB>SECOND (escape sequences) lines
+  # in the file $ftb_list_words names: a help preview colors these words by value, in their
+  # group's color (not for lists of thousands)
+  if (( $#_ftb_groups && $#_ftb_compcap <= 5000 )); then
+    local -a group_colors group_colors2 _words=()
+    local _entry
+    -ftb-group-colors
+    for _entry in "${(@)_ftb_compcap}"; do
+      local -A _v=("${(@0)${_entry#*$'\2'}}")
+      (( ${_v[group]:-0} )) || continue
+      _words+=("$_v[word]"$'\t'"${group_colors[$_v[group]]-}"$'\t'"${group_colors2[$_v[group]]-}")
+    done
+    print -rl -- $_words > $tmp_dir/words.$$
+    ftb_preview_init+="export ftb_list_words=${(qqqq)tmp_dir}/words.$$"$'\n'
+  fi
 fi
 
 # group-row-source: the shown-text map for the preview's lookup, and $ftb_row_source, the
@@ -129,7 +152,7 @@ binds=${binds//{_FTB_INIT_}/. ${(q)tmp_dir}/ftb_preview_init.$$ {f} $'\n'}
 # ({n}, which counts the header lines) and carries each row's group; after a group switch (ftb-switch-group) only that
 # group's rows are listed, and current-group.PID names it.
 if -ftb-zstyle -t prompt-group-color; then
-  local -a group_colors row_groups
+  local -a group_colors group_colors2 row_groups
   -ftb-group-colors
   local _row
   for _row in "${(@)_ftb_complist}"; do

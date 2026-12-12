@@ -660,11 +660,11 @@
   mkdir -p popup-bin
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
   ln -sf $ZTST_srcdir/select popup-bin/fzf
-  print -r -- 'print -r -- "aliases=${+ftb_dump_aliases} parameters=${+ftb_dump_parameters}"; local -a r=("${(@0)"$(<$ftb_dump_aliases)"}"); print -r -- "ftbal=${r[${r[(ie)ftbal]}+2]}"' > dumpcheck
+  print -r -- 'print -r -- "aliases=${+ftb_dump_aliases} parameters=${+ftb_dump_parameters}"; local -a r=("${(@0)"$(<$ftb_dump_aliases)"}"); print -r -- "ftbal=${r[${r[(ie)ftbal]}+2]}"; print -r -- "roles=${ftb_preview_colors//$'"'"'\t'"'"'/:}"; print -r -- "words=${${(f)"$(<$ftb_list_words)"}[1]//$'"'"'\t'"'"'/:}"' > dumpcheck
   comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
-  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:complete:*' fzf-preview '. $PWD/dumpcheck'; zstyle ':fzf-tab:complete:*' preview-dump aliases; alias ftbal='echo hi'"
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:complete:*' fzf-preview '. $PWD/dumpcheck'; zstyle ':fzf-tab:complete:*' preview-dump aliases; zstyle ':fzf-tab:*' preview-colors program_name 'bold white'; alias ftbal='echo hi'"
   comptest $': di\t'
-  comptesteval "zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:complete:*' fzf-preview; zstyle -d ':fzf-tab:complete:*' preview-dump; unalias ftbal; unset TMUX_PANE"
+  comptesteval "zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:complete:*' fzf-preview; zstyle -d ':fzf-tab:complete:*' preview-dump; zstyle -d ':fzf-tab:*' preview-colors; unalias ftbal; unset TMUX_PANE"
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   local -a fzfargs=(${(Q)${(z)"$(<popup.log)"}})
   local preview=${${(M)fzfargs:#--preview=*}[1]#--preview=}
@@ -683,8 +683,11 @@
 >completions
 >ftb_preview_init
 >groups
+>words
 >aliases=1 parameters=0
 >ftbal=echo hi
+>roles=program_name:bold white
+>words=dir1:<LC><C1><RC>:
 
   mkdir -p popup-bin
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
@@ -892,6 +895,69 @@
 0:group-color-map: a color a pattern assigns leaves the cycle; one taking every color keeps it
 >^[[32m ^[[0m^[[31m ^[[32m ^[[33m
 >^[[0m^[[32m ^[[0m^[[31m ^[[0m^[[33m ^[[31m
+
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
+    local _ftb_curcontext=csec
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    local -Ua _ftb_groups=('[docker command]' '[value]' '[other]')
+    local -a _ftb_group_colors=($'\e[31m' $'\e[32m') group_colors group_colors2
+    zstyle ':fzf-tab:csec' group-color-map '*command*' 'red | yellow dim'
+    zstyle ':fzf-tab:csec' group-colors-secondary $'\e[35m' $'\e[36m'
+    -ftb-group-colors
+    print -r -- ${(V)group_colors}
+    print -r -- "${(V)group_colors2[1]} ${(V)group_colors2[2]} ${(V)group_colors2[3]}"
+    zstyle -d ':fzf-tab:csec'
+  )
+0:second colors: a map's "STYLE | STYLE2", the cycle's from group-colors-secondary by place
+>^[[0m^[[31m ^[[32m ^[[32m
+>^[[33;2m ^[[36m ^[[36m
+
+  comptesteval 'zstyle ":fzf-tab:*" group-colors-secondary $'"'"'\e[33m'"'"'; zstyle ":fzf-tab:*" description-prefix "· "; zstyle ":fzf-tab:*" description-style blue'
+  comptesteval '_tst() { local -a a=("rec\ add:first" "-c,\ --ctx:second" "one:third"); _describe word a }'
+  comptest $'tst \t'
+  comptesteval 'zstyle ":fzf-tab:*" description-prefix-style green'
+  comptest $'tst \t'
+  comptesteval 'zstyle -d ":fzf-tab:*" group-colors-secondary; zstyle -d ":fzf-tab:*" description-prefix; zstyle -d ":fzf-tab:*" description-prefix-style; zstyle -d ":fzf-tab:*" description-style'
+0:rows: a name's second word on in the second color (not after a comma); description-prefix and its style
+>line: {tst }{}
+>QUERY:{}
+>DESCRIPTION:{word}
+>C1:{rec [33madd    [0m[34m· [0m[34mfirst[0m}
+>C1:{-c, --ctx  [0m[34m· [0m[34msecond[0m}
+>C1:{one        [0m[34m· [0m[34mthird[0m}
+>line: {tst }{}
+>QUERY:{}
+>DESCRIPTION:{word}
+>C1:{rec [33madd    [0m[32m· [0m[34mfirst[0m}
+>C1:{-c, --ctx  [0m[32m· [0m[34msecond[0m}
+>C1:{one        [0m[32m· [0m[34mthird[0m}
+
+  zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-color-map '*command*' 'red | yellow'
+    zstyle ':fzf-tab:*' group-colors '<2>'
+    zstyle ':fzf-tab:*' group-header-layout compact
+    COLUMNS=80 _ftb_groups=('[docker command]' '[switches]')
+    -ftb-generate-header; print -r -- \"\$_ftb_headers\"" | command sed $'s/\e\\[00m/|/g; s/\e/^[/g'
+0:header: a name's second word on in its group's second color
+>^[[0m^[[31m [docker ^[[33mcommand] |<2> [switches] |
+
+  () {
+    emulate -L zsh
+    local tmp_dir=$ZTST_tmp/second-color-switch
+    local pid=$$ bs=$'\b' k
+    mkdir -p $tmp_dir
+    print -rl -- $'\e[31m [docker \e[33mcommand] \e[00m\e[32m [switches] \e[00m' \
+      1${bs}$'\e[0ma\0a\0' 2${bs}$'\e[0m-b\0-b\0' > $tmp_dir/completions.$pid
+    print -rl -- '[docker command]' '[switches]' > $tmp_dir/groups.$pid
+    for k in -1 -1; do
+      print -r -- ${(q+)${(f)"$($commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 bold $tmp_dir $k)"}[1]}
+    done
+  }
+0:the active name is found with a second color inside it
+>$'\C-[[31m [docker \C-[[33mcommand] \C-[[00m\C-[[32m \C-[[22;1m[switches]\C-[[22m \C-[[00m'
+>$'\C-[[31m \C-[[22;1m[docker \C-[[33mcommand]\C-[[22m \C-[[00m\C-[[32m [switches] \C-[[00m'
 
   comptesteval 'zstyle ":fzf-tab:*" description-style gray italic'
   comptesteval '_tst() { local -a a=("one:first" "two:second"); _describe word a }'

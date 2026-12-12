@@ -1,8 +1,9 @@
 #!/hint/zsh
 
 
+setopt localoptions extended_glob
 typeset -ga _ftb_headers=()
-local i tmp group_colors
+local i tmp group_colors group_colors2
 local -i mlen=0 len=0
 
 
@@ -85,12 +86,20 @@ for (( i=1; i<=$#_ftb_groups; i++ )); do
     pad_left=$(( (mlen - $#labels[i]) / 2 ))
   fi
   cell=${(l:pad_left:)${:-}}$labels[i]
-  if (( len + width > COLUMNS - 5 )); then
+  local last=0
+  (( len + width > COLUMNS - 5 )) && last=1
+  # (padded before a second color goes in: its escape takes no column)
+  (( last )) || cell=${(r:$width:)cell}
+  # a name of several words: from the second word on in the group's second color
+  if [[ -n ${group_colors2[i]-} && $cell == (#b)([[:space:]]#[^[:space:]]##[[:space:]]##)([^[:space:]]*) && ${${match[1]%%[[:space:]]#}} != *, ]]; then
+    cell=$match[1]$group_colors2[i]$match[2]
+  fi
+  if (( last )); then
     # the last column doesn't need padding after the name
     _ftb_headers+=$tmp$group_colors[i]$hstyle$cell$'\033[00m'
     tmp='' && len=0
   else
-    tmp+=$group_colors[i]$hstyle${(r:$width:)cell}$'\033[00m'
+    tmp+=$group_colors[i]$hstyle$cell$'\033[00m'
     len+=$width
   fi
 done
