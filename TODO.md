@@ -257,18 +257,21 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   (program_name) in line 1, Usage and Examples; global roles by pattern (UPPERCASE arguments,
   quoted strings); group items by their value (`context:Study` a filter, `context=Study`,
   `context=+Study`, `context=-Study` an assignment: value plus a space or an optional suffix pattern).
-- [ ] **Descriptions and examples for every completion item.** (p2) [feature] (added 2026-12-12)
+- [x] **Descriptions and examples for every completion item.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 05:33)
   Done here (2026-12-12): the rule ("Completion data" in ~/.claude/CLAUDE.md's --help format) and
   the preview side (fzf-tab-preview shows `CMD help WORD` for a field). Handed to the musicman
   session: field summaries in its completion and `musicman help FIELD` pages, from one catalog.
+  musicman 1.150.0 has them (cli/lib/fields/catalog.js; quoted `"~mood:Mellow"` forms colored by
+  shell 0.231.3). The other tools follow through each repo's help-format TODO item.
   Data beyond --help: tag names' descriptions for filters and assignments (musicman `context --
   multi-value tags that describe activity or scenario`), and their previews repeat it with colored
   usage examples. A general rule for completion generation (each item a description and examples);
   where the rule is written (CLAUDE.md's --help format) is the user's call.
-- [ ] **Examples group.** (p3) [feature] (added 2026-12-12) A last group, `examples`, from the help
+- [x] **Examples group.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 05:33) A last group, `examples`, from the help
   and preview Examples, filtered by the words already typed (`musicman recommend <Tab>` lists
   `list`, `play chill` for `musicman recommend list`, `musicman recommend play chill`); each example
-  needs its describing line. Extra examples from a file. Maybe later.
+  needs its describing line. Extra examples from a file. Done in shell 0.232.0 (`_ftb_examples`,
+  fzf-tab-examples), with nj.66 keeping the group out of split-switches.
 - [x] **A back key: up one word and complete again.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 04:25) ctrl-backspace
   and alt-u in fzf: drop the last word (back to the previous space, or `/` in a path) and list the
   completions there (`musicman recommend <Space>` then back lists `musicman `'s).
@@ -278,7 +281,7 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
 - [x] **Preview above a bottom-up popup.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 04:19) `lib/ftb-tmux-popup`: a popup
   above the cursor lists bottom-up (`--layout=default`); a preview `down` (the `<40(down,...)`
   alternative too) then sits beside the prompt. Turn down into up there.
-- [ ] **docker's completion lists help text as commands.** (p3) [bug] (added 2026-12-12) The vendor
+- [x] **docker's completion lists help text as commands.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 05:24) The vendor
   `/usr/share/zsh/vendor-completions/_docker` (felixr, 2013) parses `docker`'s output from
   `Commands:` to the end, so Global Options' wrapped text becomes rows (`daemon`, `default`,
   `"/home/nicholas/.docker")`, `-c,` with `--context string ...` as its description). Fix in
