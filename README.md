@@ -214,8 +214,8 @@ Group order and colors, and the description:
 # the order of the groups: patterns matched against each group's name (its header without
 # colors, brackets or spaces, lowercased), each group in the place of the first pattern it
 # matches; a lone * places every group no other pattern matches. Default: commands, then
-# options, then the rest in the order they came, then files and directories:
-zstyle ':fzf-tab:*' group-order '*command*' '(*option*|*switch*|*flag*)' '*' '(*file*|*director*|*path*)'
+# options, then the rest in the order they came, then files and directories, and examples last:
+zstyle ':fzf-tab:*' group-order '*command*' '(*option*|*switch*|*flag*)' '*' '(*file*|*director*|*path*)' '*example*'
 # a group that holds both switches (words starting with -) and other words, such as a command's
 # subcommands with its global switches in one list, gives its switches to a group of their own:
 # an options group already in the list, else a new one, switches, in the same format. Groups with

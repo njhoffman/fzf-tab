@@ -7,6 +7,10 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+### Changed
+
+- The default `group-order` puts groups of examples (`*example*`) last, after files.
+
 ## [1.3.0+nj.76] - 2026-12-12
 
 ### Fixed

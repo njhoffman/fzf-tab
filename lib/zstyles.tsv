@@ -38,7 +38,7 @@ group-header-layout	one	columns compact	columns	each name in a column as wide as
 group-header-preset	text	brackets brackets-bold focus-brackets focus-brackets-bold underline-brackets-bold no-brackets	-	the header's decorations: brackets, focus-brackets or no-brackets, then the active name's styles, dash-separated	fork
 group-header-style	any	bold dim italic underline reverse	-	attributes for every name in the header line	fork
 group-log	path	-	-	a file each list's group names and command are added to	fork
-group-order	list	-	*command* (*option*|*switch*|*flag*) * (*file*|*director*|*path*)	group patterns in the order their groups are listed	fork
+group-order	list	-	*command* (*option*|*switch*|*flag*) * (*file*|*director*|*path*) *example*	group patterns in the order their groups are listed	fork
 group-row-source	map	-	-	PATTERN COMMAND pairs: a matching group shows the rows COMMAND prints	fork
 group-row-source-timeout	number	-	2	seconds a group-row-source COMMAND may run	fork
 placement-cycle	key	-	-	the key that reopens the list in the next placement	fork

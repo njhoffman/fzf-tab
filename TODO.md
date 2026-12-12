@@ -339,14 +339,14 @@ stopped a single match from completing (0.234.2).
   `$curtag` is set there.
 - [x] **A key that jumps to the highlighted row's group.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 11:05) A third
   `switch-group` key: `ftb-switch-group` reads the row's id from `{n}`, as prompt-group-color does.
-- [ ] **#596: open the list after inserting the unambiguous prefix.** (p3) [feature] (added 2026-12-12) Opt-in
+- [~] **#596: open the list after inserting the unambiguous prefix.** (p3) [feature] (added 2026-12-12) Opt-in
   `show-after-unambiguous` at the fast path (`fzf-tab.zsh:262-271`); help-format switches all share `-`.
-- [ ] **Show the focused row's group name.** (p3) [feature] (added 2026-12-12) `prompt-group-label` beside
+- [~] **Show the focused row's group name.** (p3) [feature] (added 2026-12-12) `prompt-group-label` beside
   prompt-group-color, through fzf's `change-list-label` in the same focus bind (`lib/-ftb-fzf:156-166`).
-- [ ] **Per-group counts in the header.** (p3) [feature] (added 2026-12-12) `group-header-count`: `commands 12`.
-- [ ] **Record rows with no description.** (p3) [feature] (added 2026-12-12) Per group and command in group-log
+- [~] **Per-group counts in the header.** (p3) [feature] (added 2026-12-12) `group-header-count`: `commands 12`.
+- [~] **Record rows with no description.** (p3) [feature] (added 2026-12-12) Per group and command in group-log
   (or a `missing-desc-log`), so tools missing completion data show up (fzx's seen mode).
-- [ ] **`*example*` last in the default group-order.** (p3) [feature] (added 2026-12-12)
+- [x] **`*example*` last in the default group-order.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 13:56)
   `lib/-ftb-order-groups:13`; `~/.shell` restates the whole default to do it. README says nothing on it.
 - [ ] **Two vocabularies for brackets, three list separators.** (p3) [refactor] (added 2026-12-12)
   `group-header-brackets always|focus|none` vs preset `brackets|focus-brackets|no-brackets`; lists by space or

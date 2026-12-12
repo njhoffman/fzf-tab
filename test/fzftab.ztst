@@ -922,13 +922,14 @@
     autoload -Uz -- -ftb-order-groups -ftb-group-name
     local _ftb_curcontext=order
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
-    local -Ua _ftb_groups=('[file]' '[option]' '[assignment]' '[command]' '[filter]')
+    local -Ua _ftb_groups=('[examples]' '[file]' '[option]' '[assignment]' '[command]' '[filter]')
     local -a _ftb_compcap=(
-      $'f\2<\x00>\x00group\x001\x00word\x00f'
-      $'o\2<\x00>\x00group\x002\x00word\x00o'
-      $'a\2<\x00>\x00group\x003\x00word\x00a'
-      $'c\2<\x00>\x00group\x004\x00word\x00c'
-      $'x\2<\x00>\x00group\x005\x00word\x00x'
+      $'e\2<\x00>\x00group\x001\x00word\x00e'
+      $'f\2<\x00>\x00group\x002\x00word\x00f'
+      $'o\2<\x00>\x00group\x003\x00word\x00o'
+      $'a\2<\x00>\x00group\x004\x00word\x00a'
+      $'c\2<\x00>\x00group\x005\x00word\x00c'
+      $'x\2<\x00>\x00group\x006\x00word\x00x'
     )
     -ftb-order-groups
     print -r -- ${(j: :)_ftb_groups}
@@ -950,9 +951,9 @@
     print -r -- ${(j: :)_ftb_groups}
     for e in $_ftb_compcap; do local -A v=("${(@0)e#*$'\2'}"); print -rn -- "$v[word]=$v[group]:$v[PREFIX] "; done; print
   )
-0:group-order: by default commands, options, the rest in their order, files last; a style replaces it
->[command] [option] [assignment] [filter] [file]
->c=1 o=2 a=3 x=4 f=5 
+0:group-order: by default commands, options, the rest in their order, files, examples last; a style replaces it
+>[command] [option] [assignment] [filter] [file] [examples]
+>c=1 o=2 a=3 x=4 f=5 e=6 
 >[filter] [file] [option]
 >[command] [file]
 >group=1:group groupfile=2:group 

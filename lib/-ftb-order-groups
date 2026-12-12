@@ -2,7 +2,8 @@
 # -ftb-order-groups: put the groups in the order of the group-order zstyle, a list of patterns
 # matched against each group's plain name (-ftb-group-name), each group taking the place of the
 # first pattern it matches; groups matching none, or matching the same pattern, keep the order
-# they came in. Default: commands, then options, then the rest, then files and directories.
+# they came in. Default: commands, then options, then the rest, then files and directories, then
+# examples (an examples group of whole command lines, as ~/.shell's).
 # Renumbers _ftb_groups and each match's group index in _ftb_compcap.
 
 emulate -L zsh -o extended_glob
@@ -11,7 +12,7 @@ emulate -L zsh -o extended_glob
 
 local -a order
 -ftb-zstyle -a group-order order ||
-  order=('*command*' '(*option*|*switch*|*flag*)' '*' '(*file*|*director*|*path*)')
+  order=('*command*' '(*option*|*switch*|*flag*)' '*' '(*file*|*director*|*path*)' '*example*')
 
 local REPLY name pat
 local -i i j rank
