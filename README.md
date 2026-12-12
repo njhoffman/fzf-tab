@@ -263,7 +263,9 @@ Where the preview is: besides upstream's `$word`, `$desc`, `$group`, `$realpath`
 fzf-preview gets `$ftb_context`, the completion context the row's match was added in (without
 `:completion:`): `complete:-command-:` for the command word, `complete:git:argument-1`,
 `complete:git:options`, or what a completion function set (`complete:musicman-view:argument-rest`).
-A row with no match behind it (the header line) leaves it empty.
+A row with no match behind it (the header line) leaves it empty. `$ftb_current` is the index in
+`$words` of the word being completed (zsh's `CURRENT`), which is not always the last: the cursor
+can be in the middle of the line.
 
 ```zsh
 # subcommands get their help, the command word its man page

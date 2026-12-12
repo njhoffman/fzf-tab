@@ -137,7 +137,7 @@ same 88 and 27, none new; the items below came out of it.
   `--color=preview-fg`) passes CI. Add a job that installs a pinned fzf and a recent one and runs the
   generated command line through `fzf --filter` on the captured rows (upstream's workflow has
   "TODO: test fzf version?").
-- [ ] **Previews do not know which word is being completed.** (p3) [feature] (added 2026-12-11) The
+- [x] **Previews do not know which word is being completed.** (p3) [feature] (added 2026-12-11) (done 2026-12-11 21:32) The
   preview gets `$words` but not `CURRENT`, so with the cursor inside the line a preview cannot tell the
   current word from the ones after it (`~/.shell`'s help preview assumes the last). Export it as
   `$ftb_current` next to `$ftb_context`.

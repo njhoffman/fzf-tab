@@ -39,7 +39,8 @@ ftb_preview_init=${ftb_preview_init//__FTB_GROUPS__/${(q)groups_file}}
 ftb_preview_init=${ftb_preview_init//__FTB_ROWMAP__/${(q)tmp_dir}/rowmap.$$}
 
 # Inject the dump of 'words'
-ftb_preview_init=${ftb_preview_init//__FTB_WORDS_DUMP__/$(typeset -p words)}
+# and of CURRENT, the index in words of the word being completed (the cursor can be mid-line)
+ftb_preview_init=${ftb_preview_init//__FTB_WORDS_DUMP__/$(typeset -p words)$'\n'"export ftb_current=$CURRENT"}
 
 # command substitution strips all trailing newlines from the output
 ftb_preview_init+=$'\n'

@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.46] - 2026-12-11
+
+### Added
+
+- Previews get `$ftb_current`, the index in `$words` of the word being completed (zsh's `CURRENT`):
+  with the cursor mid-line it is not the last.
+
+
 ## [1.3.0+nj.45] - 2026-12-11
 
 ### Fixed

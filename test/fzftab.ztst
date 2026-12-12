@@ -648,9 +648,9 @@
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
   ln -sf $ZTST_srcdir/select popup-bin/fzf
   comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
-  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:complete:*' fzf-preview 'print -r -- \"context=\$ftb_context word=\$word\"'"
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:complete:*' fzf-preview 'print -r -- \"context=\$ftb_context word=\$word current=\$ftb_current of \$#words\"'"
   comptesteval '_tst() { local curcontext=${curcontext%:*}:first; local -a a=(alpha); _describe "group1" a; curcontext=${curcontext%:*}:second; a=(beta); _describe "group2" a }'
-  comptest $'tst \t'
+  comptest $'tst  zz\C-b\C-b\C-b\t'
   comptesteval "zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:complete:*' fzf-preview; unset TMUX_PANE"
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   local -a fzfargs=(${(Q)${(z)"$(<popup.log)"}})
@@ -662,10 +662,10 @@
     SHELL=zsh zsh -fc "${preview//\{f\}/$PWD/row}" 2>&1
   done
   rm -rf popup-bin popup.log popup.log.rows popup.log.tmp row
-0:each row's preview gets the context its match was added in ($ftb_context)
->line: {tst }{}
->context=complete:tst:first word=alpha
->context=complete:tst:second word=beta
+0:each row's preview gets the context its match was added in ($ftb_context) and the word being completed ($ftb_current), with the cursor mid-line
+>line: {tst }{ zz}
+>context=complete:tst:first word=alpha current=2 of 3
+>context=complete:tst:second word=beta current=2 of 3
 
   mkdir -p popup-bin
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
