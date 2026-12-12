@@ -7,6 +7,18 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.55] - 2026-12-11
+
+### Fixed
+
+- The resize relaunch no longer breaks popups and floats on fzf before 0.66 (its `--listen` there
+  took the socket path as ADDR:PORT and fzf exited): it is used from 0.66 only, and the cursor is
+  restored with `result` before fzf 0.74's `result-final`. A `FZF_API_KEY` in tmux's environment no
+  longer makes the relaunch request fail.
+- Ctrl-C in the completing pane while a split or float is open closes it, with its resize hook and
+  files, instead of leaving an orphan fzf whose relaunch file a later completion took for a resize.
+
+
 ## [1.3.0+nj.54] - 2026-12-11
 
 ### Fixed

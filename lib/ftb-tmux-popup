@@ -171,9 +171,11 @@ fi
 # window-resized hook (on this window while the list is open) asks it, once the size has held for
 # 300 ms, to write its query and cursor to relaunch.$$ and close; -ftb-fzf opens it again, sized
 # for the window as it is now. Splits and inline fzf follow by themselves.
-# (fzf takes a --listen path as a Unix socket only when it ends in .sock)
+# (fzf takes a --listen path as a Unix socket only when it ends in .sock, from 0.66; an older one
+# reads it as ADDR:PORT and exits, so it gets no relaunch. FZF_API_KEY is cleared for this fzf: the
+# hook's curl sends none)
 local sock=$tmp_dir/sock-$$.sock hook= resized=$tmp_dir/resized-$$
-if [[ $placement == (popup|float)* && -n $commands[curl] ]]; then
+if [[ $placement == (popup|float)* && -n $commands[curl] ]] && -ftb-fzf-version 0.66; then
   fzf_opts+=(--listen=$sock)
   hook="window-resized[$(( $$ % 1000000 ))]"
   local size_fmt='#{window_width}x#{window_height}'
@@ -187,7 +189,7 @@ curl -s --max-time 2 --unix-socket ${(q)sock} http://localhost -d ${(q)post} >/d
 fi
 
 # a pane's shell has tmux's environment, not this one's: PATH goes with fzf's own variables
-echo -E "env PATH=${(qq)PATH} FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAULT_OPTS_FILE=${(qq)fzf_default_opts_file} SHELL=$ZSH_NAME \
+echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAULT_OPTS_FILE=${(qq)fzf_default_opts_file} SHELL=$ZSH_NAME \
   ${(q)commands[fzf]} ${(qq)fzf_opts[@]} \
   < ${(q)tmp_dir}/completions.$$ > ${(q)tmp_dir}/result-$$" > $tmp_dir/fzf-$$
 {
@@ -212,7 +214,15 @@ echo -E "env PATH=${(qq)PATH} FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAU
       fi
       pane=$(command tmux $pane_cmd -P -F '#{pane_id}' -c $PWD \
         "zsh -fc ${(qq):-. ${(q)tmp_dir}/fzf-$$; print \$? > ${(q)rc_file}}") || ret=1
-      # until fzf ends (its status in rc-$$) or the pane is gone (killed: no status, an abort)
+      # until fzf ends (its status in rc-$$) or the pane is gone (killed: no status, an abort).
+      # Ctrl-C here ends this subshell before its always block: the pane, the hook and the files go
+      # first
+      TRAPINT() {
+        [[ -n $pane ]] && command tmux kill-pane -t $pane 2>/dev/null
+        [[ -n $hook ]] && command tmux set-hook -u -w -t $TMUX_PANE $hook 2>/dev/null
+        command rm -f $tmp_dir/*-$$ $sock $tmp_dir/relaunch.$$
+        return $(( 128 + $1 ))
+      }
       zmodload zsh/zselect
       integer i=0
       while [[ -n $pane && ! -s $rc_file ]]; do

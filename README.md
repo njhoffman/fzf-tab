@@ -332,7 +332,11 @@ A popup or a float keeps its size when the tmux window changes, so while one is 
 `window-resized` hook on the window waits until the size has held for 300 ms, then has fzf (over
 `--listen`, with curl) close and leave its query and cursor; the list opens again in the same
 place, sized for the window, with both. Inline fzf and splits follow a resize by themselves, and
-fzf reads `--preview-window`'s `<N(...)` alternative again each time.
+fzf reads `--preview-window`'s `<N(...)` alternative again each time. This needs fzf 0.66 or later
+(`--listen` on a Unix socket; before it a popup just keeps its size), and puts the cursor back once
+every row is read from 0.74 (`result-final`; before it on the first result). A list reopened this
+way, or by placement-toggle or placement-cycle, never picks its lone match itself (`--select-1`)
+and shows every group again.
 
 `FZF_TAB_PLACEMENT=popup` or `inline` (or any placements entry) picks the place for one completion over `fzf-command`,
 for a widget of its own on another key:

@@ -1,0 +1,14 @@
+#!/hint/zsh
+# -ftb-fzf-version MIN: true when fzf ($commands[fzf]) is version MIN or later. Its version is read
+# once per shell and fzf binary (-ftb-fzf asks before it opens the list, so ftb-tmux-popup's subshell
+# finds it cached); an fzf that does not say counts as 0.
+emulate -L zsh -o extended_glob
+typeset -gA _ftb_fzf_versions
+local bin=${commands[fzf]-}
+[[ -n $bin ]] || return 1
+if (( ! $+_ftb_fzf_versions[$bin] )); then
+  _ftb_fzf_versions[$bin]=${${=${:-"$(command $bin --version </dev/null 2>/dev/null)"}}[1]}
+  [[ $_ftb_fzf_versions[$bin] == [0-9]##.[0-9]##(.[0-9]##)# ]] || _ftb_fzf_versions[$bin]=0
+fi
+autoload -Uz is-at-least
+is-at-least $1 $_ftb_fzf_versions[$bin]

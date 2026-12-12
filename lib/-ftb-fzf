@@ -202,6 +202,10 @@ fi
 local out query=$_ftb_query relaunch=$tmp_dir/relaunch.$$
 local -a out_lines restore_pos=() reopen=()
 local -i pass=0
+# fzf's version, read now so ftb-tmux-popup's subshell finds it cached; and no relaunch file left
+# by a list an interrupt orphaned
+-ftb-fzf-version 0
+command rm -f $relaunch
 while true; do
   # a reopened list (resize, placement-toggle, placement-cycle): the user's --select-1 or --exit-0
   # must not pick its lone match or close it, and it shows every group again
@@ -254,7 +258,12 @@ while true; do
     local -a saved=("${(@f)$(<$relaunch)}")
     command rm -f $relaunch
     query=$saved[1]
-    [[ $saved[2] == <1-> ]] && restore_pos=(--bind="result-final:pos($saved[2])+unbind(result-final)")
+    # (result-final, once the rows are all read, is fzf 0.74's; before it the first result)
+    if [[ $saved[2] == <1-> ]]; then
+      local ev=result
+      -ftb-fzf-version 0.74 && ev=result-final
+      restore_pos=(--bind="$ev:pos($saved[2])+unbind($ev)")
+    fi
     continue
   fi
   out_lines=("${(@f)out}")

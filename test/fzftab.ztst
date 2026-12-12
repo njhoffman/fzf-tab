@@ -1047,6 +1047,18 @@
   comptest $'tst \t'
   [[ $(grep -c '^popup ' popup.log.all) == 2 ]] && print popup-twice
   [[ $(<popup.log) == *"'--query=q2'"*"'--bind=result-final:pos(3)+unbind(result-final)'"* ]] && print relaunch-kept-query-and-cursor
+  [[ $(<popup.log) == *"FZF_API_KEY= "* ]] && print api-key-cleared
+  # before fzf 0.74 (no result-final) the cursor comes back on the first result
+  rm -rf popup.log*
+  comptesteval "export FZF_TEST_VERSION=0.70 POPUP_RELAUNCH='q2\n3\n'; _ftb_fzf_versions=()"
+  comptest $'tst \t' >/dev/null
+  [[ $(<popup.log) == *"'--bind=result:pos(3)+unbind(result)'"* ]] && print relaunch-before-0.74
+  # before 0.66 (no Unix socket for --listen) no relaunch at all
+  rm -rf popup.log*
+  comptesteval "export FZF_TEST_VERSION=0.65; unset POPUP_RELAUNCH; _ftb_fzf_versions=()"
+  comptest $'tst \t' >/dev/null
+  [[ $(<popup.log) != *--listen* && ! -e popup.log.hooks ]] && print no-listen-before-0.66
+  comptesteval "unset FZF_TEST_VERSION; _ftb_fzf_versions=()"
   comptesteval "unset FZF_TAB_PLACEMENT TMUX_PANE POPUP_RELAUNCH; zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:*' placement-cycle; zstyle -d ':fzf-tab:*' placements"
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   rm -rf popup-bin popup.log*
@@ -1070,6 +1082,9 @@
 >line: {tst }{}
 >popup-twice
 >relaunch-kept-query-and-cursor
+>api-key-cleared
+>relaunch-before-0.74
+>no-listen-before-0.66
 
   (
     fpath=($ZTST_srcdir/../lib $fpath)

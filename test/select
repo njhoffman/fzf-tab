@@ -1,5 +1,8 @@
 #!/usr/bin/env zsh
 
+# fzf --version, as fzf-tab asks it once per shell ($FZF_TEST_VERSION, 0.75 by default)
+[[ $1 == --version ]] && { print -r -- "${FZF_TEST_VERSION:-0.75} (test)"; exit 0 }
+
 zmodload zsh/zutil
 setopt extended_glob
 

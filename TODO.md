@@ -191,13 +191,13 @@ it in `-ftb-generate-complist`.
   `lib/-ftb-fzf`: a reopened list gets `--query=$query` and the user's fzf-flags, so `--select-1` (in
   `~/.shell`) accepts the one match left, and `--exit-0` closes on none. Verified live: `cat <Tab>`, `ga`,
   alt-^ inserts `cat gamma.txt`; the same on a resize. Fix: `--no-select-1 --no-exit-0` after the first pass.
-- [ ] **The resize relaunch needs fzf 0.66+ and breaks the popup on older fzf.** (p2) [bug] (added
+- [x] **The resize relaunch needs fzf 0.66+ and breaks the popup on older fzf.** (p2) [bug] (added
   2026-12-11) `lib/ftb-tmux-popup` adds `--listen=...sock` whenever curl exists; fzf before 0.66 reads it as
   ADDR:PORT and exits ("invalid listen port"), so every popup fails there (Ubuntu 24.04: fzf 0.44).
   `result-final` (the cursor restore) is newer still. A FZF_API_KEY makes the unauthenticated POST fail.
   From the code and fzf's source. Fix: fzf's version read once per shell; --listen only at 0.66+; the cursor
   restored with a bind every supported fzf has; `x-api-key` when FZF_API_KEY is set; README states it.
-- [ ] **Ctrl-C in the completing pane orphans a split or float.** (p3) [bug] (added 2026-12-11)
+- [x] **Ctrl-C in the completing pane orphans a split or float.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 22:37) (done 2026-12-11 22:37)
   `lib/ftb-tmux-popup`: SIGINT kills the waiting `$(...)` and `always` never runs; the split's fzf stays,
   its files stay, and with a float the resize hook stays too and can post to the orphan, whose
   relaunch file the next completion reads as a resize. Verified with split:down. Fix: a TRAPINT that kills
