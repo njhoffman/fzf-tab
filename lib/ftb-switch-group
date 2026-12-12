@@ -4,8 +4,8 @@ emulate -L zsh -o extended_glob
 zmodload zsh/mapfile
 
 
-# receive arguments
-local pid=$1 header_lines=$2 active_group_style=$3 tmp_dir=$4 offset=$5
+# receive arguments (offset: -1, 1, or jump and the highlighted row's {n}, switch-group's third key)
+local pid=$1 header_lines=$2 active_group_style=$3 tmp_dir=$4 offset=$5 row_index=${6-}
 
 # read completion list
 local -a list=(${(f)mapfile[$tmp_dir/completions.$pid]})
@@ -31,7 +31,16 @@ fi
 # list's first switch, by the next key, goes to the second group: all lists the first group's rows
 # first, already in view (group-switched.PID marks that a switch happened)
 local current=0
-if [[ -f $tmp_dir/current-group.$pid ]]; then
+if [[ $offset == jump ]]; then
+  # the highlighted row's group; in a group already (its rows are all that is listed), back to all.
+  # {n} is the row's place in the list fzf was given, header lines counted
+  offset=0
+  if [[ ! -f $tmp_dir/current-group.$pid && $row_index == <-> ]] &&
+     [[ ${list[row_index+1]-} == (#b)(<->)$bs* ]]; then
+    current=${group_ids[(ie)$match[1]]}
+  fi
+  : >| $tmp_dir/group-switched.$pid
+elif [[ -f $tmp_dir/current-group.$pid ]]; then
   current=$(( $(<$tmp_dir/current-group.$pid) + offset ))
 elif (( offset < 0 )); then
   current=$#group_ids

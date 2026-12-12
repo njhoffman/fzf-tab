@@ -135,8 +135,9 @@ zstyle ':fzf-tab:*' fzf-flags --color=fg:1,fg+:2 --bind=tab:accept
 # (completion queries would fill fzf's search history) and --preview, unless fzf-preview gives
 # one (fzf-tab's rows are not paths).
 zstyle ':fzf-tab:*' use-fzf-default-opts yes
-# switch group using `<` and `>`
-zstyle ':fzf-tab:*' switch-group '<' '>'
+# switch group using `<` and `>`; a third key (fork) goes to the highlighted row's group, and
+# from a group back to all of them. Default: F1 F2, no third
+zstyle ':fzf-tab:*' switch-group '<' '>' '^'
 ```
 
 ## Tmux

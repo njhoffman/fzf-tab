@@ -1820,6 +1820,32 @@
 
   () {
     emulate -L zsh
+    local tmp_dir=$ZTST_tmp/jump-group
+    local pid=$$ bs=$'\b' n rows
+    mkdir -p $tmp_dir
+    print -rl -- 'h' 1${bs}$'·a\0a\0' 1${bs}$'·a2\0a2\0' 2${bs}$'·b\0b\0' 3${bs}$'·c\0c\0' > $tmp_dir/completions.$pid
+    print -rl -- 'one' 'two' 'three' > $tmp_dir/groups.$pid
+    # {n} counts the header line: 3 is b (group two), then again: back to all; 4 is c
+    for n in 3 3 4; do
+      rows=("${(@f)$($commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 none $tmp_dir jump $n)}")
+      if [[ -f $tmp_dir/current-group.$pid ]]; then
+        print -n "${n}:$(<$tmp_dir/current-group.$pid)/$(( $#rows - 1 )) "
+      else
+        print -n "${n}:all/$(( $#rows - 1 )) "
+      fi
+    done
+    print
+    # no row (fzf's {n} with no match): stays all
+    rm -f $tmp_dir/current-group.$pid
+    $commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 none $tmp_dir jump '' >/dev/null
+    [[ -f $tmp_dir/current-group.$pid ]] && print "no row: $(<$tmp_dir/current-group.$pid)" || print "no row: all"
+  }
+0:group switching: switch-group's third key goes to the highlighted row's group, and back to all from one
+>3:2/1 3:all/4 4:3/1 
+>no row: all
+
+  () {
+    emulate -L zsh
     local tmp_dir=$ZTST_tmp/ungrouped-reset-colors
     local pid=$$
     mkdir -p $tmp_dir
@@ -1948,7 +1974,7 @@
   local realfzf=${commands[fzf]:-}
   [[ -n $realfzf ]] && "$realfzf" --version 2>/dev/null | grep -q '^[0-9]' || realfzf=
   comptesteval "capfzf() { print -rN -- \"\$@\" > $PWD/cap.args; cat > $PWD/cap.rows; }; zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command capfzf"
-  comptesteval "zstyle ':fzf-tab:*' switch-group F1 F2; zstyle ':fzf-tab:*' fzf-preview 'print -r -- \$word'"
+  comptesteval "zstyle ':fzf-tab:*' switch-group F1 F2 F3; zstyle ':fzf-tab:*' fzf-preview 'print -r -- \$word'"
   comptesteval '_tst() { local -a a=("alpha:first one" "beta:second"); _describe word a; compadd -X other -- gamma delta }'
   comptest $'tst \t' >/dev/null
   if [[ -z $realfzf ]]; then

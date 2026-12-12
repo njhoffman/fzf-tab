@@ -337,7 +337,7 @@ stopped a single match from completing (0.232.7).
 - [x] **Pass the zsh tag to previews as `$ftb_tag`.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 11:03) Store `$curtag` per row
   beside `context` in `-ftb-compadd`; the preview now guesses subcommand/switch/field from group names. Check
   `$curtag` is set there.
-- [ ] **A key that jumps to the highlighted row's group.** (p2) [feature] (added 2026-12-12) A third
+- [x] **A key that jumps to the highlighted row's group.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 11:05) A third
   `switch-group` key: `ftb-switch-group` reads the row's id from `{n}`, as prompt-group-color does.
 - [ ] **#596: open the list after inserting the unambiguous prefix.** (p3) [feature] (added 2026-12-12) Opt-in
   `show-after-unambiguous` at the fast path (`fzf-tab.zsh:262-271`); help-format switches all share `-`.

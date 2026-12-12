@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.73] - 2026-12-12
+
+### Added
+
+- `switch-group` takes a third key: it goes to the highlighted row's group, and from a group back
+  to all of them, instead of stepping through the groups one by one.
+
 ## [1.3.0+nj.72] - 2026-12-12
 
 ### Added

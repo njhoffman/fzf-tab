@@ -170,6 +170,9 @@ local -i header_lines=$#_ftb_headers
 local -i lines=$(( $#_ftb_compcap + fzf_pad + header_lines ))
 # (paths quoted for the shell fzf runs it with; a ")" in one would still end fzf's reload(...))
 local reload_command="${(q)commands[zsh]} -f ${(q)FZF_TAB_HOME}/lib/ftb-switch-group $$ $header_lines $normalized_active_group_style ${(q)tmp_dir}"
+# switch-group's third key: the highlighted row's group ({n}, its place in the list), or back to all
+local jump_bind=
+(( $#switch_group >= 3 )) && jump_bind=",${switch_group[3]}:reload($reload_command jump {n})"
 
 # Placement: $FZF_TAB_PLACEMENT (popup or inline) picks the tmux popup or fzf in the
 # terminal for this completion over fzf-command (a widget sets it for one key); the
@@ -258,7 +261,7 @@ while true; do
   out=$(FZF_DEFAULT_OPTS=$fzf_default_opts FZF_DEFAULT_OPTS_FILE=$fzf_default_opts_file SHELL=$ZSH_NAME ${(z)fzf_command} \
     --ansi \
     --bind=$binds \
-    --bind="${switch_group[1]}:reload($reload_command -1),${switch_group[2]}:reload($reload_command 1)" \
+    --bind="${switch_group[1]}:reload($reload_command -1),${switch_group[2]}:reload($reload_command 1)$jump_bind" \
     --cycle \
     --delimiter='\x00' \
     --expect=${(j:,:)continuous_triggers},${back_triggers:+${(j:,:)back_triggers},}$print_query,$accept_line${placement_toggle:+,$placement_toggle}${placement_cycle:+,$placement_cycle} \
