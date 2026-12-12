@@ -301,7 +301,7 @@ stopped a single match from completing (0.232.7).
 - [x] **Switches in split-switches' `[switches]` group get no help entry.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:53)
   `fzf-tab-preview:649` tests only `*option*`. Verified with `musicman --version`. Fix:
   `(*option*|*switch*|*flag*)`, as group-color-map.
-- [ ] **Example rows preview only their description.** (p2) [feature] (added 2026-12-12) A row in the examples
+- [x] **Example rows preview only their description.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 11:07) A row in the examples
   group (`play chill`) goes to `CMD SUB WORD --help` as one word. Show the help of the deepest subcommand the
   example names, with that example's lines highlighted. From the code.
 - [ ] **rofi switch previews never find an entry.** (p3) [perf] (added 2026-12-12) `rofi --help` has no
