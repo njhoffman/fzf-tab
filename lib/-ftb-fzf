@@ -217,7 +217,7 @@ while true; do
   # must not pick its lone match or close it, and it shows every group again
   if (( pass++ )); then
     reopen=(--no-select-1 --no-exit-0)
-    command rm -f $tmp_dir/current-group.$$
+    command rm -f $tmp_dir/current-group.$$ $tmp_dir/group-switched.$$
   fi
   if [[ $fzf_command == ftb-tmux-popup ]]; then
     use_tmux_popup=1

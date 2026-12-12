@@ -85,7 +85,7 @@ same 88 and 27, none new; the items below came out of it.
   sees have no side effects on reading (the module hashes are associations, skipped already).
   Test: a sequence seeded with `RANDOM=42` goes on the same across a dump.
 
-- [x] **No way back to every group after switching.** (p3) [feature] (added 2026-12-03) (done 2026-12-11 20:28, nj.39: all is a stop between the last group and the first) Once `switch-group` selects
+- [x] **No way back to every group after switching.** (p3) [feature] (added 2026-12-03) (done 2026-12-11 20:50) (done 2026-12-11 20:28, nj.39: all is a stop between the last group and the first) Once `switch-group` selects
   a group (`ftb-switch-group` writes `current-group.$$`), the list shows only that group until fzf
   closes. Upstream PR #591 (issue #590, mergeable upstream) adds `cancel-group` and
   `cancel-group-or-exit` bindings; it touches `lib/-ftb-fzf` and `lib/ftb-switch-group`, both
@@ -128,7 +128,7 @@ same 88 and 27, none new; the items below came out of it.
   missing, completion errors (from tmux's history, not run). Fix: pass them only when the zstyles are set,
   or when `tmux -V` is 3.3 or newer.
 
-- [x] **CI never runs a real fzf.** (p2) [test] (added 2026-12-11) (done 2026-12-11 20:57: the Linux jobs install the latest fzf and a test runs fzf-tab's arguments and rows through `fzf --filter`; the popup's own command line is not covered) fzf is replaced by `test/select`
+- [x] **CI never runs a real fzf.** (p2) [test] (added 2026-12-11) (done 2026-12-11 20:57) (done 2026-12-11 20:57: the Linux jobs install the latest fzf and a test runs fzf-tab's arguments and rows through `fzf --filter`; the popup's own command line is not covered) fzf is replaced by `test/select`
   everywhere, so a flag an fzf version rejects or misreads (the popup's quoted delimiter above,
   `--color=preview-fg`) passes CI. Add a job that installs a pinned fzf and a recent one and runs the
   generated command line through `fzf --filter` on the captured rows (upstream's workflow has
@@ -202,7 +202,7 @@ it in `-ftb-generate-complist`.
   `lib/-ftb-fzf`: a reopened list gets `--query=$query` and the user's fzf-flags, so `--select-1` (in
   `~/.shell`) accepts the one match left, and `--exit-0` closes on none. Verified live: `cat <Tab>`, `ga`,
   alt-^ inserts `cat gamma.txt`; the same on a resize. Fix: `--no-select-1 --no-exit-0` after the first pass.
-- [x] **The resize relaunch needs fzf 0.66+ and breaks the popup on older fzf.** (p2) [bug] (added
+- [x] **The resize relaunch needs fzf 0.66+ and breaks the popup on older fzf.** (p2) [bug] (done 2026-12-11 22:37) (added
   2026-12-11) `lib/ftb-tmux-popup` adds `--listen=...sock` whenever curl exists; fzf before 0.66 reads it as
   ADDR:PORT and exits ("invalid listen port"), so every popup fails there (Ubuntu 24.04: fzf 0.44).
   `result-final` (the cursor restore) is newer still. A FZF_API_KEY makes the unauthenticated POST fail.
@@ -230,6 +230,51 @@ it in `-ftb-generate-complist`.
 - [x] **placement-cycle from an unlisted placement skips the first entry.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 22:34)
   `lib/-ftb-fzf`: `(ie)` gives `$#placements + 1` for a placement not in the list, and the step starts at
   entry 2. From the code. Fix: `(( at > $#placements )) && at=0`.
+
+## Colors, settings and navigation (2026-12-12 request)
+
+Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors.tsv`,
+`plugin-configs/fzf-tab.zsh`, `scripts/fzf-tab-preview`) and fzx (`modules/fzftab`).
+
+- [ ] **Edit zstyle settings and global colors in fzx's fzftab module.** (p2) [feature] (added 2026-12-12)
+  New `fzx -m fzftab:settings` and `fzftab:colors` modes over new row kinds in `fzf-tab-colors.tsv`
+  (`set NAME VALUE`, `color ROLE STYLE`), loaded by `__ftb_colors_load` into zstyles. Settings: the
+  simple scalar ones (description-prefix, description-style, prefix, show-group, single-group,
+  group-header-*, popup-min-size, fzf-pad, ...); bindings and preview commands left out. Colors:
+  description (gray), description_prefix (gray), program_name (bold white), arguments (dim yellow),
+  quoted_string (light green), example_description (italic gray).
+- [ ] **description-prefix zstyle.** (p2) [feature] (added 2026-12-12) The ` -- ` before a row's
+  description as a setting (default `-- `), colored by its own role, apart from the description.
+- [ ] **A second color per assignment.** (p2) [feature] (added 2026-12-12) map/cycle rows take an
+  optional second STYLE: the first word of a multi-word name (`recommend` in `recommend add`, a
+  switch before its sub-switches) in the first, the words after it in the second; rows, header and
+  help previews.
+- [ ] **Help preview coloring by value.** (p2) [feature] (added 2026-12-12) `scripts/fzf-tab-preview`:
+  group items in the dim of their group's color (global roles stay full); the program name
+  (program_name) in line 1, Usage and Examples; global roles by pattern (UPPERCASE arguments,
+  quoted strings); group items by their value (`context:Study` a filter, `context=Study`,
+  `context=+Study`, `context=-Study` an assignment: value plus a space or an optional suffix pattern).
+- [ ] **Descriptions and examples for every completion item.** (p2) [feature] (added 2026-12-12)
+  Data beyond --help: tag names' descriptions for filters and assignments (musicman `context --
+  multi-value tags that describe activity or scenario`), and their previews repeat it with colored
+  usage examples. A general rule for completion generation (each item a description and examples);
+  where the rule is written (CLAUDE.md's --help format) is the user's call.
+- [ ] **Examples group.** (p3) [feature] (added 2026-12-12) A last group, `examples`, from the help
+  and preview Examples, filtered by the words already typed (`musicman recommend <Tab>` lists
+  `list`, `play chill` for `musicman recommend list`, `musicman recommend play chill`); each example
+  needs its describing line. Extra examples from a file. Maybe later.
+- [ ] **A back key: up one word and complete again.** (p2) [feature] (added 2026-12-12) ctrl-backspace
+  and alt-u in fzf: drop the last word (back to the previous space, or `/` in a path) and list the
+  completions there (`musicman recommend <Space>` then back lists `musicman `'s).
+- [ ] **Preview above a bottom-up popup.** (p2) [bug] (added 2026-12-12) `lib/ftb-tmux-popup`: a popup
+  above the cursor lists bottom-up (`--layout=default`); a preview `down` (the `<40(down,...)`
+  alternative too) then sits beside the prompt. Turn down into up there.
+- [ ] **alt-? reaches only fzfrc's layouts 1, 3 and 4.** (p2) [bug] (added 2026-12-12)
+  `~/.config/fzf/fzfrc`'s `change-preview-window(...)` cycle in fzf-tab; find why 2, 5, 6, 7 show
+  nothing new (`next,30%` is no position).
+- [x] **The first next-group from all goes to group 2.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 04:18)
+  `lib/ftb-switch-group`: the all view lists group 1 first, so the first next key of a list skips
+  to group 2; previous, and later next keys, keep the ring.
 
 ## Completed
 

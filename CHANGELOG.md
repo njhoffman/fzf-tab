@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.59] - 2026-12-12
+
+### Changed
+
+- The first next-group key of a list goes to the second group: the all view, where a list opens,
+  already shows the first group's rows first. The previous key, and later next keys, keep the ring.
+
 ## [1.3.0+nj.58] - 2026-12-11
 
 ### Fixed

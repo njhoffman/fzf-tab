@@ -27,7 +27,9 @@ fi
 
 # calculate and persist current group index. No current-group file is "all": every group's rows,
 # no group active, as when the list opens. The groups and all form one ring: from all the next key
-# goes to the first group and the previous key to the last; past either end is all again
+# goes to the first group and the previous key to the last; past either end is all again. The
+# list's first switch, by the next key, goes to the second group: all lists the first group's rows
+# first, already in view (group-switched.PID marks that a switch happened)
 local current=0
 if [[ -f $tmp_dir/current-group.$pid ]]; then
   current=$(( $(<$tmp_dir/current-group.$pid) + offset ))
@@ -35,7 +37,9 @@ elif (( offset < 0 )); then
   current=$#group_ids
 elif (( offset > 0 )); then
   current=1
+  [[ ! -f $tmp_dir/group-switched.$pid ]] && (( $#group_ids > 1 )) && current=2
 fi
+(( offset )) && : >| $tmp_dir/group-switched.$pid
 if (( current < 1 || current > $#group_ids )); then
   current=0
   command rm -f $tmp_dir/current-group.$pid

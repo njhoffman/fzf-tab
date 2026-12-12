@@ -1301,7 +1301,7 @@
   rm -rf 'sp ace' keepfzf keep.out
 0:paths in the commands fzf runs are quoted: a temporary directory with a space
 >quoted
->alpha
+>beta
 
   comptesteval "zstyle ':completion:*:*:tst:*' sort false"
   comptesteval '_tst() { compadd -V unsorted zeta alpha mid }'
@@ -1514,8 +1514,8 @@
     print -rl -- 'h' 1${bs}$'·a\0a\0' 2${bs}$'·b\0b\0' 3${bs}$'·c\0c\0' > $tmp_dir/completions.$pid
     print -rl -- 'one' 'two' 'three' > $tmp_dir/groups.$pid
     local -a rows
-    rm -f $tmp_dir/current-group.$pid
-    for key in 1 1 1 1 1 -1 -1 -1 -1 -1; do
+    rm -f $tmp_dir/current-group.$pid $tmp_dir/group-switched.$pid
+    for key in 1 1 1 1 -1 -1 -1 -1 -1; do
       rows=("${(@f)$($commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 none $tmp_dir $key)}")
       if [[ -f $tmp_dir/current-group.$pid ]]; then
         print -n "${key}:$(<$tmp_dir/current-group.$pid)/$(( $#rows - 1 )) "
@@ -1525,8 +1525,35 @@
     done
     print
   }
-0:group switching: all (every row, no group active) sits between the last group and the first
->1:1/1 1:2/1 1:3/1 1:all/3 1:1/1 -1:all/3 -1:3/1 -1:2/1 -1:1/1 -1:all/3 
+0:group switching: all (every row, no group active) sits between the last group and the first; the first next goes to group 2
+>1:2/1 1:3/1 1:all/3 1:1/1 -1:all/3 -1:3/1 -1:2/1 -1:1/1 -1:all/3 
+
+  () {
+    emulate -L zsh
+    local tmp_dir=$ZTST_tmp/first-switch-prev
+    local pid=$$ bs=$'\b' key
+    mkdir -p $tmp_dir
+    print -rl -- 'h' 1${bs}$'·a\0a\0' 2${bs}$'·b\0b\0' > $tmp_dir/completions.$pid
+    print -rl -- 'one' 'two' > $tmp_dir/groups.$pid
+    for key in -1 1 1 1; do
+      $commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 none $tmp_dir $key >/dev/null
+      if [[ -f $tmp_dir/current-group.$pid ]]; then
+        print -n "${key}:$(<$tmp_dir/current-group.$pid) "
+      else
+        print -n "${key}:all "
+      fi
+    done
+    print
+    # one group: the first next goes to it
+    rm -f $tmp_dir/current-group.$pid $tmp_dir/group-switched.$pid
+    print -rl -- 'h' 1${bs}$'·a\0a\0' > $tmp_dir/completions.$pid
+    print -rl -- 'one' > $tmp_dir/groups.$pid
+    $commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 none $tmp_dir 1 >/dev/null
+    print -r -- "one group: $(<$tmp_dir/current-group.$pid)"
+  }
+0:group switching: after a previous key the ring is plain (next from all is group 1); one group takes the first next
+>-1:2 1:all 1:1 1:2 
+>one group: 1
 
   () {
     emulate -L zsh

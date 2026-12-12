@@ -96,7 +96,8 @@ Available keybindings:
 - <kbd>Ctrl</kdb>+<kdb>Space</kbd>: select multiple results, can be configured by `fzf-bindings` tag
 
 - <kbd>F1</kbd>/<kbd>F2</kbd>: switch between groups, can be configured by `switch-group` tag (fork: all
-  groups, as the list opens, is a stop between the last group and the first)
+  groups, as the list opens, is a stop between the last group and the first; the list's first switch,
+  by the next key, goes to the second group, since all already shows the first group's rows first)
 
 - <kbd>/</kbd>: trigger continuous completion (useful when completing a deep path), can be configured by `continuous-trigger` tag (one key or several; a space accepts the selection as an argument and completes the next one)
 
