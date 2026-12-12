@@ -334,7 +334,7 @@ stopped a single match from completing (0.232.7).
   `group-colors-secondary` take escape sequences, the others style words (`~/.shell` calls the private
   `-ftb-color`). Accept style words there too: a value not starting with `\e` goes through `-ftb-color`
   (`lib/-ftb-group-colors:17-18`). Also `group-header-style` takes attributes only (`lib/-ftb-generate-header`).
-- [ ] **Pass the zsh tag to previews as `$ftb_tag`.** (p2) [feature] (added 2026-12-12) Store `$curtag` per row
+- [x] **Pass the zsh tag to previews as `$ftb_tag`.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 11:03) Store `$curtag` per row
   beside `context` in `-ftb-compadd`; the preview now guesses subcommand/switch/field from group names. Check
   `$curtag` is set there.
 - [ ] **A key that jumps to the highlighted row's group.** (p2) [feature] (added 2026-12-12) A third

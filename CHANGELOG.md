@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.72] - 2026-12-12
+
+### Added
+
+- fzf-preview gets `$ftb_tag`, the zsh tag the row's match was added under (`commands`,
+  `options`, `values`, `files`, ...), so a preview can tell a subcommand from a switch or a value
+  without reading the group's name.
+
 ## [1.3.0+nj.71] - 2026-12-12
 
 ### Fixed

@@ -296,7 +296,9 @@ Where the preview is: besides upstream's `$word`, `$desc`, `$group`, `$realpath`
 fzf-preview gets `$ftb_context`, the completion context the row's match was added in (without
 `:completion:`): `complete:-command-:` for the command word, `complete:git:argument-1`,
 `complete:git:options`, or what a completion function set (`complete:musicman-view:argument-rest`).
-A row with no match behind it (the header line) leaves it empty. `$ftb_current` is the index in
+`$ftb_tag` is the zsh tag the match was added under (`commands`, `options`, `values`, `files`, ...: a
+subcommand, a switch and a value told apart without reading the group's name). A row with no match
+behind it (the header line) leaves both empty. `$ftb_current` is the index in
 `$words` of the word being completed (zsh's `CURRENT`), which is not always the last: the cursor
 can be in the middle of the line.
 

@@ -105,6 +105,9 @@ builtin unalias -m '[^+]*'
   # ($ftb_context): complete:-command-: at the command word, complete:git:argument-1,
   # complete:git:options, ...
   __tmp_value+=$'\0context\0'$_ftb_curcontext
+  # and the zsh tag they were added under ($ftb_tag: commands, options, files, values, ...), which
+  # tells a subcommand from a switch or a value without reading the group's name
+  [[ -n ${curtag-} ]] && __tmp_value+=$'\0tag\0'$curtag
   if [[ -n $isfile ]]; then
     # NOTE: need a extra ${} here or ~ expansion won't work
     __tmp_value+=$'\0realdir\0'${${(Qe)~${:-$IPREFIX$hpre}}}

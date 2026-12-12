@@ -32,6 +32,8 @@ if (( $+ctxt[group] )); then
 fi
 # the completion context of the row (complete:-command-:, complete:git:options, ...)
 export ftb_context=$ctxt[context]
+# the zsh tag the row's match was added under (commands, options, ...)
+export ftb_tag=${ctxt[tag]-}
 # get original word
 export word=${(Q)ctxt[word]}
 # get real path if it is file
