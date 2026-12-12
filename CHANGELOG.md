@@ -7,6 +7,11 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+### Added
+
+- `group-header-count`: each name in the header followed by how many rows its group has, dim
+  (`commands 12`); switching groups keeps it after the active name.
+
 ### Changed
 
 - The default `group-order` puts groups of examples (`*example*`) last, after files.

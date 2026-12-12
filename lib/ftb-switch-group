@@ -127,13 +127,15 @@ if (( header_lines != 0 )); then
   for name_word in ${(s: :)current_group}; do
     name_pat+=${name_pat:+$sep}${(b)name_word}
   done
+  # (group-header-count puts a dim count after the name: kept as it is)
+  local count_pat='('$'\x1b''\[2m [0-9]##'$'\x1b''\[22m|)'
   for header in "${(@)list[1,header_lines]}"; do
     if [[ -n $current_group ]]; then
       if [[ $brackets == focus ]]; then
         # the spaces kept on each side of the name take the brackets, in the active style
-        header=${header/(#b)($'\x1b['[0-9;]#m)( #) (${~name_pat}) ( #)($'\x1b[00m')/${match[1]}${match[2]}${sgr_on}[${match[3]}]${sgr_off}${match[4]}${match[5]}}
+        header=${header/(#b)($'\x1b['[0-9;]#m)( #) (${~name_pat}) ${~count_pat}( #)($'\x1b[00m')/${match[1]}${match[2]}${sgr_on}[${match[3]}]${sgr_off}${match[4]}${match[5]}${match[6]}}
       else
-        header=${header/(#b)($'\x1b['[0-9;]#m)( #)(${~name_pat})( #)($'\x1b[00m')/$match[1]$match[2]$sgr_on$match[3]$sgr_off$match[4]$match[5]}
+        header=${header/(#b)($'\x1b['[0-9;]#m)( #)(${~name_pat})${~count_pat}( #)($'\x1b[00m')/$match[1]$match[2]$sgr_on$match[3]$sgr_off$match[4]$match[5]$match[6]}
       fi
     fi
     print -r -- $header

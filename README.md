@@ -190,6 +190,8 @@ zstyle ':fzf-tab:*' active-group-style bold,italic
 # the header line's layout: columns (default), each name in a column as wide as the longest,
 # or compact, one space on each side of each name
 zstyle ':fzf-tab:*' group-header-layout compact
+# each name followed by how many rows its group has, dim (`commands 12`). Default: no
+zstyle ':fzf-tab:*' group-header-count yes
 # attributes for every name in the header line, not the rows (bold, dim, italic, underline,
 # reverse); the active group's name drops dim when you switch groups, so dim sets the others
 # off. Terminals may dim only truecolor or the 16 named colors (alacritty), not 256-color

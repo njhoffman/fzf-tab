@@ -1124,6 +1124,31 @@
 >$'\C-[[31m [docker \C-[[33mcommand] \C-[[00m\C-[[32m \C-[[22;1m[switches]\C-[[22m \C-[[00m'
 >$'\C-[[31m \C-[[22;1m[docker \C-[[33mcommand]\C-[[22m \C-[[00m\C-[[32m [switches] \C-[[00m'
 
+  zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-colors '<1>' '<2>'
+    zstyle ':fzf-tab:*' group-header-count yes
+    _ftb_compcap=(\$'a\2<\0>\0group\x001\0word\0a' \$'b\2<\0>\0group\x001\0word\0b' \$'c\2<\0>\0group\x002\0word\0c')
+    COLUMNS=80 _ftb_groups=('[command]' '[option]')
+    -ftb-generate-header; print -r -- \"\$_ftb_headers\"
+    zstyle ':fzf-tab:*' group-header-brackets focus
+    -ftb-generate-header; print -r -- \"\$_ftb_headers\"" | command sed $'s/\e\\[00m/|/g; s/\e\\[2m/</g; s/\e\\[22m/>/g; s/\e/^[/g'
+0:group-header-count: each name with its group's rows, dim, inside its column (with focus brackets, after the closing space)
+><1>[command]< 2> |<2>[option]< 1>  |
+><1> command < 2> |<2> option < 1>  |
+
+  () {
+    emulate -L zsh
+    local tmp_dir=$ZTST_tmp/count-switch
+    local pid=$$ bs=$'\b' k
+    mkdir -p $tmp_dir
+    print -rl -- $'\e[31mcommand\e[2m 2\e[22m \e[00m\e[32moption\e[2m 1\e[22m  \e[00m' \
+      1${bs}$'\e[0ma\0a\0' 2${bs}$'\e[0m-b\0-b\0' > $tmp_dir/completions.$pid
+    print -rl -- 'command' 'option' > $tmp_dir/groups.$pid
+    print -r -- ${(q+)${(f)"$($commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 bold $tmp_dir -1)"}[1]}
+  }
+0:with group-header-count the active name is found, its count kept after it
+>$'\C-[[31mcommand\C-[[2m 2\C-[[22m \C-[[00m\C-[[32m\C-[[22;1moption\C-[[22m\C-[[2m 1\C-[[22m  \C-[[00m'
+
   comptesteval 'zstyle ":fzf-tab:*" description-style gray italic'
   comptesteval '_tst() { local -a a=("one:first" "two:second"); _describe word a }'
   comptest $'tst \t'

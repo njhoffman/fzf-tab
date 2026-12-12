@@ -34,6 +34,7 @@ group-colors	styles	-	-	the group colors, in turn, for groups no map row names	u
 group-colors-secondary	styles	-	-	each group's second color, from a name's second word on	fork
 group-header-align	one	left center	left	with columns: each name left or centered	fork
 group-header-brackets	one	always focus none	-	[ ] around the names: always, the active one only, none	fork
+group-header-count	bool	-	no	each name followed by how many rows its group has, dim	fork
 group-header-layout	one	columns compact	columns	each name in a column as wide as the longest, or one space on each side	fork
 group-header-preset	text	brackets brackets-bold focus-brackets focus-brackets-bold underline-brackets-bold no-brackets	-	the header's decorations: brackets, focus-brackets or no-brackets, then the active name's styles, dash-separated	fork
 group-header-style	any	bold dim italic underline reverse	-	attributes for every name in the header line	fork

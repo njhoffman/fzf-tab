@@ -38,10 +38,23 @@ for i in $_ftb_groups; do
   esac
 done
 
-# calculate the max column width (of the names the header shows)
+# group-header-count: each name followed by how many rows its group has (`commands 12`), dim. A
+# row's group is the number after its last \0group\0 (a field value "group" comes before it)
+local -a counts=()
+if -ftb-zstyle -t group-header-count; then
+  local nul=$'\0'
+  local -a gids=("${(@)${(@)_ftb_compcap##*${nul}group${nul}}%%${nul}*}")
+  local -a ofg
+  for (( i = 1; i <= $#_ftb_groups; i++ )); do
+    ofg=("${(@M)gids:#$i}")
+    counts[i]=" $#ofg"
+  done
+fi
+
+# calculate the max column width (of the names the header shows, with their counts)
 for (( i = 1; i <= $#labels; i++ )); do
   (( ${_ftb_hidden_groups[(Ie)$i]} )) && continue
-  (( $#labels[i] > mlen )) && mlen=$#labels[i]
+  (( $#labels[i] + ${#counts[i]-} > mlen )) && mlen=$(( $#labels[i] + ${#counts[i]-} ))
 done
 mlen+=1
 
@@ -75,26 +88,30 @@ done
 for (( i=1; i<=$#_ftb_groups; i++ )); do
   (( ${_ftb_hidden_groups[(Ie)$i]} )) && continue
 
-  if (( len + $#labels[i] > COLUMNS - 5 )); then
+  local count=${counts[i]-}
+  local -i shown=$(( $#labels[i] + $#count ))
+  if (( len + shown > COLUMNS - 5 )); then
     _ftb_headers+=$tmp
     tmp='' && len=0
   fi
   # the name, after the spaces that center it in its column
   pad_left=0 width=$mlen
   if [[ $layout == compact ]]; then
-    pad_left=1 width=$(( $#labels[i] + 2 ))
+    pad_left=1 width=$(( shown + 2 ))
   elif [[ $align == center ]]; then
-    pad_left=$(( (mlen - $#labels[i]) / 2 ))
+    pad_left=$(( (mlen - shown) / 2 ))
   fi
   cell=${(l:pad_left:)${:-}}$labels[i]
   local last=0
   (( len + width > COLUMNS - 5 )) && last=1
-  # (padded before a second color goes in: its escape takes no column)
-  (( last )) || cell=${(r:$width:)cell}
   # a name of several words: from the second word on in the group's second color
   if [[ -n ${group_colors2[i]-} && $cell == (#b)([[:space:]]#[^[:space:]]##[[:space:]]##)([^[:space:]]*) && ${${match[1]%%[[:space:]]#}} != *, ]]; then
     cell=$match[1]$group_colors2[i]$match[2]
   fi
+  # the count after the label (with focus brackets, after the space kept for the closing one), dim
+  [[ -n $count ]] && cell+=$'\e[2m'$count$'\e[22m'
+  # the padding by columns shown (the escapes take none)
+  (( last )) || cell+=${(l:$(( width - pad_left - shown )):)${:-}}
   if (( last )); then
     # the last column doesn't need padding after the name
     _ftb_headers+=$tmp$group_colors[i]$hstyle$cell$'\033[00m'
