@@ -1152,6 +1152,15 @@
 >C0:{alpha}
 >C0:{beta}
 
+  comptesteval $'_tst() { local -a d=("" "two desc" $\'x\\ny\'); compadd -d d -- one two three }'
+  comptest $'tst \t'
+0:an empty description shows its word and a description loses its newlines (with the C module too)
+>line: {tst one }{}
+>QUERY:{}
+>C0:{one}
+>C0:{two desc}
+>C0:{xy}
+
   comptesteval "zstyle ':completion:*:*:tst:*' sort false"
   comptesteval '_tst() { compadd -V unsorted zeta alpha mid }'
   comptest $'tst \t'

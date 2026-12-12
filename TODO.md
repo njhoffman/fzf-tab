@@ -145,13 +145,15 @@ same 88 and 27, none new; the items below came out of it.
   `fzf-tab-complete` (`fzf-tab.zsh:317-331`) do not reset options; under `ksh_arrays` picking a candidate
   inserts nothing (verified). Fix: `setopt localoptions no_ksh_arrays no_sh_word_split` (not a full
   `emulate`, which would reset AUTO_PARAM_SLASH and the like).
-- [ ] **The C module and the zsh path build different rows.** (p3) [bug] (added 2026-12-11)
+- [x] **The C module and the zsh path build different rows.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 21:34)
   `modules/Src/fzftab.c:267` keeps an empty `-d` description and its newlines; the zsh loop
   (`fzf-tab.zsh:125-131`) falls back to the word and strips `\n`. `d=("" "two desc" $'x\ny'); compadd
   -d d -- one two three`: with the module, `one`'s row is empty and `three` splits into two dead rows
   (verified). Fix: normalize `__dscr` in zsh before calling the module (keeps upstream's C as it is).
-  Also (2026-12-11): list-colors' `fi` colors a regular file with the C module only; the zsh path's
-  vendored zsh-ls-colors (`from-mode`) gives regular files no mode color and falls back to the name.
+- [ ] **list-colors' fi colors regular files only with the C module.** (p3) [bug] (added 2026-12-11)
+  The zsh path's vendored zsh-ls-colors (`lib/zsh-ls-colors/ls-colors.zsh` `from-mode`) gives a regular
+  file no mode color and falls back to its name, so `fi=` never applies (the C module applies it).
+  The library is upstream's: fix it in `-ftb-colorize` (an empty REPLY for a regular file takes `fi`).
 - [ ] **Paths go unquoted into commands fzf and tmux run.** (p3) [bug] (added 2026-12-11)
   `lib/-ftb-fzf:85,89`, `lib/ftb-tmux-popup:132-134,147`: `$tmp_dir`, `$FZF_TAB_HOME`,
   `$commands[fzf]`/`[zsh]` in the reload command, the init bind and the popup script; a TMPPREFIX or

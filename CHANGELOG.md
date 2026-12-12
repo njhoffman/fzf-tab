@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.48] - 2026-12-11
+
+### Fixed
+
+- With the C module, a row with an empty description was empty (now its word, as without the
+  module) and a description with a newline split into dead rows (now joined).
+
+
 ## [1.3.0+nj.47] - 2026-12-11
 
 ### Fixed

@@ -117,6 +117,18 @@ builtin unalias -m '[^+]*'
   # module's fzf-tab-compcap-generate never runs the zsh loop. Not file words
   # (-f): _path_files adds them already quoted (-Qf), a\\b for a file a\b
   (( ${_opts[(I)-Q]} )) && [[ -z $isfile ]] && __hits=("${(@)__hits//\\\\/\\}")
+  # an empty description shows the word and a description's newlines go, as the zsh loop below
+  # makes them; done here so the C module (upstream's, which keeps both) builds the same rows
+  if (( $#__dscr )); then
+    local -i k
+    for (( k = 1; k <= $#__hits; k++ )); do
+      if [[ -n $__dscr[k] ]]; then
+        __dscr[k]=${__dscr[k]//$'\n'}
+      else
+        __dscr[k]=$__hits[k]
+      fi
+    done
+  fi
   if (( $+builtins[fzf-tab-compcap-generate] )); then
     fzf-tab-compcap-generate __hits __dscr __tmp_value
   else
