@@ -7,6 +7,16 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.35] - 2026-12-11
+
+### Fixed
+
+- `file-icon-command`: a directory's path goes to the command with a trailing `/`, so prettypath
+  shows the folder icon (it stats nothing by default and took directories for files).
+- A colored file name keeps its color on the `/` after it: `list-colors` gave the suffix a reset
+  of its own, and the `/` showed in fzf's own fg (red with `fg:1`). A name the command prints with
+  the `/` it was given is used too.
+
 ## [1.3.0+nj.34] - 2026-12-11
 
 ### Added

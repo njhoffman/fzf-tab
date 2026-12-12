@@ -124,7 +124,10 @@ if -ftb-zstyle -a file-icon-command icon_cmd; then
     local -A v=("${(@0)_v}")
     (( $+v[realdir] )) || continue
     icon_names+=("$k")
+    # a directory with a trailing / (as fd prints it): prettypath stats nothing by default, and the
+    # / is how it knows to show the folder icon
     icon_paths+=("${v[realdir]}${(Q)v[word]}")
+    [[ $icon_paths[-1] != */ && -d $icon_paths[-1] ]] && icon_paths[-1]+=/
   done
   if (( $#icon_paths )); then
     # its words as the zstyle gives them; one string is split as the shell would
@@ -210,12 +213,18 @@ for candidate in "${(@)tcandidates}"; do
       # ICON<TAB>NAME: NAME is the name in the command's colors, used when it reads as the row
       if [[ $icon == *$'\t'* ]]; then
         cname=${icon#*$'\t'} icon=${icon%%$'\t'*}
+        # a directory's name may come with the / it was given: the row has its own
+        [[ $cname == (#b)(*)/([$'\e'\[0-9\;m]#) ]] && cname=$match[1]$match[2]
         [[ ${cname//$'\e'\[[0-9;]#m} == $field ]] || cname=
       fi
       candidate=$'\e[0m'$icon$'\e[0m'$candidate
-      # the name's color goes on over the suffix after it (a directory's /), not fzf's own fg
-      [[ -n $cname ]] &&
-        candidate=${candidate%%$'\0'*}$'\0'${cname%%($'\e[0m'|$'\e[m')#}$'\0'${candidate##*$'\0'}$'\e[0m'
+      # the name's color again on the suffix after it (a directory's /): fzf drops colors where
+      # the name's field ends, and the / would show in fzf's own fg
+      if [[ -n $cname ]]; then
+        local cpre=${(M)cname##($'\e'\[[0-9;]#m)##}
+        # (list-colors gives the suffix a reset of its own: it goes)
+        candidate=${candidate%%$'\0'*}$'\0'${cname%%($'\e[0m'|$'\e[m')#}$'\0'$cpre${${candidate##*$'\0'}##($'\e'\[[0-9;]#m)#}$'\e[0m'
+      fi
     fi
   fi
   if [[ -n $description_style && $candidate == *$'\0'*$'\0'* ]]; then

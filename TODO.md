@@ -490,6 +490,8 @@ same 88 and 27, none new; the items below came out of it.
   per list over the file rows' paths (`~/.shell`: prettypath), the icon before each name.
 - [x] **File names in the icon command's colors.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 18:54) `ICON<TAB>NAME`
   lines from `file-icon-command`; without them file rows fell back to fzf's own fg (red with `fg:1`).
+- [x] **Directories in file lists: icon and color.** (p1) [bug] (added 2026-12-11) (done 2026-12-11 19:43) Folder icon
+  (a / on the path for the icon command); the / after a colored name no longer in fzf's red.
 
 ### Row sources (2026-12-11) (completed 2026-12-11)
 

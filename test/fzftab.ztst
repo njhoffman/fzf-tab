@@ -808,7 +808,10 @@
       $'beta\2<\x00>\x00group\x001\x00realdir\x00sub/\x00word\x00beta'
       $'alpha\2<\x00>\x00group\x001\x00realdir\x00\x00word\x00alpha'
       $'other\2<\x00>\x00group\x001\x00word\x00other'
+      $'gamma\2<\x00>\x00group\x001\x00realdir\x00\x00word\x00gamma'
     )
+    # a directory goes to the command with a trailing / (prettypath's folder icon)
+    mkdir -p gamma
     local -a _ftb_group_colors=(G)
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
     zstyle ':fzf-tab:icons' file-icon-command sed 's/^/I:/'
@@ -818,15 +821,26 @@
     zstyle ':fzf-tab:icons' file-icon-command sed $'s/.*/I \t\e[33m&\e[0m/'
     () { . $ZTST_srcdir/../lib/-ftb-generate-complist
       print -rl -- ${(V)${_ftb_complist//$'\0'/|}} }
+    # with list-colors the / comes with a reset of its own, which would undo the name's color
+    # (-ftb-colorize as it is for a directory, without zstat and the ls-colors library)
+    zstyle ':completion:*' list-colors 'di=32'
+    -ftb-colorize() { dpre=$'\e[0m\e[32m' dsuf=$'\e[0m'$dsuf }
+    () { . $ZTST_srcdir/../lib/-ftb-generate-complist
+      print -rl -- ${(MV)${_ftb_complist//$'\0'/|}:#*gamma*} }
+    zstyle -d ':completion:*' list-colors
     zstyle -d ':fzf-tab:icons'
+    rmdir gamma
   )
-0:file-icon-command: one run over the file rows' paths, each icon before its row's name
+0:file-icon-command: one run over the file rows' paths (a directory's with a /), each icon before its row's name; the name's color again after its field
 >1^H^[[0mI:alpha^[[0m|alpha|
 >1^H^[[0mI:sub/beta^[[0m|beta|
+>1^H^[[0mI:gamma/^[[0m|gamma|/
 >1^H|other|
->1^H^[[0mI ^[[0m|^[[33malpha|^[[0m
+>1^H^[[0mI ^[[0m|^[[33malpha|^[[33m^[[0m
 >1^H^[[0mI ^[[0m|beta|
+>1^H^[[0mI ^[[0m|^[[33mgamma|^[[33m/^[[0m
 >1^H|other|
+>1^H^[[0mI ^[[0m^[[0m^[[32m|^[[33mgamma|^[[33m/^[[0m
 
   comptesteval '_tst() { _wanted files expl file compadd f1; _wanted commands expl command compadd c1; _wanted options expl option compadd -- -o; _wanted values expl value compadd v1 }'
   comptesteval 'zstyle ":completion:*:tst:*" sort false'
