@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.36] - 2026-12-11
+
+### Fixed
+
+- `file-icon-command`: an icon goes only to its own file row, not to a row of another group with
+  the same text (the builtin `.` took the folder icon of the local directory `.`).
+
 ## [1.3.0+nj.35] - 2026-12-11
 
 ### Fixed

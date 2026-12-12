@@ -803,12 +803,13 @@
     fpath=($ZTST_srcdir/../lib $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
     local bs=$'\b' _ftb_curcontext=icons
-    local -Ua _ftb_groups=('file')
+    local -Ua _ftb_groups=('file' 'builtin')
     local -a _ftb_compcap=(
       $'beta\2<\x00>\x00group\x001\x00realdir\x00sub/\x00word\x00beta'
       $'alpha\2<\x00>\x00group\x001\x00realdir\x00\x00word\x00alpha'
       $'other\2<\x00>\x00group\x001\x00word\x00other'
       $'gamma\2<\x00>\x00group\x001\x00realdir\x00\x00word\x00gamma'
+      $'alpha\2<\x00>\x00group\x002\x00word\x00alpha'
     )
     # a directory goes to the command with a trailing / (prettypath's folder icon)
     mkdir -p gamma
@@ -831,16 +832,18 @@
     zstyle -d ':fzf-tab:icons'
     rmdir gamma
   )
-0:file-icon-command: one run over the file rows' paths (a directory's with a /), each icon before its row's name; the name's color again after its field
->1^H^[[0mI:alpha^[[0m|alpha|
->1^H^[[0mI:sub/beta^[[0m|beta|
->1^H^[[0mI:gamma/^[[0m|gamma|/
->1^H|other|
->1^H^[[0mI ^[[0m|^[[33malpha|^[[33m^[[0m
->1^H^[[0mI ^[[0m|beta|
->1^H^[[0mI ^[[0m|^[[33mgamma|^[[33m/^[[0m
->1^H|other|
->1^H^[[0mI ^[[0m^[[0m^[[32m|^[[33mgamma|^[[33m/^[[0m
+0:file-icon-command: one run over the file rows' paths (a directory's with a /), each icon before its row's name (not a same-named row of another group); the name's color again after its field
+>1^H^[[0mI:alpha^[[0mG|alpha|
+>1^H^[[0mI:sub/beta^[[0mG|beta|
+>1^H^[[0mI:gamma/^[[0mG|gamma|/
+>1^HG|other|
+>2^H|alpha|
+>1^H^[[0mI ^[[0mG|^[[33malpha|^[[33m^[[0m
+>1^H^[[0mI ^[[0mG|beta|
+>1^H^[[0mI ^[[0mG|^[[33mgamma|^[[33m/^[[0m
+>1^HG|other|
+>2^H|alpha|
+>1^H^[[0mI ^[[0mG^[[0m^[[32m|^[[33mgamma|^[[33m/^[[0m
 
   comptesteval '_tst() { _wanted files expl file compadd f1; _wanted commands expl command compadd c1; _wanted options expl option compadd -- -o; _wanted values expl value compadd v1 }'
   comptesteval 'zstyle ":completion:*:tst:*" sort false'

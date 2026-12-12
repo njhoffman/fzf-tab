@@ -492,6 +492,8 @@ same 88 and 27, none new; the items below came out of it.
   lines from `file-icon-command`; without them file rows fell back to fzf's own fg (red with `fg:1`).
 - [x] **Directories in file lists: icon and color.** (p1) [bug] (added 2026-12-11) (done 2026-12-11 19:43) Folder icon
   (a / on the path for the icon command); the / after a colored name no longer in fzf's red.
+- [x] **Icons on same-named rows of other groups.** (p1) [bug] (added 2026-12-11) (done 2026-12-11 20:00) Keyed by
+  group and name: the builtin `.` no longer shows the local directory's folder icon.
 
 ### Row sources (2026-12-11) (completed 2026-12-11)
 
