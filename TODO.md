@@ -310,7 +310,7 @@ stopped a single match from completing (0.234.2).
 - [x] **Apostrophes in help text color as a quoted string.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 13:33)
   `fzf-tab-preview:510-520`: "test-progress's version and the shell repo's" is green from `'s` to `repo'`.
   Verified. Fix: a quote opens only at a token start or after `=`/`(`, and closes at a word end.
-- [~] **The examples cache misses releases behind a wrapper.** (p3) [bug] (added 2026-12-12)
+- [x] **The examples cache misses releases behind a wrapper.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 13:54)
   `zsh/plugin-configs/fzf-tab.zsh:400-404` keys on `${commands[cmd]:A}`'s mtime: musicman's wrapper dates from
   2026-11-22, its code from today. Fix: add `CMD --version` to the key, or an age limit.
 - [x] **The examples parser stops at a blank line and mislabels examples with no explanation.** (p3) [bug]
