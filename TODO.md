@@ -483,3 +483,8 @@ same 88 and 27, none new; the items below came out of it.
 - [x] **The C module drops the last group's color.** (p2) [bug] (added 2026-12-11) (done 2026-12-11 18:11)
   `modules/Src/fzftab.c:471` compared the group index with `>=`: with as many groups as `group-colors`, the
   last one showed none (upstream has it too).
+
+### File icons (completed 2026-12-11)
+
+- [x] **File rows with icons.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 18:36) `file-icon-command`, run once
+  per list over the file rows' paths (`~/.shell`: prettypath), the icon before each name.

@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.30] - 2026-12-11
+
+### Added
+
+- `file-icon-command`: a command that prints an icon for each file row's path
+  (`prettypath --format=%icon%`). It runs once per list, and each icon goes before its row's
+  name, outside what the query matches.
+- `default` as a color name in styles (`group-color-map`, `description-style`).
+
 ## [1.3.0+nj.29] - 2026-12-11
 
 ### Added

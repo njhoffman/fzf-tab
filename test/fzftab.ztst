@@ -685,7 +685,7 @@
     fpath=($ZTST_srcdir/../lib $fpath)
     autoload -Uz -- -ftb-color -ftb-group-name
     local REPLY
-    for spec in '#00d7af' '#005fff bold' 'gray italic' 241 bright-red 'italic,dim' '38;5;80' nonsense; do
+    for spec in '#00d7af' '#005fff bold' 'gray italic' 241 bright-red 'italic,dim' '38;5;80' default nonsense; do
       -ftb-color $spec; print -r -- "$spec=${(V)REPLY}"
     done
     for h in $'\e[1m[command]\e[0m' '-- option --' 'local directory' 'File'; do
@@ -700,6 +700,7 @@
 >bright-red=^[[91m
 >italic,dim=^[[3;2m
 >38;5;80=^[[38;5;80m
+>default=^[[39m
 >nonsense=
 >command
 >option
@@ -759,6 +760,28 @@
 >DESCRIPTION:{word}
 >C1:{one [0m[90;3m -- first[0m}
 >C1:{two [0m[90;3m -- second[0m}
+
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
+    local bs=$'\b' _ftb_curcontext=icons
+    local -Ua _ftb_groups=('file')
+    local -a _ftb_compcap=(
+      $'beta\2<\x00>\x00group\x001\x00realdir\x00sub/\x00word\x00beta'
+      $'alpha\2<\x00>\x00group\x001\x00realdir\x00\x00word\x00alpha'
+      $'other\2<\x00>\x00group\x001\x00word\x00other'
+    )
+    local -a _ftb_group_colors=(G)
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    zstyle ':fzf-tab:icons' file-icon-command sed 's/^/I:/'
+    . $ZTST_srcdir/../lib/-ftb-generate-complist
+    zstyle -d ':fzf-tab:icons'
+    print -rl -- ${(V)${_ftb_complist//$'\0'/|}}
+  )
+0:file-icon-command: one run over the file rows' paths, each icon before its row's name
+>1^H^[[0mI:alpha^[[0m|alpha|
+>1^H^[[0mI:sub/beta^[[0m|beta|
+>1^H|other|
 
   comptesteval '_tst() { _wanted files expl file compadd f1; _wanted commands expl command compadd c1; _wanted options expl option compadd -- -o; _wanted values expl value compadd v1 }'
   comptesteval 'zstyle ":completion:*:tst:*" sort false'

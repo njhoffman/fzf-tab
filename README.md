@@ -205,7 +205,13 @@ zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af' '(*option*|*switch*)' 
 zstyle ':fzf-tab:*' description-style gray italic
 # the prompt (fzf's own symbol and text) in the color of the highlighted row's group
 zstyle ':fzf-tab:*' prompt-group-color yes
+# a command that reads paths, one per line, and prints an icon for each: run once per list over
+# the file rows, each icon before its row's name (not part of what the query matches)
+zstyle ':fzf-tab:*' file-icon-command prettypath --format=%icon%
 ```
+
+`default` in a style is the default foreground, which inside fzf is fzf's own `fg` color, not
+the terminal's: use `white` (or a `#rrggbb`) for the terminal's white.
 
 A preview gets `group-color-map` as `$ftb_color_map`, one `PATTERN<TAB>STYLE` line per pair, and
 `description-style` as `$ftb_description_style`, to color its own text to match.

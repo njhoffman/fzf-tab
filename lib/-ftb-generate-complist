@@ -112,13 +112,43 @@ if (( $? != 1 )); then
   fi
 fi
 local candidate group_id description_style field rest name
-local -a indexed_candidates
+local -a indexed_candidates icon_cmd
+# file-icon-command: a command that reads paths, one per line, and prints an icon for each (with
+# its colors), run once over the file rows; each icon goes before its row's name, outside the
+# field fzf searches
+local -A file_icons=()
+if -ftb-zstyle -a file-icon-command icon_cmd; then
+  local -a icon_paths=() icon_names=() icons=()
+  for k _v in "${(@ps:\2:)_ftb_compcap}"; do
+    local -A v=("${(@0)_v}")
+    (( $+v[realdir] )) || continue
+    icon_names+=("$k")
+    icon_paths+=("${v[realdir]}${(Q)v[word]}")
+  done
+  if (( $#icon_paths )); then
+    # its words as the zstyle gives them; one string is split as the shell would
+    (( $#icon_cmd == 1 )) && icon_cmd=(${(Q)${(z)icon_cmd}})
+    icons=("${(@f)$(print -rl -- $icon_paths | $icon_cmd 2>/dev/null)}")
+    local -i n
+    local icon_name
+    for (( n = 1; n <= $#icon_names && n <= $#icons; n++ )); do
+      # a plain name as the key: $icon_names[n] inside the subscript is the whole array
+      icon_name=$icon_names[n]
+      file_icons[$icon_name]=$icons[n]
+    done
+  fi
+fi
 # description-style: the " -- description" part of a row (zsh's list separator after the
 # name) in its own style, after the group's color
 -ftb-zstyle -a description-style tmp && -ftb-color $tmp && description_style=$REPLY
 for candidate in "${(@)tcandidates}"; do
   group_id=${candidate%%$bs*}
   candidate=${candidate//[0-9]#$bs}
+  if (( $#file_icons )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
+    field=${${candidate#*$'\0'}%%$'\0'*}
+    (( $+file_icons[$field] )) &&
+      candidate=$'\e[0m'$file_icons[$field]$'\e[0m'$candidate
+  fi
   if [[ -n $description_style && $candidate == *$'\0'*$'\0'* ]]; then
     field=${${candidate#*$'\0'}%%$'\0'*}
     name=${field%%[[:space:]]--[[:space:]]*}
