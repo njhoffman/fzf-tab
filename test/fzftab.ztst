@@ -1020,6 +1020,21 @@
   [[ $(<popup.log.inline) == *--expect=*",ctrl-^"* ]] && print cycle-expected
   [[ $(<popup.log.panes) == "split-window -h -l 30% -P -F #{pane_id} -c "* ]] && print split-right-30
   [[ ! -e popup.log.all ]] && print float-skipped
+  # the reopened list: no --select-1 pick of a lone match (the first, inline, list keeps the user's)
+  [[ $(<popup.log) == *--no-select-1* && $(<popup.log.inline) != *--no-select-1* ]] && print reopened-no-select-1
+  rm -f popup.log*
+  # a split from a prompt low in the window: top-down all the same (the cursor-relative layout is
+  # the popup's)
+  comptesteval "export POPUP_SCREEN='0 30 0 5 40 120 on bottom'"
+  comptest $'tst \t' >/dev/null
+  [[ $(<popup.log) == *--layout=reverse* && $(<popup.log) != *--layout=default* ]] && print split-top-down
+  comptesteval "export POPUP_SCREEN='0 10 0 5 40 120 on bottom'"
+  rm -f popup.log*
+  # from a placement not in the list (inline here): the first entry, not the second
+  comptesteval "zstyle ':fzf-tab:*' placements 'split:right,30%' popup"
+  comptest $'tst \t' >/dev/null
+  [[ -e popup.log.panes && ! -e popup.log.all ]] && print unlisted-starts-at-first
+  comptesteval "zstyle ':fzf-tab:*' placements inline float 'split:right,30%' popup"
   rm -f popup.log*
   # with new-pane: a float, centered, its border around 80% x 70% of the 120 x 40 window
   comptesteval "export POPUP_NEWPANE=1"
@@ -1043,6 +1058,9 @@
 >cycle-expected
 >split-right-30
 >float-skipped
+>reopened-no-select-1
+>split-top-down
+>unlisted-starts-at-first
 >line: {tst }{}
 >QUERY:{}
 >C0:{alpha}

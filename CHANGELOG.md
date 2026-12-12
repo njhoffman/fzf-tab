@@ -7,6 +7,18 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.54] - 2026-12-11
+
+### Fixed
+
+- A list reopened by a window resize, placement-toggle or placement-cycle no longer inserts its
+  lone match on its own (fzf-flags' `--select-1`) or closes when nothing matches (`--exit-0`), and
+  it starts with every group shown again instead of the switched-to group's state.
+- placement-cycle from a placement not in `placements` (a widget's own) goes to the first entry.
+- Splits and floats keep the list top-down; the cursor-relative layout and smart Tab bindings are
+  the popup's.
+
+
 ## [1.3.0+nj.53] - 2026-12-11
 
 ### Fixed

@@ -6,7 +6,8 @@
 # and copies the completion rows that file reads to $POPUP_LOG.rows and
 # fzf-tab's temporary directory to $POPUP_LOG.tmp (the preview's init file
 # pointed at the copy)
-# split-window and new-pane log their arguments to $POPUP_LOG.panes and run the pane's command
+# split-window and new-pane log their arguments to $POPUP_LOG.panes, the fzf command file to $POPUP_LOG, and
+# run the pane's command
 # (the last argument) on the spot, printing a pane id; set-hook logs to $POPUP_LOG.hooks;
 # list-commands new-pane answers only with $POPUP_NEWPANE set. $POPUP_RELAUNCH, on the first popup
 # only, is written where a window resize would leave the query and cursor (relaunch.PID). -V reports
@@ -20,6 +21,9 @@ case $1 in
   split-window|new-pane)
     echo "$*" >>"$POPUP_LOG.panes"
     for a; do last=$a; done
+    # the fzf command the pane runs, to $POPUP_LOG as for a popup
+    script=$(printf '%s\n' "$last" | sed -n "s/^zsh -fc '\. \([^;]*\);.*/\1/p")
+    [ -n "$script" ] && cat "$script" >"$POPUP_LOG"
     sh -c "$last"
     echo %9
     ;;

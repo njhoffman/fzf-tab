@@ -123,15 +123,23 @@ if (( $fzf_opts[(I)--info=*(hidden|inline)*] > 0 && $fzf_opts[(I)--style=*(minim
     adjust_height=-1
 fi
 
+local placement=${_ftb_placement:-popup}
+[[ $placement == float* ]] && ! command tmux list-commands new-pane &>/dev/null && placement=popup
+
 # calculate the popup height and y position
 if (( cursor_y * 2 > window_height )); then
   # show above the cursor
   popup_height=$(( min(max(min(comp_lines, popup_max_height) + 4, popup_min_size[2]), cursor_y - window_top) + adjust_height ))
   popup_y=$cursor_y
-  if zstyle -T ":fzf-tab:$_ftb_curcontext" popup-smart-tab; then
-    fzf_opts+=(--bind=${(j:,:)smart_tab_bindings})
+  # (a split or a float is not at the cursor: it keeps the list top-down, and Tab its own meaning)
+  if [[ $placement == popup ]]; then
+    if zstyle -T ":fzf-tab:$_ftb_curcontext" popup-smart-tab; then
+      fzf_opts+=(--bind=${(j:,:)smart_tab_bindings})
+    fi
+    fzf_opts+=(--layout=default)
+  else
+    fzf_opts+=(--layout=reverse)
   fi
-  fzf_opts+=(--layout=default)
 else
   # show below the cursor
   popup_height=$(( min(max(min(comp_lines, popup_max_height) + 4, popup_min_size[2]), window_height - cursor_y + window_top - 1) + adjust_height ))
@@ -159,8 +167,6 @@ fi
 # (a tmux pane beside this one: DIR down, up, right or left; SIZE as split-window's -l, 40% by
 # default) or float[:SPEC] (a floating tmux pane, tmux new-pane: SPEC in fzf's --popup syntax,
 # [center|top|bottom|left|right][,W[%]][,H[%]], center,80%,70% by default).
-local placement=${_ftb_placement:-popup}
-[[ $placement == float* ]] && ! command tmux list-commands new-pane &>/dev/null && placement=popup
 # A popup or float keeps its size when the window changes: fzf listens on a socket, and a
 # window-resized hook (on this window while the list is open) asks it, once the size has held for
 # 300 ms, to write its query and cursor to relaunch.$$ and close; -ftb-fzf opens it again, sized

@@ -187,7 +187,7 @@ it in `-ftb-generate-complist`.
   `fzf-tab.zsh:344-347` (upstream's) finds each pick with `_ftb_compcap[(r)...]`: 2.6 ms a pick at 10k rows
   (toggle-all on 10k: about 26 s). `lib/-ftb-generate-query` builds keys with `keys+=` per row (99 ms at 12k
   against 8 ms vectorized). Fix: a dscr -> entry map past about 20 picks; the keys vectorized.
-- [ ] **Relaunch, toggle and cycle auto-pick a lone match under --select-1.** (p2) [bug] (added 2026-12-11)
+- [x] **Relaunch, toggle and cycle auto-pick a lone match under --select-1.** (p2) [bug] (added 2026-12-11) (done 2026-12-11 22:34)
   `lib/-ftb-fzf`: a reopened list gets `--query=$query` and the user's fzf-flags, so `--select-1` (in
   `~/.shell`) accepts the one match left, and `--exit-0` closes on none. Verified live: `cat <Tab>`, `ga`,
   alt-^ inserts `cat gamma.txt`; the same on a resize. Fix: `--no-select-1 --no-exit-0` after the first pass.
@@ -202,7 +202,7 @@ it in `-ftb-generate-complist`.
   its files stay, and with a float the resize hook stays too and can post to the orphan, whose
   relaunch file the next completion reads as a resize. Verified with split:down. Fix: a TRAPINT that kills
   the pane, and the relaunch file removed before the first fzf run.
-- [ ] **A group switch survives a relaunch, toggle or cycle.** (p3) [bug] (added 2026-12-11)
+- [x] **A group switch survives a relaunch, toggle or cycle.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 22:34)
   `lib/-ftb-fzf`: the reopened list shows every group, but `current-group.$$` stays, so the next switch key
   goes on from the old group and prompt-group-color colors as it. Verified live. Fix: remove the file
   before each relaunch.
@@ -212,11 +212,11 @@ it in `-ftb-generate-complist`.
 - [x] **A newline in a file name shifts every later icon.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 22:33)
   `lib/-ftb-generate-complist`: paths go to file-icon-command one per line, matched by line number.
   Verified. Fix: no icon for a name with a newline.
-- [ ] **Splits and floats use the popup's cursor-relative layout.** (p3) [bug] (added 2026-12-11)
+- [x] **Splits and floats use the popup's cursor-relative layout.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 22:34)
   `lib/ftb-tmux-popup:127-140` picks `--layout=default` and the smart-tab bindings when the cursor is in the
   lower half, for splits and floats too. Verified: split:down from a low prompt lists bottom-up. Fix: that
   block for popup only.
-- [ ] **placement-cycle from an unlisted placement skips the first entry.** (p3) [bug] (added 2026-12-11)
+- [x] **placement-cycle from an unlisted placement skips the first entry.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 22:34)
   `lib/-ftb-fzf`: `(ie)` gives `$#placements + 1` for a placement not in the list, and the step starts at
   entry 2. From the code. Fix: `(( at > $#placements )) && at=0`.
 

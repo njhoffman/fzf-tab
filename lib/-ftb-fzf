@@ -200,8 +200,15 @@ fi
 # at the prompt (fzf-tab cannot ask the terminal whether it was on).
 
 local out query=$_ftb_query relaunch=$tmp_dir/relaunch.$$
-local -a out_lines restore_pos=()
+local -a out_lines restore_pos=() reopen=()
+local -i pass=0
 while true; do
+  # a reopened list (resize, placement-toggle, placement-cycle): the user's --select-1 or --exit-0
+  # must not pick its lone match or close it, and it shows every group again
+  if (( pass++ )); then
+    reopen=(--no-select-1 --no-exit-0)
+    command rm -f $tmp_dir/current-group.$$
+  fi
   if [[ $fzf_command == ftb-tmux-popup ]]; then
     use_tmux_popup=1
   else
@@ -231,7 +238,7 @@ while true; do
     --no-history \
     ${fzf_preview:+--preview=. ${(q)tmp_dir}/ftb_preview_init.$$ {f}$'\n'$fzf_preview} \
     $no_preview \
-    $fzf_flags $restore_pos < $tmp_dir/completions.$$)
+    $fzf_flags $reopen $restore_pos < $tmp_dir/completions.$$)
   ret=$?
 
   [[ $focus_reporting == restore ]] && { print -n -- '\e[?1004h' >/dev/tty } 2>/dev/null
@@ -266,6 +273,8 @@ while true; do
   if [[ -n $placement_cycle && $out_lines[2] == "$placement_cycle" ]]; then
     query=$out_lines[1]
     local -i at=${placements[(ie)$_ftb_placement]} step ix
+    # a placement not in the list (a widget's own, or another size): from the first
+    (( at > $#placements )) && at=0
     local next=
     for (( step = 1; step <= $#placements; step++ )); do
       # (the index first: a subscript starting with ( is read as subscript flags)
