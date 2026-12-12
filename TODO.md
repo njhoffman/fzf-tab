@@ -231,7 +231,9 @@ it in `-ftb-generate-complist`.
   `lib/-ftb-fzf`: `(ie)` gives `$#placements + 1` for a placement not in the list, and the step starts at
   entry 2. From the code. Fix: `(( at > $#placements )) && at=0`.
 
-## Colors, settings and navigation (2026-12-12 request)
+## Completed
+
+### Colors, settings and navigation (2026-12-12 request) (completed 2026-12-12)
 
 Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors.tsv`,
 `plugin-configs/fzf-tab.zsh`, `scripts/fzf-tab-preview`) and fzx (`modules/fzftab`).
@@ -299,8 +301,6 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
 - [x] **The first next-group from all goes to group 2.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 04:18)
   `lib/ftb-switch-group`: the all view lists group 1 first, so the first next key of a list skips
   to group 2; previous, and later next keys, keep the ring.
-
-## Completed
 
 ### Placements (completed 2026-12-11)
 
