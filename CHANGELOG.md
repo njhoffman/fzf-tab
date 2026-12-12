@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.62] - 2026-12-12
+
+### Added
+
+- `split-switches`: a group holding both switches and other words (`docker <Tab>`: its commands
+  and global switches in one group) gives the switches a group of their own, an options group
+  already in the list or a new `switches` one; `group-order` places it.
+
 ## [1.3.0+nj.61] - 2026-12-12
 
 ### Added

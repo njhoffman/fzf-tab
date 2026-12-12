@@ -806,6 +806,51 @@
 
   (
     fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-split-switches -ftb-order-groups -ftb-group-name
+    local _ftb_curcontext=split
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    show() {
+      print -r -- ${(j: :)_ftb_groups}
+      local e; for e in $_ftb_compcap; do local -A v=("${(@0)e#*$'\2'}"); print -rn -- "$v[word]=$v[group] "; done; print
+    }
+    local -Ua _ftb_groups=('[docker command]')
+    local -a _ftb_compcap=(
+      $'attach\2word\x00attach\x00group\x001'
+      $'-c\2<\x00>\x00group\x001\x00word\x00-c'
+      $'build\2<\x00>\x00group\x001\x00word\x00build'
+      $'--config\2<\x00>\x00group\x001\x00word\x00--config\x00x\x00y'
+    )
+    # off by default
+    -ftb-split-switches; show
+    zstyle ':fzf-tab:split' split-switches yes
+    -ftb-split-switches; -ftb-order-groups; show
+    # an options group already there takes them; a group of switches only, or of no switch, stays
+    _ftb_groups=('[command]' '[option]' '[file]')
+    _ftb_compcap=(
+      $'a\2<\x00>\x00group\x001\x00word\x00a'
+      $'-x\2<\x00>\x00group\x001\x00word\x00-x'
+      $'-o\2<\x00>\x00group\x002\x00word\x00-o'
+      $'f\2<\x00>\x00group\x003\x00word\x00f'
+    )
+    -ftb-split-switches; show
+    # no group mixes them: nothing changes
+    _ftb_groups=('[command]' '[file]')
+    _ftb_compcap=($'a\2<\x00>\x00group\x001\x00word\x00a' $'-x\2<\x00>\x00group\x002\x00word\x00-x')
+    -ftb-split-switches; show
+    zstyle -d ':fzf-tab:split' split-switches
+  )
+0:split-switches: a group's switches go to a group of their own (an options group already there), placed by group-order
+>[docker command]
+>attach=1 -c=1 build=1 --config=1 
+>[docker command] [switches]
+>attach=1 build=1 -c=2 --config=2 
+>[command] [option] [file]
+>a=1 -x=2 -o=2 f=3 
+>[command] [file]
+>a=1 -x=2 
+
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
     local _ftb_curcontext=cmap
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }

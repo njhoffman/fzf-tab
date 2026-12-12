@@ -215,6 +215,7 @@ builtin unalias -m '[^+]*'
   emulate -L zsh -o extended_glob
 
   local _ftb_query _ftb_complist=() _ftb_headers=() command opts
+  -ftb-split-switches    # split-switches: a group's switches apart from its other words
   -ftb-order-groups      # group-order: commands, options, the rest, files
   -ftb-generate-complist # sets `_ftb_complist`
   # group-log FILE: the group names met, for a color editor (-ftb-log-groups)

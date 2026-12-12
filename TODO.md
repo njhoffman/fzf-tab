@@ -269,7 +269,12 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
 - [x] **Preview above a bottom-up popup.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 04:19) `lib/ftb-tmux-popup`: a popup
   above the cursor lists bottom-up (`--layout=default`); a preview `down` (the `<40(down,...)`
   alternative too) then sits beside the prompt. Turn down into up there.
-- [ ] **Split switches from commands in a mixed group.** (p2) [feature] (added 2026-12-12) A group
+- [ ] **docker's completion lists help text as commands.** (p3) [bug] (added 2026-12-12) The vendor
+  `/usr/share/zsh/vendor-completions/_docker` (felixr, 2013) parses `docker`'s output from
+  `Commands:` to the end, so Global Options' wrapped text becomes rows (`daemon`, `default`,
+  `"/home/nicholas/.docker")`, `-c,` with `--context string ...` as its description). Fix in
+  `~/.shell`: load docker's own cobra completion (`docker completion zsh`) ahead of it in fpath.
+- [x] **Split switches from commands in a mixed group.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 04:28) A group
   holding both subcommands and switches (`docker <Tab>`) splits into `commands` and `switches`,
   the rows starting with `-` going to switches; a group with no `-` rows stays as it is.
 - [x] **alt-? reaches only fzfrc's layouts 1, 3 and 4.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 04:21)

@@ -1,0 +1,76 @@
+#!/hint/zsh
+# -ftb-split-switches: with split-switches, a group that holds both switches (words starting with
+# -) and other words, such as a command's subcommands with its global switches, gives its switches
+# to a group of their own: a group of options already in the list (its plain name *option*,
+# *switch* or *flag*, holding no other words), else a new switches group named in the source
+# group's format ("[docker command]" -> "[switches]"). A group with no switches, or with nothing
+# else, stays as it is. Runs before -ftb-order-groups, which puts the group in its place.
+
+emulate -L zsh -o extended_glob
+
+-ftb-zstyle -t split-switches || return 0
+(( $#_ftb_groups )) || return 0
+
+local nul=$'\0' stx=$'\2' entry REPLY
+local -i g i target=0
+local -A dashes=() others=()
+local -a groups_of=()
+for entry in "${(@)_ftb_compcap}"; do
+  local -A v=("${(@0)${entry#*$stx}}")
+  g=${v[group]:-0}
+  groups_of+=$g
+  (( g )) || continue
+  if [[ $v[word] == -* ]]; then
+    (( dashes[$g]++ ))
+  else
+    (( others[$g]++ ))
+  fi
+done
+
+local -a split=()
+for (( g = 1; g <= $#_ftb_groups; g++ )); do
+  (( dashes[$g] && others[$g] )) && split+=$g
+done
+(( $#split )) || return 0
+
+# a group of options that holds only switches takes them
+for (( g = 1; g <= $#_ftb_groups; g++ )); do
+  (( others[$g] )) && continue
+  -ftb-group-name $_ftb_groups[g]
+  if [[ $REPLY == (*option*|*switch*|*flag*) ]]; then
+    target=$g
+    break
+  fi
+done
+if (( ! target )); then
+  # the first split group's header, its name replaced: what surrounds the name (brackets, dashes,
+  # spaces) stays
+  local header=$_ftb_groups[$split[1]] name=switches
+  local pre=${(M)header##[[:space:][:punct:]]#} post=${(M)header%%[[:space:][:punct:]]#}
+  [[ $header == *$'\e'* ]] || name=$pre$name$post
+  # (_ftb_groups is unique: a header already there is that group)
+  target=${_ftb_groups[(ie)$name]}
+  (( target > $#_ftb_groups )) && _ftb_groups+=($name)
+fi
+
+# each switch of a split group moves to the target: its group field rewritten in place
+i=0
+for entry in "${(@)_ftb_compcap}"; do
+  (( i++ ))
+  g=$groups_of[i]
+  (( g && dashes[$g] && others[$g] )) || continue
+  local -A v=("${(@0)${entry#*$stx}}")
+  [[ $v[word] == -* ]] || continue
+  _ftb_compcap[i]=${entry/(#b)([$stx$nul])group${nul}<->(${nul}|(#e))/${match[1]}group${nul}${target}${match[2]}}
+  groups_of[i]=$target
+done
+
+# each group's rows together, in the order they came (with sort off the list keeps this order):
+# one stable sort keyed by group (ungrouped rows last) and place
+local -a keyed=()
+for (( i = 1; i <= $#_ftb_compcap; i++ )); do
+  g=$groups_of[i]
+  (( g )) || g=9999
+  keyed+=("${(l:4::0:)g}${(l:9::0:)i}"$'\3'"$_ftb_compcap[i]")
+done
+_ftb_compcap=("${(@)${(@o)keyed}#*$'\3'}")
