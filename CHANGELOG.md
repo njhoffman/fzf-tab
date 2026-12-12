@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.41] - 2026-12-11
+
+### Fixed
+
+- Inside an open quote (`tst "a<Tab>` with abc1 abc2) the common prefix is inserted (`"abc`)
+  instead of the picker opening: the unambiguous check left the opening quote on.
+
 ## [1.3.0+nj.40] - 2026-12-11
 
 ### Fixed

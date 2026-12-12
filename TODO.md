@@ -113,7 +113,7 @@ same 88 and 27, none new; the items below came out of it.
   already-quoted words with `-Qf`. Files `a\b` and `a\c`: `: dir/<Tab>`, pick one, the line stays
   `: dir/` (verified). Fix: unescape only words that are carapace's (not `-f`, or not equal to their
   `(Q)` form), not every `-Q`.
-- [ ] **Inside quotes the unambiguous prefix opens the picker.** (p2) [bug] (added 2026-12-11)
+- [x] **Inside quotes the unambiguous prefix opens the picker.** (p2) [bug] (added 2026-12-11) (done 2026-12-11 20:51)
   `fzf-tab.zsh:160` (`-ftb-unambiguous-safe`): `seg` keeps the opening quote, so `$word == *"$seg"*` fails:
   `tst "a<Tab>` with abc1 abc2 opens fzf instead of inserting `"abc` (verified). Fix: strip
   `$compstate[quote]` from `unamb` before taking `seg` and before the `(L)` comparison.

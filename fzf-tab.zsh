@@ -158,7 +158,9 @@ builtin unalias -m '[^+]*'
 -ftb-unambiguous-safe() {
   emulate -L zsh -o extended_glob
   local unamb=$compstate[unambiguous] typed="$compstate[quote]$IPREFIX$PREFIX"
-  local seg=${compstate[unambiguous]##*/} entry word full bs=$'\2'
+  # inside quotes unambiguous starts with the opening quote, which no word has
+  local bare=${unamb#$compstate[quote]}
+  local seg=${bare##*/} entry word full bs=$'\2'
   local -i i starts=0
   local -a kv
   [[ $typed != "$unamb"* ]] || return 1
@@ -169,7 +171,7 @@ builtin unalias -m '[^+]*'
     [[ ${kv[-2]} == word ]] || continue
     word=${kv[-1]}
     [[ -z $seg || $word == *"$seg"* ]] || return 1
-    [[ ${(L)word} == ${(L)unamb} && $word != "$unamb" ]] && return 1
+    [[ ${(L)word} == ${(L)bare} && $word != "$bare" ]] && return 1
     if (( ! starts )); then
       full=$compstate[quote]
       for (( i = 3; i < $#kv - 1; i += 2 )); do

@@ -1126,6 +1126,11 @@
 >C0:{foo bar1x}
 >C0:{foo bar2x}
 
+  comptesteval '_tst() { compadd abc1 abc2 }'
+  comptest $'tst "a\t'
+0:in an open quote the unambiguous prefix is inserted, not the picker opened
+>line: {tst "abc}{}
+
 
   () {
     emulate -L zsh -o extended_glob
