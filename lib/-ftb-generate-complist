@@ -14,7 +14,9 @@ local -A word_map=()
   zstyle -m ':completion:*:descriptions' format '*' && prefix='·'
 }
 -ftb-group-colors     # sets group_colors (group-colors, group-color-map)
-zstyle -a ":completion:$_ftb_curcontext" list-colors list_colors
+# (compsys's context shape, :completion:FUNCTION:COMPLETER:COMMAND:ARGUMENT:TAG, with the tag
+# default: $_ftb_curcontext is curcontext without its leading :, the empty function field)
+zstyle -a ":completion::$_ftb_curcontext:default" list-colors list_colors
 
 # init colorize
 if (( $+builtins[fzf-tab-candidates-generate] )); then
@@ -85,7 +87,7 @@ fi
 # sort and remove the duplicate group index before the displayed description.
 # Keep the leading index so group reloads do not have to use presentation colors
 # as group identity. The first field is hidden by fzf's --nth setting.
-zstyle -T ":completion:$_ftb_curcontext" sort
+zstyle -T ":completion::$_ftb_curcontext:" sort
 if (( $? != 1 )); then
   if (( colorful )); then
     # if enable list_colors, we should skip the first field

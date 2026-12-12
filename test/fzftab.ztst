@@ -33,6 +33,9 @@
   fi
 
   comptesteval ". $ZTST_srcdir/../fzf-tab.zsh"
+  # comptest's list-colors (<DI>, <FI>, ...) mark zsh's own listing; fzf-tab, which reads
+  # list-colors with the default tag, would color its rows with them
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   comptesteval '
   zstyle ":fzf-tab:*" default-color "<LC><C0><RC>"
@@ -1130,6 +1133,27 @@
   comptest $'tst "a\t'
 0:in an open quote the unambiguous prefix is inserted, not the picker opened
 >line: {tst "abc}{}
+
+  comptesteval "zstyle ':completion:*:*:tst:*' sort false"
+  comptesteval '_tst() { compadd -V unsorted zeta alpha mid }'
+  comptest $'tst \t'
+  comptesteval "zstyle -d ':completion:*:*:tst:*' sort"
+  mkdir -p lcdir/bin lcdir/src
+  comptesteval "zstyle ':completion:*:default' list-colors 'di=<DD>'"
+  comptesteval '_tst() { _files }'
+  comptest $'tst lcdir/\t'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  rm -rf lcdir
+0:completion zstyles in compsys's context shape: a command's sort false keeps the completer's order; *:default list-colors color the rows
+>line: {tst zeta }{}
+>QUERY:{}
+>C0:{zeta}
+>C0:{alpha}
+>C0:{mid}
+>line: {tst lcdir/bin/}{}
+>QUERY:{}
+>C0:{[0m[<DD>mbin[0m/}
+>C0:{[0m[<DD>msrc[0m/}
 
 
   () {

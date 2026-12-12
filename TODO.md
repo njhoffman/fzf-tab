@@ -117,7 +117,7 @@ same 88 and 27, none new; the items below came out of it.
   `fzf-tab.zsh:160` (`-ftb-unambiguous-safe`): `seg` keeps the opening quote, so `$word == *"$seg"*` fails:
   `tst "a<Tab>` with abc1 abc2 opens fzf instead of inserting `"abc` (verified). Fix: strip
   `$compstate[quote]` from `unamb` before taking `seg` and before the `(L)` comparison.
-- [ ] **Completion zstyles looked up without compsys's context shape.** (p2) [bug] (added 2026-12-11)
+- [x] **Completion zstyles looked up without compsys's context shape.** (p2) [bug] (added 2026-12-11) (done 2026-12-11 20:54)
   `lib/-ftb-generate-complist:17,88` use `":completion:$_ftb_curcontext"` (`${curcontext#:}`), which loses
   the empty function field and the tag: `zstyle ':completion:*:*:git-checkout:*' sort false` and tag or
   `*:default` list-colors are ignored (verified with `zstyle -T`). Fix: `":completion::$_ftb_curcontext:"`
@@ -153,6 +153,8 @@ same 88 and 27, none new; the items below came out of it.
   (`fzf-tab.zsh:125-131`) falls back to the word and strips `\n`. `d=("" "two desc" $'x\ny'); compadd
   -d d -- one two three`: with the module, `one`'s row is empty and `three` splits into two dead rows
   (verified). Fix: normalize `__dscr` in zsh before calling the module (keeps upstream's C as it is).
+  Also (2026-12-11): list-colors' `fi` colors a regular file with the C module only; the zsh path's
+  vendored zsh-ls-colors (`from-mode`) gives regular files no mode color and falls back to the name.
 - [ ] **Paths go unquoted into commands fzf and tmux run.** (p3) [bug] (added 2026-12-11)
   `lib/-ftb-fzf:85,89`, `lib/ftb-tmux-popup:132-134,147`: `$tmp_dir`, `$FZF_TAB_HOME`,
   `$commands[fzf]`/`[zsh]` in the reload command, the init bind and the popup script; a TMPPREFIX or

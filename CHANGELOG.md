@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.42] - 2026-12-11
+
+### Fixed
+
+- `:completion:` styles are looked up in compsys's context shape: a command's `sort false`
+  (`zstyle ':completion:*:*:git-checkout:*' sort false`) keeps the completer's order, and
+  list-colors set with the `default` tag (`':completion:*:default'`) color the rows.
+
 ## [1.3.0+nj.41] - 2026-12-11
 
 ### Fixed
