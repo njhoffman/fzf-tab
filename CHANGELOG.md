@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.60] - 2026-12-12
+
+### Fixed
+
+- A popup above the cursor (bottom-up, the prompt on its last row) put a preview set to `down`,
+  such as the `<40(down,...)` alternative, between the prompt and the command line; there it now
+  opens above the list.
+
 ## [1.3.0+nj.59] - 2026-12-12
 
 ### Changed

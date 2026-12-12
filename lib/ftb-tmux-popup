@@ -137,6 +137,14 @@ if (( cursor_y * 2 > window_height )); then
       fzf_opts+=(--bind=${(j:,:)smart_tab_bindings})
     fi
     fzf_opts+=(--layout=default)
+    # bottom-up, the prompt is the popup's last row: a preview below the list would sit under it,
+    # between the prompt and the command line. Every --preview-window's down (bottom), its <N(...)
+    # alternative's too, becomes up
+    for (( k = 1; k <= $#fzf_opts; k++ )); do
+      [[ $fzf_opts[k] == --preview-window=* ]] || continue
+      fzf_opts[k]=${fzf_opts[k]//(#b)([=,:\(])(down|bottom)(#e)/${match[1]}up}
+      fzf_opts[k]=${fzf_opts[k]//(#b)([=,:\(])(down|bottom)([,:\)])/${match[1]}up${match[3]}}
+    done
   else
     fzf_opts+=(--layout=reverse)
   fi

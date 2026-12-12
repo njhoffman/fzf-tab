@@ -266,7 +266,7 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
 - [ ] **A back key: up one word and complete again.** (p2) [feature] (added 2026-12-12) ctrl-backspace
   and alt-u in fzf: drop the last word (back to the previous space, or `/` in a path) and list the
   completions there (`musicman recommend <Space>` then back lists `musicman `'s).
-- [ ] **Preview above a bottom-up popup.** (p2) [bug] (added 2026-12-12) `lib/ftb-tmux-popup`: a popup
+- [x] **Preview above a bottom-up popup.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 04:19) `lib/ftb-tmux-popup`: a popup
   above the cursor lists bottom-up (`--layout=default`); a preview `down` (the `<40(down,...)`
   alternative too) then sits beside the prompt. Turn down into up there.
 - [ ] **alt-? reaches only fzfrc's layouts 1, 3 and 4.** (p2) [bug] (added 2026-12-12)
