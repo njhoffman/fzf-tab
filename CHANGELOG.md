@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.70] - 2026-12-12
+
+### Changed
+
+- split-switches is faster on long lists: it returns at once when no row is a switch, and counts
+  each group's switches with whole-list expansions instead of unpacking every row. An empty
+  command-word Tab's 12,000 rows: 147 ms down to 39 ms.
+
 ## [1.3.0+nj.69] - 2026-12-12
 
 ### Fixed

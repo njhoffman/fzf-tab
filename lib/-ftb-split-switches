@@ -15,17 +15,21 @@ emulate -L zsh -o extended_glob
 local nul=$'\0' stx=$'\2' entry REPLY
 local -i g i target=0
 local -A dashes=() others=()
-local -a groups_of=()
-for entry in "${(@)_ftb_compcap}"; do
-  local -A v=("${(@0)${entry#*$stx}}")
-  g=${v[group]:-0}
-  groups_of+=$g
-  (( g )) || continue
-  if [[ $v[word] == -* ]]; then
-    (( dashes[$g]++ ))
-  else
-    (( others[$g]++ ))
-  fi
+# (whole-list expansions, no per-row loop until something splits: a command word's list has
+# thousands of rows; a NUL in a pattern matches only through a parameter)
+local isdash="*[$stx$nul]word$nul-*"
+local -a dashrows=("${(@M)_ftb_compcap:#${~isdash}}")
+(( $#dashrows )) || return 0
+# each row's group: the value after its last \0group\0 (the group key comes before context, args
+# and word, so a value "group" ahead of it is passed over); a row with none, 0
+local -a gids=("${(@)${(@)_ftb_compcap##*${nul}group${nul}}%%${nul}*}")
+local -a dgids=("${(@)${(@)dashrows##*${nul}group${nul}}%%${nul}*}")
+local -a ofg
+for (( g = 1; g <= $#_ftb_groups; g++ )); do
+  # (counted outside $(( )), where the nested ${#...} gives 0)
+  ofg=("${(@M)gids:#$g}")
+  dashes[$g]=${#${(@M)dgids:#$g}}
+  others[$g]=$(( $#ofg - dashes[$g] ))
 done
 
 # (an examples group stays whole: its rows are command lines, some starting with a switch)
@@ -57,24 +61,18 @@ if (( ! target )); then
   (( target > $#_ftb_groups )) && _ftb_groups+=($name)
 fi
 
-# each switch of a split group moves to the target: its group field rewritten in place
-i=0
-for entry in "${(@)_ftb_compcap}"; do
-  (( i++ ))
-  g=$groups_of[i]
-  (( g && dashes[$g] && others[$g] )) || continue
-  local -A v=("${(@0)${entry#*$stx}}")
-  [[ $v[word] == -* ]] || continue
-  _ftb_compcap[i]=${entry/(#b)([$stx$nul])group${nul}<->(${nul}|(#e))/${match[1]}group${nul}${target}${match[2]}}
-  groups_of[i]=$target
-done
-
-# each group's rows together, in the order they came (with sort off the list keeps this order):
-# one stable sort keyed by group (ungrouped rows last) and place
+# each switch of a split group moves to the target: its group field rewritten in place; then each
+# group's rows together, in the order they came (with sort off the list keeps this order): one
+# stable sort keyed by group (ungrouped rows last) and place
 local -a keyed=()
 for (( i = 1; i <= $#_ftb_compcap; i++ )); do
-  g=$groups_of[i]
+  entry=$_ftb_compcap[i] g=0
+  [[ $gids[i] == <1-> ]] && g=$gids[i]
+  if (( g && ${split[(Ie)$g]} )) && [[ $entry == ${~isdash} ]]; then
+    entry=${entry/(#b)([$stx$nul])group${nul}<->(${nul}|(#e))/${match[1]}group${nul}${target}${match[2]}}
+    g=$target
+  fi
   (( g )) || g=9999
-  keyed+=("${(l:4::0:)g}${(l:9::0:)i}"$'\3'"$_ftb_compcap[i]")
+  keyed+=("${(l:4::0:)g}${(l:9::0:)i}"$'\3'"$entry")
 done
 _ftb_compcap=("${(@)${(@o)keyed}#*$'\3'}")

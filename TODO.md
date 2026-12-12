@@ -245,7 +245,7 @@ stopped a single match from completing (0.232.7).
   rows up by the old text. With `description-prefix '> '`, `_describe` rows insert nothing and preview an
   empty `$word`. Verified (a ztst repro). The test at `test/fzftab.ztst:929` expects the broken `{tst }`. Fix:
   record shown text -> own text in `_ftb_row_map`, as group-row-source does; fix that test.
-- [ ] **split-switches is slow on long lists even when nothing splits.** (p2) [perf] (added 2026-12-12)
+- [x] **split-switches is slow on long lists even when nothing splits.** (p2) [perf] (added 2026-12-12) (done 2026-12-12 10:58)
   `lib/-ftb-split-switches:18-28` unpacks each row with `local -A`: 0.9 s at 12k command-word rows with no
   switches. Fix: return early when no row's word starts with `-`, then count per group with vectorized filters.
 - [ ] **Other per-row loops on large lists.** (p3) [perf] (added 2026-12-12) At 12k rows: `-ftb-order-groups`
