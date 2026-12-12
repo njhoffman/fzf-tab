@@ -263,13 +263,18 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   and preview Examples, filtered by the words already typed (`musicman recommend <Tab>` lists
   `list`, `play chill` for `musicman recommend list`, `musicman recommend play chill`); each example
   needs its describing line. Extra examples from a file. Maybe later.
-- [ ] **A back key: up one word and complete again.** (p2) [feature] (added 2026-12-12) ctrl-backspace
+- [x] **A back key: up one word and complete again.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 04:25) ctrl-backspace
   and alt-u in fzf: drop the last word (back to the previous space, or `/` in a path) and list the
   completions there (`musicman recommend <Space>` then back lists `musicman `'s).
 - [x] **Preview above a bottom-up popup.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 04:19) `lib/ftb-tmux-popup`: a popup
   above the cursor lists bottom-up (`--layout=default`); a preview `down` (the `<40(down,...)`
   alternative too) then sits beside the prompt. Turn down into up there.
-- [ ] **alt-? reaches only fzfrc's layouts 1, 3 and 4.** (p2) [bug] (added 2026-12-12)
+- [ ] **Split switches from commands in a mixed group.** (p2) [feature] (added 2026-12-12) A group
+  holding both subcommands and switches (`docker <Tab>`) splits into `commands` and `switches`,
+  the rows starting with `-` going to switches; a group with no `-` rows stays as it is.
+- [x] **alt-? reaches only fzfrc's layouts 1, 3 and 4.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 04:21)
+  Cause: change-preview-window keeps fzf-flags' `<40(down,50%)` alternative; fixed in fzfrc 0.4.2
+  (each layout ends in `<1(right)`).
   `~/.config/fzf/fzfrc`'s `change-preview-window(...)` cycle in fzf-tab; find why 2, 5, 6, 7 show
   nothing new (`next,30%` is no position).
 - [x] **The first next-group from all goes to group 2.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 04:18)

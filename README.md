@@ -168,6 +168,11 @@ Continuous completion:
 # and completes the next one (after a directory it adds the space; a lone next candidate
 # is not inserted). One key, as upstream, still works. Default: /
 zstyle ':fzf-tab:*' continuous-trigger / ' '
+# keys that go back a word instead: the list closes with nothing inserted, the command line
+# loses the word being completed and the one before it, up to the space or / ahead of it
+# (`cmd sub arg` -> `cmd `, `a/b/c` -> `a/`), and completion lists there. Never past the
+# command word. Default: none
+zstyle ':fzf-tab:*' back-trigger ctrl-bspace alt-u
 ```
 
 Group headers:

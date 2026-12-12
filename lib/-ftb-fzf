@@ -236,7 +236,7 @@ while true; do
     --bind="${switch_group[1]}:reload($reload_command -1),${switch_group[2]}:reload($reload_command 1)" \
     --cycle \
     --delimiter='\x00' \
-    --expect=${(j:,:)continuous_triggers},$print_query,$accept_line${placement_toggle:+,$placement_toggle}${placement_cycle:+,$placement_cycle} \
+    --expect=${(j:,:)continuous_triggers},${back_triggers:+${(j:,:)back_triggers},}$print_query,$accept_line${placement_toggle:+,$placement_toggle}${placement_cycle:+,$placement_cycle} \
     --header-lines=$header_lines \
     --height=${FZF_TMUX_HEIGHT:=$(( min(max(lines, fzf_min_height), LINES / 3 * 2)  ))} \
     --layout=reverse \

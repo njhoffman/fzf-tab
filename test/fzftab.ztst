@@ -312,6 +312,35 @@
 >C0:{yankee}
 
   rm -f $ZTST_srcdir/once.state
+  comptesteval "zstyle ':fzf-tab:*' back-trigger ctrl-bspace alt-u"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select-once $ZTST_srcdir/once.state alt-u -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptest $'tst alpha \t'
+0:back-trigger takes the line back a word and lists there (the first argument's list; its pick ends the line)
+>line: {tst alpha }{}
+>QUERY:{}
+>C0:{xray}
+>C0:{yankee}
+>line: {tst alpha }{}
+>QUERY:{}
+>C0:{alpha}
+>C0:{beta}
+
+  rm -f $ZTST_srcdir/once.state
+  comptest $'tst \t'
+0:back-trigger at the first argument stays: no going past the command word
+>line: {tst }{}
+>QUERY:{}
+>C0:{alpha}
+>C0:{beta}
+>line: {tst alpha }{}
+>QUERY:{}
+>C0:{alpha}
+>C0:{beta}
+
+  rm -f $ZTST_srcdir/once.state
+  comptesteval "zstyle -d ':fzf-tab:*' back-trigger"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select-once $ZTST_srcdir/once.state ' ' -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  rm -f $ZTST_srcdir/once.state
   comptest $': \t'
 0:space after a directory moves on to the next argument
 >line: {: }{}

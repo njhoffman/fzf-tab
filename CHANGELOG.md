@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.61] - 2026-12-12
+
+### Added
+
+- `back-trigger`: keys that take the command line back a word and complete there, the reverse of
+  `continuous-trigger` (`musicman recommend <Space>` then back lists `musicman `'s
+  subcommands again; in a path, back to the `/` before). Nothing is inserted, and it never goes
+  past the command word.
+
 ## [1.3.0+nj.60] - 2026-12-12
 
 ### Fixed

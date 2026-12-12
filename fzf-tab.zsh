@@ -198,7 +198,7 @@ builtin unalias -m '[^+]*'
 -ftb-complete() {
   local -Ua _ftb_groups
   local choice choices _ftb_curcontext print_query accept_line bs=$'\2' nul=$'\0'
-  local -a continuous_triggers
+  local -a continuous_triggers back_triggers
   local ret=0
 
   # must run with user options; don't move `emulate -L zsh` above this line
@@ -226,6 +226,8 @@ builtin unalias -m '[^+]*'
   -ftb-zstyle -a continuous-trigger continuous_triggers || {
     [[ $OSTYPE == cygwin ]] && continuous_triggers=(//) || continuous_triggers=(/)
   }
+  # back-trigger: keys that close the list, take the command line back one word and complete there
+  -ftb-zstyle -a back-trigger back_triggers || back_triggers=()
 
   case $#_ftb_complist in
     0)
@@ -240,7 +242,7 @@ builtin unalias -m '[^+]*'
       # completion stops with the cursor after the space (inserting it would
       # add an argument nobody chose, and continuing could loop on commands
       # that always offer one word).
-      if (( _ftb_continue_last )) && [[ $_ftb_continue_key == ' ' ]]; then
+      if (( _ftb_continue_last )) && [[ $_ftb_continue_key == ' ' || $_ftb_continue_key == back ]]; then
         compstate[list]=
         compstate[insert]=
         _ftb_finish=1
@@ -313,6 +315,16 @@ builtin unalias -m '[^+]*'
       unset CTXT
       ;;
   esac
+
+  # a back key: nothing is inserted; fzf-tab-complete takes the line back a word and completes again
+  if [[ -n $choices[1] ]] && (( ${back_triggers[(Ie)$choices[1]]} )); then
+    typeset -gi _ftb_continue=1 _ftb_continue_last=1
+    typeset -g _ftb_continue_key=back
+    _ftb_choices=()
+    compstate[list]=
+    compstate[insert]=
+    return $ret
+  fi
 
   if [[ -n $choices[1] ]] && (( ${continuous_triggers[(Ie)$choices[1]]} )); then
     typeset -gi _ftb_continue=1
@@ -451,6 +463,17 @@ fzf-tab-complete() {
       # zsh leaves as `dir/` to go on into), move on to the next argument.
       # Other suffixes stay zsh's: a space after a word, none after `--opt=`.
       [[ $_ftb_continue_key == ' ' && $LBUFFER == */ ]] && LBUFFER+=' '
+      # the back key: drop the word being completed, then the separator before it and the word
+      # before that, up to the space or / ahead of it (`cmd sub arg` -> `cmd `, `a/b/c` -> `a/`).
+      # Never past the command word: with no separator left the line stays, and lists again
+      # (the user's options are in force here: extended_glob for this only)
+      [[ $_ftb_continue_key == back ]] && () {
+        setopt localoptions extended_glob
+        local up=${LBUFFER%%[^ /]#}
+        up=${up%%[ /]##}
+        up=${up%%[^ /]#}
+        [[ $up == *[^[:space:]/]*[[:space:]/] ]] && LBUFFER=$up
+      }
       zle .split-undo
       zle .reset-prompt
       zle -R
