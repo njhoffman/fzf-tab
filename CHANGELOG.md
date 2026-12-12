@@ -11,6 +11,8 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 - `group-header-count`: each name in the header followed by how many rows its group has, dim
   (`commands 12`); switching groups keeps it after the active name.
+- `prompt-group-label`: the highlighted row's group name before the prompt (`option > `), in its
+  group's color with `prompt-group-color`, else dim.
 
 ### Changed
 

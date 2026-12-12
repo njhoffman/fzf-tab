@@ -153,16 +153,29 @@ binds=${binds//{_FTB_INIT_}/. ${(q)tmp_dir}/ftb_preview_init.$$ {f} $'\n'}
 # row from its fields (N\b reads as an overstrike), so the script gets the row's position
 # ({n}, which counts the header lines) and carries each row's group; after a group switch (ftb-switch-group) only that
 # group's rows are listed, and current-group.PID names it.
-if -ftb-zstyle -t prompt-group-color; then
-  local -a group_colors group_colors2 row_groups
+# prompt-group-label: the highlighted row's group name before the prompt (in its group's color with
+# prompt-group-color, else dim), the same focus bind
+local -i pgc=0 pgl=0
+-ftb-zstyle -t prompt-group-color && pgc=1
+-ftb-zstyle -t prompt-group-label && pgl=1
+if (( pgc || pgl )); then
+  local -a group_colors group_colors2 row_groups names=()
   -ftb-group-colors
-  local _row
+  (( pgc )) || group_colors=()
+  local _row _entry
   for _row in "${(@)_ftb_complist}"; do
     [[ $_row == (#b)(<->)$'\b'* ]] && row_groups+=($match[1]) || row_groups+=(0)
   done
-  print -r -- "local -a c=(${(@qq)group_colors}) r=($row_groups); local -aU u=(\$r); local g=\${r[\$1+1-$#_ftb_headers]}
+  if (( pgl )); then
+    for _entry in "${(@)_ftb_groups}"; do -ftb-group-name $_entry; names+=("$REPLY"); done
+  fi
+  print -r -- "local -a c=(${(@qq)group_colors}) n=(${(@qq)names}) r=($row_groups); local -aU u=(\$r); local g=\${r[\$1+1-$#_ftb_headers]}
 [[ -r ${(qq)tmp_dir}/current-group.$$ ]] && g=\${u[\$(<${(qq)tmp_dir}/current-group.$$)]}
-print -rn -- \${c[g]}\${FZF_PROMPT//\$'\\e'\\[[0-9;]#m}\$'\\e[0m'" > $tmp_dir/prompt.$$
+local p=\${FZF_PROMPT//\$'\\e'\\[[0-9;]#m} x
+# (FZF_PROMPT is the prompt now shown: the label of the last focus comes off first)
+for x in \$n; do [[ \$p == \"\$x \"* ]] && { p=\${p#\"\$x \"}; break }; done
+(( $pgl )) && [[ -n \${n[g]-} ]] && p=\${c[g]:-\$'\\e[2m'}\${n[g]}\$'\\e[0m'\\ \$p
+print -rn -- \${c[g]}\$p\$'\\e[0m'" > $tmp_dir/prompt.$$
   binds+=",focus:transform-prompt(${(q)commands[zsh]} -fo extendedglob ${(q)tmp_dir}/prompt.$$ {n})"
 fi
 

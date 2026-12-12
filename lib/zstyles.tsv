@@ -59,6 +59,7 @@ preview-colors	map	-	-	ROLE STYLE pairs for the preview's colors ($ftb_preview_c
 preview-dump	list	aliases functions parameters	-	what the preview gets dumped from the shell	fork
 print-query	key	-	alt-enter	the key that inserts the query instead of a pick	upstream
 prompt-group-color	bool	-	no	the prompt in the color of the highlighted row's group	fork
+prompt-group-label	bool	-	no	the highlighted row's group name before the prompt	fork
 query-string	any	prefix input first longest	prefix input first	where the first query comes from	upstream
 show-group	one	full brief none quiet	full	the group headers: full (every group), brief (only with several), none, quiet	upstream
 single-group	any	color header prefix	-	with a single group: keep its color, its header, its prefix	upstream

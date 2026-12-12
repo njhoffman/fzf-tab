@@ -245,6 +245,9 @@ zstyle ':fzf-tab:*' description-prefix '· '
 zstyle ':fzf-tab:*' description-prefix-style gray
 # the prompt (fzf's own symbol and text) in the color of the highlighted row's group
 zstyle ':fzf-tab:*' prompt-group-color yes
+# the highlighted row's group name before the prompt (`option > `): in the group's color with
+# prompt-group-color, else dim. Default: no
+zstyle ':fzf-tab:*' prompt-group-label yes
 # a command that reads paths, one per line, and prints an icon for each: run once per list over
 # the file rows, each icon before its row's name (not part of what the query matches). A line
 # ICON<TAB>NAME colors the name too (and a directory's / after it), NAME being the file's name in

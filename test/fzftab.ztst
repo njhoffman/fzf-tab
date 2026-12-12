@@ -1549,7 +1549,7 @@
     zstyle ':fzf-tab:pr' prompt-group-color yes
     zstyle ':fzf-tab:pr' group-color-map option '#005fff'
     # the block -ftb-fzf runs, cut out of it
-    eval "$(sed -n '/^if -ftb-zstyle -t prompt-group-color/,/^fi$/p' $ZTST_srcdir/../lib/-ftb-fzf)"
+    eval "$(sed -n '/^local -i pgc=0 pgl=0/,/^fi$/p' $ZTST_srcdir/../lib/-ftb-fzf)"
     [[ $binds == x,focus:transform-prompt\(*prompt.$$\ \{n\}\) ]] && print bind
     # {n} counts the header line: 2 is the second row, -o
     print -r -- ${(V)"$(FZF_PROMPT=$'\e[38;5;39m> ' zsh -fo extendedglob prompt.$$ 2)"}
@@ -1565,6 +1565,37 @@
 >^[[0m^[[38;2;0;95;255m> ^[[0m
 >^[[94m> ^[[0m
 >^[[0m^[[38;2;0;95;255m> ^[[0m
+
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
+    local _ftb_curcontext=pl tmp_dir=$PWD binds=x
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    local -Ua _ftb_groups=('[command]' '[option]')
+    local -a _ftb_group_colors=($'\e[94m' $'\e[32m') _ftb_headers=(header)
+    local -a _ftb_complist=($'1\bc1\0x' $'2\b-o\0y')
+    zstyle ':fzf-tab:pl' group-colors $'\e[94m' $'\e[32m'
+    zstyle ':fzf-tab:pl' prompt-group-label yes
+    eval "$(sed -n '/^local -i pgc=0 pgl=0/,/^fi$/p' $ZTST_srcdir/../lib/-ftb-fzf)"
+    [[ $binds == x,focus:transform-prompt\(*prompt.$$\ \{n\}\) ]] && print bind
+    # the group's name dim before the prompt; the label of the last focus comes off first
+    print -r -- ${(V)"$(FZF_PROMPT='> ' zsh -fo extendedglob prompt.$$ 1)"}
+    print -r -- ${(V)"$(FZF_PROMPT=$'\e[2mcommand\e[0m > ' zsh -fo extendedglob prompt.$$ 2)"}
+    # with prompt-group-color: the name in its group's color too
+    zstyle ':fzf-tab:pl' prompt-group-color yes
+    () {
+      local binds=x
+      eval "$(sed -n '/^local -i pgc=0 pgl=0/,/^fi$/p' $ZTST_srcdir/../lib/-ftb-fzf)"
+      print -r -- ${(V)"$(FZF_PROMPT='> ' zsh -fo extendedglob prompt.$$ 2)"}
+    }
+    rm -f prompt.$$
+    zstyle -d ':fzf-tab:pl'
+  )
+0:prompt-group-label: the highlighted row's group name before the prompt, once
+>bind
+>^[[2mcommand^[[0m > ^[[0m
+>^[[2moption^[[0m > ^[[0m
+>^[[32m^[[32moption^[[0m > ^[[0m
 
 
 

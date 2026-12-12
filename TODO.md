@@ -341,8 +341,10 @@ stopped a single match from completing (0.234.2).
   `switch-group` key: `ftb-switch-group` reads the row's id from `{n}`, as prompt-group-color does.
 - [~] **#596: open the list after inserting the unambiguous prefix.** (p3) [feature] (added 2026-12-12) Opt-in
   `show-after-unambiguous` at the fast path (`fzf-tab.zsh:262-271`); help-format switches all share `-`.
-- [~] **Show the focused row's group name.** (p3) [feature] (added 2026-12-12) `prompt-group-label` beside
+- [x] **Show the focused row's group name.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 14:02) `prompt-group-label` beside
   prompt-group-color, through fzf's `change-list-label` in the same focus bind (`lib/-ftb-fzf:156-166`).
+  Done as a prefix to the prompt (`option > `): a list label needs a list border, which `--border=none`
+  setups lack.
 - [x] **Per-group counts in the header.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 13:59) `group-header-count`: `commands 12`.
 - [~] **Record rows with no description.** (p3) [feature] (added 2026-12-12) Per group and command in group-log
   (or a `missing-desc-log`), so tools missing completion data show up (fzx's seen mode).
