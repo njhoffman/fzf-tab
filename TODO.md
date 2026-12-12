@@ -141,7 +141,7 @@ same 88 and 27, none new; the items below came out of it.
   preview gets `$words` but not `CURRENT`, so with the cursor inside the line a preview cannot tell the
   current word from the ones after it (`~/.shell`'s help preview assumes the last). Export it as
   `$ftb_current` next to `$ftb_context`.
-- [ ] **Apply runs with the user's options.** (p3) [bug] (added 2026-12-11) `_fzf-tab-apply` and
+- [x] **Apply runs with the user's options.** (p3) [bug] (added 2026-12-11) (done 2026-12-11 21:34) `_fzf-tab-apply` and
   `fzf-tab-complete` (`fzf-tab.zsh:317-331`) do not reset options; under `ksh_arrays` picking a candidate
   inserts nothing (verified). Fix: `setopt localoptions no_ksh_arrays no_sh_word_split` (not a full
   `emulate`, which would reset AUTO_PARAM_SLASH and the like).

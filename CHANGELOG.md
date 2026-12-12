@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.47] - 2026-12-11
+
+### Fixed
+
+- With the user's `ksh_arrays` (or `sh_word_split`) set, picking a candidate inserted nothing: the
+  widget and apply now run without them.
+
+
 ## [1.3.0+nj.46] - 2026-12-11
 
 ### Added

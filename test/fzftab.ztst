@@ -1143,6 +1143,15 @@
 0:in an open quote the unambiguous prefix is inserted, not the picker opened
 >line: {tst "abc}{}
 
+  comptesteval 'setopt ksh_arrays sh_word_split; _tst() { compadd alpha beta }'
+  comptest $'tst \t'
+  comptesteval 'unsetopt ksh_arrays sh_word_split'
+0:the user's ksh_arrays and sh_word_split do not reach fzf-tab: a pick is inserted
+>line: {tst alpha }{}
+>QUERY:{}
+>C0:{alpha}
+>C0:{beta}
+
   comptesteval "zstyle ':completion:*:*:tst:*' sort false"
   comptesteval '_tst() { compadd -V unsorted zeta alpha mid }'
   comptest $'tst \t'

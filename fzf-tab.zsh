@@ -322,6 +322,9 @@ builtin unalias -m '[^+]*'
 }
 
 _fzf-tab-apply() {
+  # the user's array and splitting options would break the lookups below (not a full emulate,
+  # which would also reset options compadd honors, AUTO_PARAM_SLASH and the like)
+  setopt localoptions no_ksh_arrays no_sh_word_split
   local choice bs=$'\2'
   for choice in "$_ftb_choices[@]"; do
     # a row group-row-source showed differently: back to its own text
@@ -378,6 +381,7 @@ fzf-tab-debug() {
 }
 
 fzf-tab-complete() {
+  setopt localoptions no_ksh_arrays no_sh_word_split
   # this name must be ugly to avoid clashes
   local -i _ftb_continue=1 _ftb_continue_last=0 _ftb_accept=0 ret=0
   local _ftb_continue_key=
