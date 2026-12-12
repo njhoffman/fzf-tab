@@ -248,11 +248,18 @@ stopped a single match from completing (0.234.2).
 - [x] **split-switches is slow on long lists even when nothing splits.** (p2) [perf] (added 2026-12-12) (done 2026-12-12 10:58)
   `lib/-ftb-split-switches:18-28` unpacks each row with `local -A`: 0.9 s at 12k command-word rows with no
   switches. Fix: return early when no row's word starts with `-`, then count per group with vectorized filters.
-- [~] **Other per-row loops on large lists.** (p3) [perf] (added 2026-12-12) At 12k rows: `-ftb-order-groups`
+- [x] **Other per-row loops on large lists.** (p3) [perf] (added 2026-12-12) (done 2026-12-12 14:31) At 12k rows: `-ftb-order-groups`
   reordering 371 ms; prompt-group-color's loop (`lib/-ftb-fzf:160`) 111 ms (vectorized: 6 ms); the words file
   (`lib/-ftb-fzf:113-126`) 114 ms at 5000 rows, on every list with a preview, read or not; description style,
   prefix and second color add 370 ms to the pure-zsh display loop. Fix: vectorize; build the words file only
   when `preview-colors` or `group-color-map` is set.
+  Done (nj.80), at 12k rows: reorder 448 -> 129 ms, prompt groups 111 -> 9 ms, words file (5000) 105 -> 31 ms,
+  kept for every previewed list; description-prefix was 11 s, not 370 ms (its row map, one element per row),
+  now 1.7 s with all three styles.
+- [ ] **The display loop's per-row string work.** (p3) [perf] (added 2026-12-12) `lib/-ftb-generate-complist`'s
+  loop: 680 ms at 12k plain rows, 1.7 s with description-style, -prefix and a second color. Whole-array
+  substitutions for the description split (name, ` -- `, rest) would take most of it; the file and icon
+  branches stay per row.
 - [x] **back-trigger splits quoted words and goes past `;`.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:55) `fzf-tab.zsh:471-477`
   splits on spaces and `/`: `git commit -m "fix the bug" --amen` becomes `git commit -m "fix the `, and
   `ls; cd foo` becomes `ls; ` (README: never past the command word). Verified. Fix: find the boundary with

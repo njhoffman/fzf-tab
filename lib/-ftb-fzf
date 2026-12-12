@@ -118,10 +118,16 @@ if [[ -n $fzf_preview ]]; then
     local -a _names=()
     -ftb-group-colors
     for _entry in "${(@)_ftb_groups}"; do -ftb-group-name $_entry; _names+=("$REPLY"); done
-    for _entry in "${(@)_ftb_compcap}"; do
-      local -A _v=("${(@0)${_entry#*$'\2'}}")
-      (( ${_v[group]:-0} )) || continue
-      _words+=("$_v[word]"$'\t'"${group_colors[$_v[group]]-}"$'\t'"${group_colors2[$_v[group]]-}"$'\t'"${_names[$_v[group]]-}")
+    # per group, its rows in one array filter and their words (the last field) in one strip: a loop
+    # over the rows took 114 ms at 5000 rows
+    local -i _g
+    local -a _rows
+    local _gkey=$'\0'group$'\0' _wkey=$'\0'word$'\0'
+    for (( _g = 1; _g <= $#_ftb_groups; _g++ )); do
+      _rows=("${(@M)_ftb_compcap:#*${_gkey}${_g}(|$'\0'*)}")
+      (( $#_rows )) || continue
+      _rows=("${(@)_rows##*${_wkey}}")
+      _words+=("${(@)^_rows}"$'\t'"${group_colors[_g]-}"$'\t'"${group_colors2[_g]-}"$'\t'"${_names[_g]-}")
     done
     print -rl -- $_words > $tmp_dir/words.$$
     ftb_preview_init+="export ftb_list_words=${(qqqq)tmp_dir}/words.$$"$'\n'
@@ -162,10 +168,12 @@ if (( pgc || pgl )); then
   local -a group_colors group_colors2 row_groups names=()
   -ftb-group-colors
   (( pgc )) || group_colors=()
-  local _row _entry
-  for _row in "${(@)_ftb_complist}"; do
-    [[ $_row == (#b)(<->)$'\b'* ]] && row_groups+=($match[1]) || row_groups+=(0)
-  done
+  local _entry
+  # each row's group, the number before its \b (0 for a row without one): whole-array steps, not a
+  # loop over the rows (12k rows: 9 ms, the loop 111)
+  row_groups=("${(@)_ftb_complist:/(^*$'\b'*)/0}")
+  row_groups=("${(@)row_groups%%$'\b'*}")
+  row_groups=("${(@)row_groups:/(^<->)/0}")
   if (( pgl )); then
     for _entry in "${(@)_ftb_groups}"; do -ftb-group-name $_entry; names+=("$REPLY"); done
   fi

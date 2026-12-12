@@ -218,6 +218,7 @@ local -i have_secondary=${#${(M)group_colors2:#?*}}
 # a file name is one name, spaces and all: no second color in it (group and text, \1 between, as
 # the icons are keyed)
 local -A file_rows_seen=()
+local -a rm_keys=() rm_olds=()
 if (( have_secondary )); then
   local -a file_rows2=("${(@M)_ftb_compcap:#*$'\0'realdir$'\0'*}")
   for k _v in ${file_rows2:+"${(@ps:\2:)file_rows2}"}; do
@@ -297,10 +298,7 @@ for candidate in "${(@)tcandidates}"; do
     if (( have_desc_prefix )); then
       local oldplain=${field//$'\e'\[[0-9;]#m} newplain=$name$rest
       newplain=${newplain//$'\e'\[[0-9;]#m}
-      if [[ $newplain != $oldplain ]]; then
-        (( ${+_ftb_row_map} )) || typeset -gA _ftb_row_map
-        (( $+_ftb_row_map[$newplain] )) || _ftb_row_map[$newplain]=${_ftb_row_map[$oldplain]-$oldplain}
-      fi
+      [[ $newplain != $oldplain ]] && { rm_keys+=("$newplain"); rm_olds+=("$oldplain") }
     fi
     candidate=${candidate%%$'\0'*}$'\0'$name$rest$'\0'${candidate#*$'\0'*$'\0'}
   fi
@@ -308,6 +306,16 @@ for candidate in "${(@)tcandidates}"; do
   indexed_candidates+=$candidate
 done
 typeset -gUa _ftb_complist=("${(@)indexed_candidates}")
+if (( $#rm_keys )); then
+  (( ${+_ftb_row_map} )) || typeset -gA _ftb_row_map
+  # in one assignment after the loop: an element assigned per row in the loop took 10 s at 12k rows
+  # (0.8 ms each, in this function's scope; 3 us in a small one). Each shown text maps to its old
+  # text's own row, if it has one; the first row of a text wins (the pairs reversed), and entries
+  # already there win over all (put last)
+  local -a rm_vals=("${(@)rm_olds/(#m)*/${_ftb_row_map[$MATCH]-$MATCH}}")
+  rm_keys=("${(@Oa)rm_keys}") rm_vals=("${(@Oa)rm_vals}")
+  _ftb_row_map=("${(@)rm_keys:^rm_vals}" "${(@kv)_ftb_row_map}")
+fi
 
 # hide needless group: their indices in _ftb_hidden_groups, for the header alone (the names stay,
 # for group-log, group-color-map, the words file and the preview's $group)

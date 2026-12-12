@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.80] - 2026-12-12
+
+### Fixed
+
+- Large lists with `description-prefix` open in 1.7 s at 12k rows instead of 12 s (the map from
+  shown text to row is filled in one assignment).
+- Faster at 12k rows: `group-order`'s reorder (448 -> 129 ms), the prompt's group colors and label
+  (111 -> 9 ms), and the list's words file for previews (105 -> 31 ms at 5000 rows).
+
 ## [1.3.0+nj.79] - 2026-12-12
 
 ### Added

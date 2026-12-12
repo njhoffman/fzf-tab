@@ -1631,6 +1631,32 @@
 >^[[2moption^[[0m > ^[[0m
 >^[[32m^[[32moption^[[0m > ^[[0m
 
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
+    local _ftb_curcontext=wf tmp_dir=$PWD ftb_preview_init=
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    local -Ua _ftb_groups=('[command]' '[option]')
+    zstyle ':fzf-tab:wf' group-colors '<1>' '<2>'
+    # rows of group 2, then 1 (a PREFIX value "group", a word "word"), and one with no group
+    local -a _ftb_compcap=(
+      $'-o\2<\0>\0group\x002\0word\0-o'
+      $'word\2<\0>\0PREFIX\0group\0group\x001\0context\0c\0word\0word'
+      $'c1\2<\0>\0group\x001\0word\0c1'
+      $'loose\2<\0>\0word\0loose'
+    )
+    eval "$(sed -n '/^  if (( \$#_ftb_groups && \$#_ftb_compcap <= 5000 )); then/,/^  fi$/p' $ZTST_srcdir/../lib/-ftb-fzf)"
+    print -rl -- ${(f)"$(<words.$$)"//$'\t'/:}
+    [[ $ftb_preview_init == *ftb_list_words=*words.$$* ]] && print exported
+    rm -f words.$$
+  )
+0:the list's words file: each grouped word with its group's colors and name, a group at a time
+>word:<1>::command
+>c1:<1>::command
+>-o:<2>::option
+>exported
+
+
 
 
   comptesteval $'_tst() { local -a d=(\'alpha one\' \'beta two\'); compadd -Q -d d -- \'alpha\\\\ one\' \'beta\\\\ two\' }'
