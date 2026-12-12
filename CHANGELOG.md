@@ -7,6 +7,8 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.77] - 2026-12-12
+
 ### Added
 
 - `group-header-count`: each name in the header followed by how many rows its group has, dim
