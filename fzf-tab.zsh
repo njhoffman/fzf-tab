@@ -226,6 +226,9 @@ builtin unalias -m '[^+]*'
   # group-log FILE: the group names met, for a color editor (-ftb-log-groups)
   local group_log
   -ftb-zstyle -s group-log group_log && -ftb-log-groups ${~group_log}
+  # desc-log FILE: the groups with rows that have no description, per command (-ftb-log-descs)
+  local desc_log
+  -ftb-zstyle -s desc-log desc_log && -ftb-log-descs ${~desc_log}
 
   # One key or several: any of them accepts the selection and completes again.
   # A space continues with the next argument (see fzf-tab-complete).

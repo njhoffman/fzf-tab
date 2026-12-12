@@ -1380,6 +1380,19 @@
 >C3:{·v1}
 >C4:{·f1}
 
+  # a described group (_describe), a group with one undescribed word in three, one with none, files
+  comptesteval '_tst() { local -a d=("one:first" "two:second"); _describe word d; local -a disp=(apple-shown pear plum); _wanted fruits expl fruit compadd -d disp apple pear plum; _wanted things expl thing compadd x\*y zz; _files }'
+  comptesteval "unset _ftb_logged_descs; zstyle ':fzf-tab:*' desc-log $PWD/descs.log"
+  comptest $'tst \t' >/dev/null
+  comptest $'tst \t' >/dev/null
+  comptesteval "zstyle -d ':fzf-tab:*' desc-log"
+  print -rl -- ${(f)"$(<descs.log)"} | cut -f1-4
+  rm -f descs.log
+  comptesteval '_tst() { _wanted files expl file compadd f1; _wanted commands expl command compadd c1; _wanted options expl option compadd -- -o; _wanted values expl value compadd v1 }'
+0:desc-log: per group and command, its rows without a description, once (names in this setup's descriptions format); described groups and files left out
+>description>fruit</description	tst	2/3	pear plum
+>description>thing</description	tst	2/2	'x\*y' zz
+
   comptesteval "zstyle ':fzf-tab:*' group-log $PWD/groups.log"
   comptest $'tst \t'
   comptest $'tst \t'

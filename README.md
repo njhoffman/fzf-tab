@@ -280,6 +280,11 @@ Every group name met, for a tool that assigns colors to them:
 # each new NAME<TAB>COMMAND<TAB>DATE (the group's plain name, the command completed) appended to
 # FILE; read once per shell, so a list that opens again costs a lookup
 zstyle ':fzf-tab:*' group-log ~/.local/state/fzf-tab/groups.tsv
+# a file that gets, once per group and command, the group's rows that have no description:
+# GROUP, COMMAND, MISSING/TOTAL, up to 5 of the words, DATE (tab-separated). A row is described
+# when it shows more than its word; files and directories are left out. Shows the tools whose
+# completions lack their data. Default: none
+zstyle ':fzf-tab:*' desc-log ~/.local/state/fzf-tab/descs.tsv
 ```
 
 `default` in a style is the default foreground, which inside fzf is fzf's own `fg` color, not

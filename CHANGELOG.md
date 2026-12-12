@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.78] - 2026-12-12
+
+### Added
+
+- `desc-log FILE`: once per group and command, the group's rows that have no description (GROUP,
+  COMMAND, MISSING/TOTAL, up to 5 of the words, DATE), so tools whose completions lack their data
+  show up. Files and directories are left out.
+
 ## [1.3.0+nj.77] - 2026-12-12
 
 ### Added

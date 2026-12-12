@@ -1,0 +1,54 @@
+#!/hint/zsh
+# -ftb-log-descs FILE: for each group of this list with rows that have no description, a line
+# GROUP<TAB>COMMAND<TAB>MISSING/TOTAL<TAB>WORDS<TAB>DATE, once per group and command (FILE keeps
+# the first one met), in group-log's order of fields. WORDS: up to 5 of the undescribed words,
+# quoted as the shell would and space-separated. A row is described when the text it shows is not
+# its word alone (zsh's "word -- description", or a display of its own); rows of files and
+# directories never are and are left out. The desc-log zstyle names FILE: tools whose completions
+# lack their data show up in it. FILE is read once per shell; later lists only append.
+
+emulate -L zsh -o extended_glob
+
+local file=$1 entry line shown word name cmd REPLY nul=$'\0'
+local -i i gid
+typeset -gA _ftb_logged_descs
+if (( ! ${+_ftb_logged_descs[__loaded__]} )); then
+  _ftb_logged_descs[__loaded__]=1
+  if [[ -r $file ]]; then
+    for line in "${(@f)$(<$file)}"; do
+      _ftb_logged_descs[${${(s:\t:)line}[1]}$'\t'${${(s:\t:)line}[2]}]=1
+    done
+  fi
+fi
+cmd=${${(s.:.)_ftb_curcontext}[2]}
+
+local -a total=() missing=()
+local -A sample=()
+for entry in "${(@)_ftb_compcap}"; do
+  # the group's number is after the last \0group\0 (a field value "group" comes before it)
+  [[ $entry == *${nul}group${nul}<->(|${nul}*) ]] || continue
+  gid=${${entry##*${nul}group${nul}}%%${nul}*}
+  local -A v=("${(@0)${entry#*$'\2'}}")
+  (( ${+v[realdir]} )) && continue
+  (( total[gid]++ ))
+  shown=${entry%%$'\2'*} word=${v[word]-}
+  # (the word as shown: without the backslashes that quote it)
+  [[ ${shown%%[[:space:]]#} == (${(b)word}|${(b)word//\\/}) ]] || continue
+  (( missing[gid]++ ))
+  (( missing[gid] <= 5 )) && sample[$gid]+=${sample[$gid]:+ }${(q-)word}
+done
+
+local -a new=()
+for (( i = 1; i <= $#_ftb_groups; i++ )); do
+  (( ${missing[i]:-0} )) || continue
+  -ftb-group-name $_ftb_groups[i]
+  name=$REPLY
+  [[ -n $name ]] || continue
+  (( ${+_ftb_logged_descs[$name$'\t'$cmd]} )) && continue
+  _ftb_logged_descs[$name$'\t'$cmd]=1
+  new+=("$name"$'\t'"$cmd"$'\t'"$missing[i]/$total[i]"$'\t'"$sample[$i]"$'\t'"$(print -P %D{%F})")
+done
+(( $#new )) || return 0
+[[ -d ${file:h} ]] || mkdir -p -- ${file:h} 2>/dev/null
+print -rl -- $new >> $file 2>/dev/null
+return 0

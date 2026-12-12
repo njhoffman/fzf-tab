@@ -15,6 +15,7 @@ back-trigger	keys	-	-	keys that close the list, take the line back a word and li
 continuous-trigger	keys	-	/	keys that accept the pick and complete again	upstream
 debug-command	command	-	-	a command run instead of fzf (tests)	upstream
 default-color	style	-	-	the color of a group with none of its own	upstream
+desc-log	path	-	-	a file each group's rows without a description are added to, per command	fork
 description-prefix	text	-- 	-- 	the separator before a row's description	fork
 description-prefix-style	style	-	-	the separator's style	fork
 description-style	style	-	-	the style of a row's description	fork

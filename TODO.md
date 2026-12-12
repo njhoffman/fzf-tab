@@ -346,7 +346,7 @@ stopped a single match from completing (0.234.2).
   Done as a prefix to the prompt (`option > `): a list label needs a list border, which `--border=none`
   setups lack.
 - [x] **Per-group counts in the header.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 13:59) `group-header-count`: `commands 12`.
-- [~] **Record rows with no description.** (p3) [feature] (added 2026-12-12) Per group and command in group-log
+- [x] **Record rows with no description.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 14:16) Per group and command in group-log
   (or a `missing-desc-log`), so tools missing completion data show up (fzx's seen mode).
 - [x] **`*example*` last in the default group-order.** (p3) [feature] (added 2026-12-12) (done 2026-12-12 13:56)
   `lib/-ftb-order-groups:13`; `~/.shell` restates the whole default to do it. README says nothing on it.
