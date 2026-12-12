@@ -750,6 +750,24 @@
 0:group-color-map: the first pattern a group's name matches gives its color, over the position's
 >^[[0m^[[38;2;0;215;175m ^[[0m^[[31m ^[[0m^[[38;2;0;95;255m ^[[0m^[[38;2;0;215;175m
 
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
+    local _ftb_curcontext=cdedup
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    local -Ua _ftb_groups=('[file]' '[option]' '[value]' '[other]')
+    local -a _ftb_group_colors=($'\e[31m' $'\e[32m' $'\e[33m') group_colors
+    zstyle ':fzf-tab:cdedup' group-color-map option red
+    -ftb-group-colors
+    print -r -- ${(V)group_colors}
+    zstyle ':fzf-tab:cdedup' group-color-map option red file green value yellow
+    -ftb-group-colors
+    print -r -- ${(V)group_colors}
+    zstyle -d ':fzf-tab:cdedup' group-color-map
+  )
+0:group-color-map: a color a pattern assigns leaves the cycle; one taking every color keeps it
+>^[[32m ^[[0m^[[31m ^[[32m ^[[33m
+>^[[0m^[[32m ^[[0m^[[31m ^[[0m^[[33m ^[[31m
 
   comptesteval 'zstyle ":fzf-tab:*" description-style gray italic'
   comptesteval '_tst() { local -a a=("one:first" "two:second"); _describe word a }'
@@ -838,12 +856,12 @@
 >1^H^[[0mI:sub/beta^[[0mG|beta|
 >1^H^[[0mI:gamma/^[[0mG|gamma|/
 >1^HG|other|
->2^H|alpha|
+>2^HG|alpha|
 >1^H^[[0mI ^[[0mG|^[[33malpha|^[[33m^[[0m
 >1^H^[[0mI ^[[0mG|beta|
 >1^H^[[0mI ^[[0mG|^[[33mgamma|^[[33m/^[[0m
 >1^HG|other|
->2^H|alpha|
+>2^HG|alpha|
 >1^H^[[0mI ^[[0mG^[[0m^[[32m|^[[33mgamma|^[[33m/^[[0m
 
   comptesteval '_tst() { _wanted files expl file compadd f1; _wanted commands expl command compadd c1; _wanted options expl option compadd -- -o; _wanted values expl value compadd v1 }'

@@ -208,7 +208,8 @@ zstyle ':fzf-tab:*' group-order '*command*' '(*option*|*switch*|*flag*)' '*' '(*
 # colors by group name, over group-colors' colors by place: PATTERN STYLE pairs, each group
 # taking the first pattern its name matches. A style is words: a color (#rrggbb, a 256-color
 # index, black red green yellow blue magenta cyan white gray, bright-NAME, or SGR parameters
-# like 38;5;80) and attributes (bold dim italic underline reverse)
+# like 38;5;80) and attributes (bold dim italic underline reverse). A color a pattern assigns
+# leaves group-colors' cycle, so no other group repeats it; the cycle starts over past its end
 zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af' '(*option*|*switch*)' '#005fff' file blue
 # the description after a candidate's " -- " in its own style (default: the group's color)
 zstyle ':fzf-tab:*' description-style gray italic

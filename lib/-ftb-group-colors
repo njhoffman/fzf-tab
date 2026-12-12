@@ -3,13 +3,33 @@
 # group-colors zstyle (or the built-in list) by position, then group-color-map's PATTERN STYLE
 # pairs, which win over the position: each group takes the first pattern matching its name
 # (-ftb-group-name: command, external command, option, ...; STYLE as -ftb-color takes it).
+# A color some pattern assigns is taken out of the cycle, so no other group repeats it, and the
+# cycle starts over for groups past its end (group N+T takes color N).
 
 emulate -L zsh -o extended_glob
 local REPLY name pat
 local -a map
-local -i i j
+local -i i j ix
 -ftb-zstyle -a group-colors group_colors || group_colors=($_ftb_group_colors)
--ftb-zstyle -a group-color-map map || return 0
+-ftb-zstyle -a group-color-map map
+local -a mapped=() cycle=()
+local c bare reset=$'\e[0m'
+for (( j = 2; j <= $#map; j += 2 )); do
+  -ftb-color $map[j] && mapped+=($REPLY)
+done
+for c in $group_colors; do
+  bare=${c#$reset}
+  (( $mapped[(Ie)$bare] )) || cycle+=($c)
+done
+# (a map that takes every cycle color leaves the cycle as it was)
+(( $#cycle )) || cycle=($group_colors)
+(( $#cycle )) || return 0
+# the cycle starts over for groups past its end
+group_colors=()
+for (( i = 1; i <= $#_ftb_groups; i++ )); do
+  (( ix = (i - 1) % $#cycle + 1 ))
+  group_colors[i]=$cycle[ix]
+done
 for (( i = 1; i <= $#_ftb_groups; i++ )); do
   -ftb-group-name $_ftb_groups[i]
   name=$REPLY

@@ -7,6 +7,18 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.38] - 2026-12-11
+
+### Changed
+
+- `group-color-map`: a color a pattern assigns is taken out of `group-colors`' cycle, so no other
+  group repeats it.
+
+### Fixed
+
+- Groups past the end of `group-colors` had no color: the cycle starts over (group N+T takes
+  color N).
+
 ## [1.3.0+nj.37] - 2026-12-11
 
 ### Added
