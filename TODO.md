@@ -311,9 +311,11 @@ stopped a single match from completing (0.234.2).
 - [x] **Example rows preview only their description.** (p2) [feature] (added 2026-12-12) (done 2026-12-12 11:07) A row in the examples
   group (`play chill`) goes to `CMD SUB WORD --help` as one word. Show the help of the deepest subcommand the
   example names, with that example's lines highlighted. From the code.
-- [~] **rofi switch previews never find an entry.** (p3) [perf] (added 2026-12-12) `rofi --help` has no
+- [x] **rofi switch previews never find an entry.** (p3) [perf] (added 2026-12-12) (done 2026-12-12 14:31) `rofi --help` has no
   Switches section; its topic pages (`rofi help matching`) are never tried for switches. Fix: on no entry, try
   `CMD help ${w##-#}` with its line-1 check, and skip `--help` for rofi.
+  Done in ~/.shell 0.241.1 (`fzf-tab-preview`): the topic page is the fallback for any command; `rofi --help`
+  stays (29 ms, cached), so no command is special-cased.
 - [x] **Apostrophes in help text color as a quoted string.** (p3) [bug] (added 2026-12-12) (done 2026-12-12 13:33)
   `fzf-tab-preview:510-520`: "test-progress's version and the shell repo's" is green from `'s` to `repo'`.
   Verified. Fix: a quote opens only at a token start or after `=`/`(`, and closes at a word end.
