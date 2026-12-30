@@ -647,6 +647,25 @@
 >9
 
   (
+    export LC_ALL=C.UTF-8
+    export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+    zstyle ':fzf-tab:*' popup-width-pad 4
+    # wide (4 columns), accented (5), a combining accent (4) and not UTF-8, each as the widest row
+    local row
+    for row in $'\u6587\u5b57' $'caf\u00e9s' $'cafe\u0301' $'xbc\xff'; do
+      print -l a $row | ftb-tmux-popup >/dev/null 2>&1
+      print -rn -- "${${${(f)"$(<popup.log)"}[1]#* -w }%% *} "
+      print -l a{1..501} $row | sed 's/^a.*/a/' | ftb-tmux-popup >/dev/null 2>&1
+      print -r -- ${${${(f)"$(<popup.log)"}[1]#* -w }%% *}
+    done
+  )
+0:popup width in columns, not bytes, the same with few rows and over 500 (perl)
+>8 8
+>9 9
+>8 8
+>8 8
+
+  (
     export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
     zstyle ':fzf-tab:*' fzf-tmux-width-factor 4
     zstyle ':fzf-tab:*' popup-width-pad 10

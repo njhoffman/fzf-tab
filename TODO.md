@@ -550,11 +550,13 @@ stopped a single match from completing (0.234.2).
   Lines 117 and 171 are in one function scope: zsh prints a parameter a second `local NAME` finds
   already declared. Shows with a preview and prompt-group-color or prompt-group-label.
 - [~] **Focus events show as IOIO at the prompt again.** (p2) [bug] (added 2026-12-30) Reported by Nick; nj.17's fix no longer covers it.
-- [~] **Popup width counts bytes above 500 rows.** (p3) [bug] (added 2026-12-30) Non-ASCII rows make the popup too wide.
+- [x] **Popup width counts bytes above 500 rows.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 17:27) Non-ASCII rows make the popup too wide.
   `lib/ftb-tmux-popup:126-127` (the FIXME is there): the perl branch's `length()` runs on undecoded
   bytes, so two CJK characters count 6 columns, where the zsh loop for shorter lists counts 4
   (`${(m)#}`); accents and icons are over-counted too. Suggested: `perl -CS`, plus one column per
   `\p{East_Asian_Width=W}`/`F` character; test a list of over 500 rows against the zsh loop's width.
+  Done (nj.97): the perl branch decodes UTF-8 and counts wide characters 2 and combining marks 0; a row
+  that is not UTF-8 counts its bytes.
 - [x] **A failed `readlink` in the module writes out of bounds.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 17:27) `readlink`'s -1 is not checked.
   `modules/Src/fzftab.c:451-452`: the result goes into a `size_t` and then `symlink[end] = '\0'`, so
   a link removed or replaced between the `lstat` and the `readlink` writes before the buffer, in the

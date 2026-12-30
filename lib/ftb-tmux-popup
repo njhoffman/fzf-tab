@@ -123,8 +123,14 @@ if (( comp_lines <= 500 )) || (( ! $+commands[perl] )); then
     (( length >= comp_length )) && comp_length=$length
   done
 else
-  # FIXME: can't get the correct width of CJK characters.
-  comp_length=$( command perl -ne 'chomp;s/\x1b\[[0-9;]*m//g;s/\x00//g;s/^\d+\x08//; $m= length() if $m < length(); END { print $m }' < $tmp_dir/completions.$$ )
+  # columns, as the loop's (m) counts them: wide and fullwidth characters (CJK, emoji) 2, combining
+  # marks 0. A row that is not valid UTF-8 counts its bytes
+  comp_length=$( command perl -ne 'chomp;s/\x1b\[[0-9;]*m//g;s/\x00//g;s/^\d+\x08//;
+    if (/[^\x00-\x7f]/ && utf8::decode($_)) {
+      s/[\p{Mn}\p{Me}]//g;
+      $l = length() + (() = /[\p{East_Asian_Width=W}\p{East_Asian_Width=F}]/g);
+    } else { $l = length() }
+    $m = $l if $m < $l; END { print $m }' < $tmp_dir/completions.$$ )
 fi
 comp_length=$(( comp_length + $popup_pad[1] ))
 
