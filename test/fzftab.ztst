@@ -2584,12 +2584,18 @@
 >"^I" expand-or-complete
 >"^I" fzf-tab-complete
 
-  zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh; -ftb-version"
+  local v=$(zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh; -ftb-version")
+  # (from a release tarball, with no .git, it is unknown too)
+  if [[ -e $ZTST_srcdir/../.git ]]; then
+    [[ $v == (v<->.<->.<->*.r<->.g[0-9a-f]##|r<->.[0-9a-f]##) ]] && print checkout-version || print -r -- "bad: $v"
+  else
+    [[ $v == unknown ]] && print checkout-version || print -r -- "bad: $v"
+  fi
   mkdir -p nogit
   zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh; FZF_TAB_HOME=$PWD/nogit; -ftb-version"
   rmdir nogit
 0:-ftb-version: git describe in a checkout (its commit count and hash without tags), unknown outside one
-*>(v<->.<->.<->*.r<->.g[0-9a-f]##|r<->.[0-9a-f]##)
+>checkout-version
 >unknown
 
   {
