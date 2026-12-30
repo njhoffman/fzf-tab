@@ -14,9 +14,12 @@ same 88 and 27, none new; the items below came out of it.
 ## Upstream overlap
 
 - [ ] **Check upstream for new issues, PRs and commits.** (p3) [chore] (added 2026-11-22) Recurring, every week or
-  two. Last checked 2026-12-11: 87 open issues, 27 open PRs, none updated since the check before (that one:
-  only #599 changed, closed); upstream/master still at 24105b1 (all merged); the PRs below all still
-  open. `git fetch upstream; git log
+  two. Last checked 2026-12-29: 87 open issues, 31 open PRs; upstream/master still at 24105b1 (all
+  merged); the PRs below all still open. New since 2026-12-11: PRs #606-#609 (2026-12-17, one author,
+  perf and load order; each has an item below or in the perf items) and a comment on #596 (about the
+  `/` trigger, nothing for the fork). The `upstream` remote and branch were missing from this clone
+  that day and were added back (`git remote add upstream https://github.com/Aloxaf/fzf-tab`;
+  `git branch --track upstream upstream/master`). `git fetch upstream; git log
   master..upstream/master`; `gh issue list -R Aloxaf/fzf-tab --search "updated:>DATE"` and the
   same for `gh pr list`. Add an item for each one that affects this setup, merge new commits as
   CLAUDE.md says, then update the date here. Never comment, open PRs or file issues upstream.
@@ -30,6 +33,21 @@ same 88 and 27, none new; the items below came out of it.
   two-line p10k prompt (no-match twice, `/` and Esc in a tmux probe, the prompt row unchanged);
   #394 and PR #499 (an alias's definition in `$desc`) are covered by `~/.shell`'s
   `fzf-tab-preview`, which shows the definition and what it runs.
+
+- [ ] **Insert an unambiguous prefix before building the list (upstream PR #606).** (p3) [perf] (added 2026-12-29)
+  `fzf-tab.zsh` runs `-ftb-generate-complist` (line 225) before the unambiguous fast path (line 272) that
+  returns without opening fzf, so a Tab that only inserts a prefix still builds, styles and sorts every
+  row. #606 moves the check first (3,000 branches: 724 -> 576 ms upstream). The fork's copy needs its
+  own guards kept: #597/#603's `-ftb-unambiguous-safe`, the same-word collapse, and show-after-unambiguous.
+- [ ] **Tab runs through autosuggestions' and fzf's wrappers on every completion.** (p3) [perf] (added 2026-12-29)
+  Checked in a fresh `zsh -il` that day: `_ftb_orig_widget` is `fzf-completion` (fzf's key bindings bind
+  Tab before fzf-tab loads), and `.fzf-tab-orig-fzf-completion` is a copy of
+  `_zsh_autosuggest_bound_1_fzf-completion`, whose `expand-or-complete` is fast-syntax-highlighting's
+  wrapper: each fzf-tab round runs both plugins' hooks inside the completion. Upstream PR #609 handles
+  this for compinit's own widgets only (`builtin` or `user:*` named in `compinit_widgets`), so it does
+  not change this setup. `fzf-completion` is what keeps fzf's `**` trigger working under fzf-tab, so
+  dropping it is a decision for `~/.shell`, not a fix: measure what the wrappers cost first, then
+  choose between copying the builtin (losing `**`) and an `**` check in fzf-tab itself.
 
 - [x] **Take upstream PR #605's unclosed-quote tests.** (p3) [test] (done 2026-11-27 00:21) #605 (open, stacked on #603)
   fixes Tab doing nothing in an unclosed quote (`tst "foo bar<Tab>` with matches `foo bar1`, `foo
@@ -264,9 +282,13 @@ stopped a single match from completing (0.234.2).
   substitutions, 12k rows plain 660 -> 370 ms, styled 1.7 -> 1.1 s, byte for byte the loop's output (26
   cases compared). Found on the way: zsh keeps an expansion's heap memory until the function returns, and
   each held 12k-row array slows the next expansion (4.7 s unwrapped); the steps run in anonymous functions.
-- [ ] **File lists still go through the per-row loops.** (p3) [perf] (added 2026-12-12) With icons, row-source
+- [~] **File lists still go through the per-row loops.** (p3) [perf] (added 2026-12-12) With icons, row-source
   displays or file rows, both loops in `lib/-ftb-generate-complist` run per row (a file's `-d` test and
   colors stay per row; its icon and second-color steps need not). The heap note above may apply there.
+  Upstream PRs #607 and #608 (2026-12-17) cover part of it: `-ftb-colorize` runs a second `zstat` on
+  every file, not only symlinks, and matches every list-colors pattern against every name (5,000 files:
+  562 -> 353 ms upstream); the compcap entries of a list with no descriptions are appended one at a
+  time (`fzf-tab.zsh` line 141). Take their changes in a form that merges cleanly when they land.
 - [x] **back-trigger splits quoted words and goes past `;`.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:55) `fzf-tab.zsh:471-477`
   splits on spaces and `/`: `git commit -m "fix the bug" --amen` becomes `git commit -m "fix the `, and
   `ls; cd foo` becomes `ls; ` (README: never past the command word). Verified. Fix: find the boundary with
