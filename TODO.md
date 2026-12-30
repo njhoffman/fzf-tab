@@ -475,10 +475,13 @@ stopped a single match from completing (0.234.2).
   `echo -E "-n"` prints nothing (`-e`: an empty line). Upstream's line. Fix: `print -r -- "$(<...)"`.
   Done (nj.90): `print -r --`; the tmux stub writes `$POPUP_RESULT` as fzf's output, and a test
   completes with `-n` and `-e` as the query (before: an empty line).
-- [~] **The cursor can stay hidden after Ctrl-C in a slow completer.** (p3) [bug] (added 2026-12-30)
+- [x] **The cursor can stay hidden after Ctrl-C in a slow completer.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 00:50)
   `fzf-tab.zsh:473` hides it (`echoti civis`) and line 533, after the loop, shows it again: an interrupt
   inside the original widget skips that. Not reproduced. Upstream's lines. Fix: the loop in
   `{ } always { echoti cnorm }`.
+  Not a bug (checked 2026-12-30): an interrupt ends only the completion widget, and fzf-tab-complete
+  goes on to `cnorm`; a real Ctrl-C during a 5 s completer (private tmux) logs `civis cnorm` too.
+  Upstream's lines left as they are; a test (`kill -INT` in the completer, `echoti` logged) guards it.
 
 ## Group switching
 

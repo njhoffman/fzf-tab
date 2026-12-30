@@ -615,6 +615,16 @@
 >line: {tst -n }{}
 >line: {tst -e }{}
 
+  comptesteval "echoti() { print -r -- \$1 >> $PWD/echoti.log }"
+  comptesteval '_tst() { compadd alpha beta; kill -INT $$ }'
+  comptest $'tst \t'
+  comptesteval 'unfunction echoti'
+  print -r -- "echoti: ${(j: :)${(f)$(<echoti.log)}}"
+  rm -f echoti.log
+0:an interrupt in the completer ends only the completion widget: the cursor is shown again
+>line: {tst }{}
+>echoti: civis cnorm
+
 
   comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
   comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:*' popup-border-style double"
