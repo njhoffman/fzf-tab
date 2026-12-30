@@ -2633,6 +2633,30 @@
 >line: {tst }{}
 >restored
 
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' focus-reporting restore"
+  comptesteval "zstyle ':fzf-tab:*' fzf-command roundfzf"
+  # / (the default continuous-trigger) on the first list, a plain pick on the second
+  comptesteval "roundfzf() { command cat >/dev/null; print -n -- '<FZF>' >/dev/tty; if [[ -e $PWD/round ]]; then print -l '' '' beta; else : >$PWD/round; print -l '' / beta; fi }"
+  comptesteval "_tst() { print -n -- '<BUILD>' >/dev/tty; compadd alpha beta }"
+  comptest $'tst \t'
+  local raw=${(j::)logs}
+  [[ $raw == *$'\e[?1004l'*'<BUILD>'*'<FZF>'*'<BUILD>'*'<FZF>'*$'\e[?1004h'* ]] && print off-from-tab
+  [[ ${raw%'<FZF>'*} != *$'\e[?1004h'* ]] && print off-between-rounds
+  # one match, no fzf: on again all the same
+  comptesteval "_tst() { print -n -- '<BUILD>' >/dev/tty; compadd alpha }"
+  comptest $'tst \t'
+  raw=${(j::)logs}
+  [[ $raw != *'<FZF>'* && $raw == *$'\e[?1004l'*'<BUILD>'*$'\e[?1004h'* ]] && print on-without-fzf
+  command rm -f round
+  comptesteval "zstyle -d ':fzf-tab:*' focus-reporting; zstyle -d ':fzf-tab:*' fzf-command; zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+0:focus-reporting restore: off from the Tab press to the end of the completion, every round of it
+>line: {tst }{}
+>line: {tst beta beta }{}
+>off-from-tab
+>off-between-rounds
+>line: {tst alpha }{}
+>on-without-fzf
+
   comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command escfzf; zstyle ':fzf-tab:*' fzf-preview 'print x'"
   comptesteval "zstyle ':completion:*:descriptions' format '[%d]'; zstyle ':fzf-tab:*' show-group full"
   comptesteval "zstyle ':fzf-tab:*' prompt-group-color yes; escfzf() { command cat >/dev/null; return 130 }"

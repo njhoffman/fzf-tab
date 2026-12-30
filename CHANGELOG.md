@@ -7,6 +7,21 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.97] - 2026-12-30
+
+### Fixed
+
+- Switching tmux panes while a list is still being built no longer types `IOIO` into fzf's query.
+  With `focus-reporting restore`, focus reporting is now off from the Tab press until the
+  completion is done, not only while fzf runs.
+- With a preview and `prompt-group-color` or `prompt-group-label`, Escape no longer puts
+  `_entry='[group name]'` on the command line, and `continuous-trigger` and `accept-line` keys
+  are recognized again.
+- The popup's width for lists of over 500 rows counts columns, not bytes: rows with accents, icons
+  or CJK characters no longer make it too wide.
+- C module: a symlink removed while its row is being colored no longer causes a write outside the
+  buffer (rebuild with `build-fzf-tab-module`).
+
 ## [1.3.0+nj.96] - 2026-12-30
 
 ### Fixed

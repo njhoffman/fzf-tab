@@ -309,9 +309,11 @@ Focus reporting:
 
 ```zsh
 # fzf-tab turns the terminal's focus reporting (\e[?1004h) off while fzf runs, so a tmux pane
-# switch puts no \e[I / \e[O (an I or O) in the query or on the command line. With restore it
-# turns it on again after fzf, for a shell that keeps it on at the prompt (fzf-tab cannot ask
-# the terminal whether it was on). Default: off (left off after fzf)
+# switch puts no \e[I / \e[O (an I or O) in the query or on the command line. With restore, for
+# a shell that keeps it on at the prompt (fzf-tab cannot ask the terminal whether it was on), it
+# is off from the Tab press, so also while the list is built, and on again when the completion is
+# done; set it for ':fzf-tab:*' (for one context only, it is off just while fzf runs). Default:
+# off (left off after fzf)
 zstyle ':fzf-tab:*' focus-reporting restore
 ```
 

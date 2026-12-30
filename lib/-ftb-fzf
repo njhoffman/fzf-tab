@@ -246,7 +246,9 @@ fi
 # \e[I and \e[O on every tmux pane switch while fzf is open: into fzf's query,
 # or with the popup, queued up for the command line. It goes off while fzf runs;
 # focus-reporting restore turns it on again after, for a shell that wants it on
-# at the prompt (fzf-tab cannot ask the terminal whether it was on).
+# at the prompt (fzf-tab cannot ask the terminal whether it was on). With restore set for every
+# completion, fzf-tab-complete keeps it off for the whole widget and restores it at its end
+# ($_ftb_focus_held): an event that comes while the list is built would wait for fzf to read it.
 
 local out query=$_ftb_query relaunch=$tmp_dir/relaunch.$$
 local -a out_lines restore_pos=() reopen=()
@@ -300,7 +302,7 @@ while true; do
     $fzf_flags $reopen $restore_pos < $tmp_dir/completions.$$)
   ret=$?
 
-  [[ $focus_reporting == restore ]] && { print -n -- '\e[?1004h' >/dev/tty } 2>/dev/null
+  [[ $focus_reporting == restore ]] && (( ! ${_ftb_focus_held:-0} )) && { print -n -- '\e[?1004h' >/dev/tty } 2>/dev/null
   if (( ! use_tmux_popup )); then
     echoti civis >/dev/tty 2>/dev/null
     echoti cuu1 >/dev/tty

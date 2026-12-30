@@ -496,6 +496,15 @@ fzf-tab-complete() {
   # hide the cursor until finishing completion, so that users won't see cursor up and down
   # NOTE: MacOS Terminal doesn't support civis & cnorm
   echoti civis >/dev/tty 2>/dev/null
+  # focus-reporting restore: the terminal's focus reporting goes off here, not when fzf starts, and on
+  # again once the widget is done. A pane switch while a list is being built (the first, or the next
+  # after a continuous-trigger) would leave its \e[I or \e[O for fzf to read, an I or O in its query
+  local _ftb_focus=
+  local -i _ftb_focus_held=0
+  zstyle -s ':fzf-tab:' focus-reporting _ftb_focus
+  [[ $_ftb_focus == restore ]] && _ftb_focus_held=1
+  (( _ftb_focus_held )) && { print -n -- '\e[?1004l' >/dev/tty } 2>/dev/null
+  {
   while (( _ftb_continue )); do
     local _ftb_choices=() _ftb_compcap=() _ftb_finish=0
     # group-row-source: a row's shown text (without colors) -> the row's own text
@@ -555,6 +564,9 @@ fzf-tab-complete() {
       zle fzf-tab-dummy
     fi
   done
+  } always {
+    (( _ftb_focus_held )) && { print -n -- '\e[?1004h' >/dev/tty } 2>/dev/null
+  }
   echoti cnorm >/dev/tty 2>/dev/null
   zle .redisplay
   (( _ftb_accept )) && zle .accept-line

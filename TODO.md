@@ -544,28 +544,6 @@ stopped a single match from completing (0.234.2).
   and the notice's flag must be set in the shell (the old code fails there; under debug-command the
   old `-ftb-fzf` never read the version, so the count alone would not tell them apart).
 
-## Popup and module robustness
-
-- [x] **`_entry=[group name]` printed under the prompt.** (p2) [bug] (added 2026-12-30) (done 2026-12-30 17:27) `lib/-ftb-fzf` declares `local _entry` twice.
-  Lines 117 and 171 are in one function scope: zsh prints a parameter a second `local NAME` finds
-  already declared. Shows with a preview and prompt-group-color or prompt-group-label.
-  Done (nj.97): declared once, at the top. It came out ahead of fzf's result: on Escape it was inserted
-  as the query, and after a pick the expect key (continuous-trigger, accept-line) was missed.
-- [~] **Focus events show as IOIO at the prompt again.** (p2) [bug] (added 2026-12-30) Reported by Nick; nj.17's fix no longer covers it.
-- [x] **Popup width counts bytes above 500 rows.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 17:27) Non-ASCII rows make the popup too wide.
-  `lib/ftb-tmux-popup:126-127` (the FIXME is there): the perl branch's `length()` runs on undecoded
-  bytes, so two CJK characters count 6 columns, where the zsh loop for shorter lists counts 4
-  (`${(m)#}`); accents and icons are over-counted too. Suggested: `perl -CS`, plus one column per
-  `\p{East_Asian_Width=W}`/`F` character; test a list of over 500 rows against the zsh loop's width.
-  Done (nj.97): the perl branch decodes UTF-8 and counts wide characters 2 and combining marks 0; a row
-  that is not UTF-8 counts its bytes.
-- [x] **A failed `readlink` in the module writes out of bounds.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 17:27) `readlink`'s -1 is not checked.
-  `modules/Src/fzftab.c:451-452`: the result goes into a `size_t` and then `symlink[end] = '\0'`, so
-  a link removed or replaced between the `lstat` and the `readlink` writes before the buffer, in the
-  user's shell. Read from the code, not reproduced (a narrow race). Upstream's code too. Suggested:
-  an `ssize_t`, `PATH_MAX - 1` as the size, and an empty target on -1.
-  Done (nj.97): `ssize_t`, one byte kept for the terminator, an empty target on -1. No test: the race is not reproducible.
-
 ## Setup and ~/.shell's fzf-tab config
 
 - [x] **zinit loads a separate clone, not this checkout.** (p2) [chore] (added 2026-12-30) (done 2026-12-30 00:37)
@@ -1011,3 +989,28 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
 
 - [x] **Record the group names completion meets.** (p2) [feature] (added 2026-12-11) (done 2026-12-11 19:36) `group-log FILE`: each
   new group name with its command, for `~/.shell`'s color editor (fzx module) to list the names to assign.
+
+### Popup and module robustness (completed 2026-12-30)
+
+- [x] **`_entry=[group name]` printed under the prompt.** (p2) [bug] (added 2026-12-30) (done 2026-12-30 17:27) `lib/-ftb-fzf` declares `local _entry` twice.
+  Lines 117 and 171 are in one function scope: zsh prints a parameter a second `local NAME` finds
+  already declared. Shows with a preview and prompt-group-color or prompt-group-label.
+  Done (nj.97): declared once, at the top. It came out ahead of fzf's result: on Escape it was inserted
+  as the query, and after a pick the expect key (continuous-trigger, accept-line) was missed.
+- [x] **Focus events show as IOIO at the prompt again.** (p2) [bug] (added 2026-12-30) (done 2026-12-30 17:27) Reported by Nick; nj.17's fix no longer covers it.
+  Reproduced: reporting went off only as fzf started, so a pane switch while the list was built (the
+  first, or the next after a continuous-trigger) waited in the input for fzf's query. Done (nj.97): with
+  `focus-reporting restore`, fzf-tab-complete keeps it off from the Tab press to its end.
+- [x] **Popup width counts bytes above 500 rows.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 17:27) Non-ASCII rows make the popup too wide.
+  `lib/ftb-tmux-popup:126-127` (the FIXME is there): the perl branch's `length()` runs on undecoded
+  bytes, so two CJK characters count 6 columns, where the zsh loop for shorter lists counts 4
+  (`${(m)#}`); accents and icons are over-counted too. Suggested: `perl -CS`, plus one column per
+  `\p{East_Asian_Width=W}`/`F` character; test a list of over 500 rows against the zsh loop's width.
+  Done (nj.97): the perl branch decodes UTF-8 and counts wide characters 2 and combining marks 0; a row
+  that is not UTF-8 counts its bytes.
+- [x] **A failed `readlink` in the module writes out of bounds.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 17:27) `readlink`'s -1 is not checked.
+  `modules/Src/fzftab.c:451-452`: the result goes into a `size_t` and then `symlink[end] = '\0'`, so
+  a link removed or replaced between the `lstat` and the `readlink` writes before the buffer, in the
+  user's shell. Read from the code, not reproduced (a narrow race). Upstream's code too. Suggested:
+  an `ssize_t`, `PATH_MAX - 1` as the size, and an empty target on -1.
+  Done (nj.97): `ssize_t`, one byte kept for the terminator, an empty target on -1. No test: the race is not reproducible.
