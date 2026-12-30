@@ -360,6 +360,14 @@ stopped a single match from completing (0.234.2).
   when list-colors is set, and `-ftb-mode-color` (new) and `-ftb-color-by-name` report an empty
   color as found; the vendored from-mode could not tell `di=` from no di (and gave such a directory
   the ex color). Module, bulk zsh and per-file zsh agree on 10 orders; a test runs both passes.
+- [ ] **Symlink rows: the zsh path resolves a relative target from the current directory, and the module colors the target by the link's name.** (p3) [bug] (added 2026-12-30)
+  `lib/-ftb-colorize`: `rsv=$lstat[14]` is the link's text (`notes.md`), stat'ed and tested (`-e`) from
+  the shell's directory, not the link's: a relative link's target is not found, and the arrow shows
+  it in the link's own color (`link -> notes.md` in `<LN>`, not `<MD>`). The module (`fzf_tab_colorize`)
+  colors the target with `get_color(file, ...)`, the link's own path: by the link's name (`<FF>`), and
+  a broken link's name with `ln` (zsh: `or`), and adds `@`. Pick what ls does (the target by its own
+  name and type, a broken link `or`), fix both, then a symlink case in the per-file test (nj.94's
+  list-colors tests; the case was dropped because the paths differ).
 - [ ] **The zsh path shows no `*` after an executable's name.** (p3) [bug] (added 2026-12-30)
   The module adds LIST_TYPES' suffix for an executable (`run.sh*`, `get_suffix` in fzftab.c), as zsh's
   own list does; the zsh path adds `/` and `@` but not `*` (`lib/-ftb-generate-complist`'s suffix
