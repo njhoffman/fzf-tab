@@ -448,8 +448,9 @@ static struct file_color* fzf_tab_colorize(char* file)
     const char* symcolor = "";
     if ((sb.st_mode & S_IFMT) == S_IFLNK) {
         symlink = zshcalloc(PATH_MAX);
-        size_t end = readlink(file, symlink, PATH_MAX);
-        symlink[end] = '\0';
+        // (fork) -1 when the link went away since the lstat: an empty target
+        ssize_t end = readlink(file, symlink, PATH_MAX - 1);
+        symlink[end < 0 ? 0 : end] = '\0';
         // (fork) no list-colors: no color; a missing target in or; else the colors of what the link
         // leads to, then the target's own name (not the link's)
         if (pat_cnt == 0) {
