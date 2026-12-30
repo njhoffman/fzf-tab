@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.89] - 2026-12-30
+
+### Fixed
+
+- Without the C module, a list-colors entry with an empty color (`*.md=`) or in complist's
+  `=PATTERN=COLOR` form made completion fail ("bad set of key/value pairs").
+
 ## [1.3.0+nj.88] - 2026-12-30
 
 ### Fixed

@@ -1904,6 +1904,19 @@
 >C0:{[0m[<FF>mplain[0m}
 >C0:{[0m[<MD>mv1.2.md[0m}
 
+  mkdir -p lcempty/sub && : > lcempty/notes.md && : > lcempty/plain
+  comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' '*.md=' 'di=' '=(#b)(no)*=01=02'"
+  comptesteval '_tst() { _files }'
+  comptest $'tst lcempty/\t'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  rm -rf lcempty
+0:list-colors with an empty color (`*.md=`, `di=`) or a =PATTERN=COLOR entry: the list is still built (an empty color: fi in zsh, none in the module)
+>line: {tst lcempty/notes.md }{}
+>QUERY:{}
+*>C0:{*notes.md*}
+>C0:{\[0m\[\<FF\>mplain\[0m}
+>C0:{\[0m\[msub\[0m/}
+
 
   () {
     emulate -L zsh -o extended_glob

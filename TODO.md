@@ -341,10 +341,13 @@ stopped a single match from completing (0.234.2).
   Before #607 the zsh path took whichever key came first in its hash. `ls` (GNU) takes the last match.
   Pick one rule for both (the module's list order is cheapest to match in zsh with the index's idea),
   then a ztst case with a conflict that both passes check.
-- [~] **An empty list-colors value breaks the zsh path.** (p3) [bug] (added 2026-12-30) A `*.md=` (or any
+- [x] **An empty list-colors value breaks the zsh path.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 00:47) A `*.md=` (or any
   `KEY=` with nothing after it) in list-colors fails `lib/-ftb-generate-complist:27` with "bad set of
   key/value pairs": `${(@s:=:)...}` drops the empty word, so the pairs are odd, and the completion
-  errors out. Upstream's line. Fix: split each entry at its first `=` (`${entry%=*}`, `${entry#*=}`).
+  errors out. Upstream's line. Fix: split each entry at one `=`.
+  Done (nj.89): a PATTERN=COLOR entry split at its last `=` (as the module does), a two-letter KEY=COLOR
+  at its first; a complist `=PATTERN=COLOR` entry no longer breaks it either. Rows unchanged for the
+  ordinary setups (8 variants compared); a test with `*.md=`, `di=` and `=(#b)(no)*=01=02`.
 - [x] **back-trigger splits quoted words and goes past `;`.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:55) `fzf-tab.zsh:471-477`
   splits on spaces and `/`: `git commit -m "fix the bug" --amen` becomes `git commit -m "fix the `, and
   `ls; cd foo` becomes `ls; ` (README: never past the command word). Verified. Fix: find the boundary with

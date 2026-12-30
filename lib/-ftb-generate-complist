@@ -24,8 +24,16 @@ if (( $+builtins[fzf-tab-candidates-generate] )); then
   # Use external sort for module candidates to keep ordering stable.
   colorful=1
 else
-  local -A namecolors=(${(@s:=:)${(@s.:.)list_colors}:#[[:alpha:]][[:alpha:]]=*})
-  local -A modecolors=(${(@Ms:=:)${(@s.:.)list_colors}:#[[:alpha:]][[:alpha:]]=*})
+  # PATTERN=COLOR split at the last =, as the C module does, and KEY=COLOR (two letters) at the first:
+  # split at every =, an empty color (`*.md=`) or a complist =PATTERN=COLOR left an odd list and
+  # the assignment failed
+  local -a lc_entries=(${(@s.:.)list_colors}) lc_found lc_keys lc_vals
+  lc_found=("${(@M)${(@)lc_entries:#[[:alpha:]][[:alpha:]]=*}:#*=*}")
+  lc_keys=("${(@)lc_found%=*}") lc_vals=("${(@)lc_found##*=}")
+  local -A namecolors=("${(@)lc_keys:^lc_vals}")
+  lc_found=("${(@M)lc_entries:#[[:alpha:]][[:alpha:]]=*}")
+  lc_keys=("${(@)lc_found%%=*}") lc_vals=("${(@)lc_found#*=}")
+  local -A modecolors=("${(@)lc_keys:^lc_vals}")
   (( $#namecolors == 0 && $#modecolors == 0 )) && list_colors=()
   # Index plain "*.ext" patterns by extension, so -ftb-colorize can look them up
   # directly instead of trying every pattern of namecolors against every file.
