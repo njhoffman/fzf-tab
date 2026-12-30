@@ -480,11 +480,15 @@ stopped a single match from completing (0.234.2).
 
 ## Setup and ~/.shell's fzf-tab config
 
-- [~] **zinit loads a separate clone, not this checkout.** (p2) [chore] (added 2026-12-30)
+- [x] **zinit loads a separate clone, not this checkout.** (p2) [chore] (added 2026-12-30) (done 2026-12-30 00:37)
   `~/.zinit/plugins/njhoffman---fzf-tab` is a clone of its own at nj.74 (c85958c, 2026-12-12 11:46), with
   its own module, so new shells run nj.74: nothing from nj.75 on is live. CLAUDE.md says it is a link to
   `~/ghq/github.com/njhoffman/fzf-tab` (`~/git/fzf-tab` is one, made 2026-12-12 12:22). Fix: the clone
   replaced by that link (or `zinit update` there), then CLAUDE.md checked against it; charon too.
+  Done 2026-12-30: the clone moved to `~/.local/state/fzf-tab/zinit-clone-nj74` (clean, 17 behind origin;
+  delete it when no longer wanted), its `._zinit/` ice files copied into this checkout (ignored by git),
+  and `~/.zinit/plugins/njhoffman---fzf-tab` a link here again. A fresh `zsh -il` reports nj.87, the
+  module and the direct widget. charon was already linked (through `~/git/fzf-tab`), at nj.81.
 - [~] **The `(cd|ls|lsd)` and `(kill|ps)` fzf-flags replace the global ones.** (p3) [chore] (added 2026-12-30)
   `~/.shell/zsh/plugin-configs/fzf-tab.zsh:240` (and 296) set `fzf-flags` for those commands; zstyle takes
   the most specific pattern, so they lose line 196's colors, `--select-1`, `--info=inline` and the
