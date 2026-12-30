@@ -344,6 +344,30 @@
 >C1:{dir1/}
 >C1:{dir2/}
 
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n QUERY -e tab -h '\$#headers' -q '\"dragon\"'"
+  comptest $': ./d\t'
+  comptesteval "zstyle ':fzf-tab:*' accept-line enter; zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n QUERY -e enter -h '\$#headers' -q '\"dragon\"'"
+  comptest $'touch ./d\t'
+  comptesteval "zstyle -d ':fzf-tab:*' accept-line; zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#headers' -q '\"\$query\"'"
+  sleep 0.2
+  [[ -e dragon ]] && print 'the line ran: dragon made'
+  [[ -e d ]] && print 'the line ran as typed: d made'
+  print checked
+  rm -f dragon d
+0:a query nothing matches, with a key fzf prints after it: the query goes in; the accept-line key runs the line with it
+>line: {: ./dragon}{}
+>QUERY:{dragon}
+>DESCRIPTION:{file}
+>C1:{dir1/}
+>C1:{dir2/}
+>line: {touch ./dragon}{}
+>QUERY:{dragon}
+>DESCRIPTION:{file}
+>C1:{dir1/}
+>C1:{dir2/}
+>the line ran: dragon made
+>checked
+
   comptesteval 'zstyle ":completion:*" menu false'
   comptesteval "local prefix_1=1 prefix_2=1 prenofix_3=1"
   comptest $'echo $pre\t'

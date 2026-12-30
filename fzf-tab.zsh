@@ -322,7 +322,18 @@ builtin unalias -m '[^+]*'
       # 1. Restore the original completion context (PREFIX, IPREFIX, etc.) from _ftb_compcap
       #    so Zsh knows exactly which part of the command line to replace.
       # 2. Use `builtin compadd` to insert the raw query string ($choices[1]) as the match.
-      if [[ $choices[2] == $print_query ]] || [[ -n $choices[1] && $#choices == 1 ]] ; then
+      # A query and a key with no selection: fzf with the key in --expect (accept-line's enter
+      # among them) prints the key after a query nothing matches. The query is inserted for it too,
+      # and the accept key then runs the line; a back key goes back without it, as it does
+      local -i query_only=0
+      if [[ $choices[2] == $print_query ]] || [[ -n $choices[1] && $#choices == 1 ]]; then
+        query_only=1
+      elif [[ -n $choices[1] && -n $choices[2] && $#choices == 2 ]] &&
+           (( ! ${back_triggers[(Ie)$choices[2]]} )); then
+        query_only=1
+        [[ -n $accept_line && $choices[2] == $accept_line ]] && typeset -gi _ftb_accept=1
+      fi
+      if (( query_only )); then
         local -A v=("${(@0)${_ftb_compcap[1]}}")
         local -a args=("${(@ps:\1:)v[args]}")
         [[ -z $args[1] ]] && args=()  # don't pass an empty string

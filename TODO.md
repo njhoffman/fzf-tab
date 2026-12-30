@@ -13,7 +13,7 @@ same 88 and 27, none new; the items below came out of it.
 
 ## Upstream overlap
 
-- [ ] **Check upstream for new issues, PRs and commits.** (p3) [chore] (added 2026-11-22) Recurring, every week or
+- [~] **Check upstream for new issues, PRs and commits.** (p3) [chore] (added 2026-11-22) Recurring, every week or
   two. Last checked 2026-12-29: 87 open issues, 31 open PRs; upstream/master still at 24105b1 (all
   merged); the PRs below all still open. New since 2026-12-11: PRs #606-#609 (2026-12-17, one author,
   perf and load order; each has an item below or in the perf items) and a comment on #596 (about the
@@ -321,12 +321,12 @@ stopped a single match from completing (0.234.2).
   variants, a missing file and `fi` among them). Found on the way: with the module the same list took
   3.7-4.1 s, its builtin's heap held to the end of the function slowing every later step; it runs in
   a function of its own now (2.3 s).
-- [ ] **The C module colors a file list slower than the zsh path.** (p3) [perf] (added 2026-12-30) With
+- [~] **The C module colors a file list slower than the zsh path.** (p3) [perf] (added 2026-12-30) With
   `~/.shell`'s 615 LS_COLORS patterns, `fzf-tab-candidates-generate` takes 865 ms for 5,000 files against
   703 ms for the zsh build loop (with #607's lookup by extension): `modules/Src/aloxaf/fzftab.c` matches
   every pattern against every name. An extension index in C, as #607 does in zsh, or upstream's take on
   it; upstream's file, so a change there is one to offer upstream's way of working, kept minimal.
-- [ ] **An empty list-colors value breaks the zsh path.** (p3) [bug] (added 2026-12-30) A `*.md=` (or any
+- [~] **An empty list-colors value breaks the zsh path.** (p3) [bug] (added 2026-12-30) A `*.md=` (or any
   `KEY=` with nothing after it) in list-colors fails `lib/-ftb-generate-complist:27` with "bad set of
   key/value pairs": `${(@s:=:)...}` drops the empty word, so the pairs are odd, and the completion
   errors out. Upstream's line. Fix: split each entry at its first `=` (`${entry%=*}`, `${entry#*=}`).
@@ -441,7 +441,7 @@ stopped a single match from completing (0.234.2).
 
 ## Accepting and inserting
 
-- [ ] **Enter on a query with no match runs the command line, the query dropped.** (p2) [bug] (added 2026-12-30)
+- [x] **Enter on a query with no match runs the command line, the query dropped.** (p2) [bug] (added 2026-12-30) (done 2026-12-30 00:34)
   With `accept-line enter` (`~/.shell` sets it), fzf (0.75, `--print-query --expect=enter,...`) prints the
   query and then `enter`, status 1. `fzf-tab.zsh:325` inserts the query only for `$#choices == 1`, so
   `enter` is taken as the accept key (line ~366): nothing is inserted and `.accept-line` runs the
@@ -449,10 +449,13 @@ stopped a single match from completing (0.234.2).
   Confirmed from the code and fzf's output (deep scan 2026-12-30); no test covers accept-line. Fix: output
   of only the query and a key, with no selection, inserts the query, then honors the key; a test with
   `select -n QUERY -e enter`.
-- [ ] **A popup query of exactly `-n` or `-e` is lost.** (p3) [bug] (added 2026-12-30) `lib/ftb-tmux-popup:307`
+  Done (nj.86): a query and a key with no selection inserts the query; the accept-line key then runs
+  the line, a back key still goes back without it. Test: `touch ./d` with the query `dragon` and Enter
+  runs `touch ./dragon` (before: `touch ./d`).
+- [~] **A popup query of exactly `-n` or `-e` is lost.** (p3) [bug] (added 2026-12-30) `lib/ftb-tmux-popup:307`
   hands the result back with `echo -E "$(<result)"`; with no match the result is the query, and
   `echo -E "-n"` prints nothing (`-e`: an empty line). Upstream's line. Fix: `print -r -- "$(<...)"`.
-- [ ] **The cursor can stay hidden after Ctrl-C in a slow completer.** (p3) [bug] (added 2026-12-30)
+- [~] **The cursor can stay hidden after Ctrl-C in a slow completer.** (p3) [bug] (added 2026-12-30)
   `fzf-tab.zsh:473` hides it (`echoti civis`) and line 533, after the loop, shows it again: an interrupt
   inside the original widget skips that. Not reproduced. Upstream's lines. Fix: the loop in
   `{ } always { echoti cnorm }`.
@@ -467,7 +470,7 @@ stopped a single match from completing (0.234.2).
 
 ## Performance
 
-- [ ] **fzf's version is read again for every list.** (p3) [perf] (added 2026-12-30) `-ftb-fzf-version` caches in
+- [~] **fzf's version is read again for every list.** (p3) [perf] (added 2026-12-30) `-ftb-fzf-version` caches in
   `_ftb_fzf_versions`, but `-ftb-fzf` runs inside `$(... | -ftb-fzf)` (`fzf-tab.zsh:310`), a subshell, so the
   cache is lost each time: `lib/-ftb-fzf:256` forks `fzf --version` per list (8.5 ms), and `-ftb-tmp-dir`'s
   once-per-shell notice (`lib/-ftb-fzf:11`) prints every time. Fix: read the version and run the
@@ -475,17 +478,17 @@ stopped a single match from completing (0.234.2).
 
 ## Setup and ~/.shell's fzf-tab config
 
-- [ ] **zinit loads a separate clone, not this checkout.** (p2) [chore] (added 2026-12-30)
+- [~] **zinit loads a separate clone, not this checkout.** (p2) [chore] (added 2026-12-30)
   `~/.zinit/plugins/njhoffman---fzf-tab` is a clone of its own at nj.74 (c85958c, 2026-12-12 11:46), with
   its own module, so new shells run nj.74: nothing from nj.75 on is live. CLAUDE.md says it is a link to
   `~/ghq/github.com/njhoffman/fzf-tab` (`~/git/fzf-tab` is one, made 2026-12-12 12:22). Fix: the clone
   replaced by that link (or `zinit update` there), then CLAUDE.md checked against it; charon too.
-- [ ] **The `(cd|ls|lsd)` and `(kill|ps)` fzf-flags replace the global ones.** (p3) [chore] (added 2026-12-30)
+- [~] **The `(cd|ls|lsd)` and `(kill|ps)` fzf-flags replace the global ones.** (p3) [chore] (added 2026-12-30)
   `~/.shell/zsh/plugin-configs/fzf-tab.zsh:240` (and 296) set `fzf-flags` for those commands; zstyle takes
   the most specific pattern, so they lose line 196's colors, `--select-1`, `--info=inline` and the
   `<40(down,...)` layout. Probably not meant. Fix in `~/.shell`: the shared flags in an array, used in
   each.
-- [ ] **The colors file still sets `fzf-tmux-width-factor`.** (p3) [chore] (added 2026-12-30)
+- [~] **The colors file still sets `fzf-tmux-width-factor`.** (p3) [chore] (added 2026-12-30)
   `~/.shell/zsh/plugin-configs/fzf-tab-colors.tsv:49`: renamed `popup-width-pad` in nj.79, read as the
   fallback. Fix in `~/.shell`: the new name, so fzx's settings show it.
 

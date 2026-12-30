@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.86] - 2026-12-30
+
+### Fixed
+
+- With `accept-line enter`, Enter on a query nothing matches ran the command line as it was,
+  dropping the query. The query is inserted, then the line runs. Another `--expect` key inserts
+  the query too (a back-trigger key still goes back).
+
 ## [1.3.0+nj.85] - 2026-12-30
 
 ### Fixed
