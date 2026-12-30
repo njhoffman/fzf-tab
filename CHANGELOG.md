@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.91] - 2026-12-30
+
+### Fixed
+
+- fzf's version is read once per shell again, not with `fzf --version` before every list
+  (about 8 ms each), and the notice about an unusable temporary directory prints once per
+  shell, not on every Tab.
+
 ## [1.3.0+nj.90] - 2026-12-30
 
 ### Fixed

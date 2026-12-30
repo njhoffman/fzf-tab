@@ -495,11 +495,15 @@ stopped a single match from completing (0.234.2).
 
 ## Performance
 
-- [~] **fzf's version is read again for every list.** (p3) [perf] (added 2026-12-30) `-ftb-fzf-version` caches in
+- [x] **fzf's version is read again for every list.** (p3) [perf] (added 2026-12-30) (done 2026-12-30 00:54) `-ftb-fzf-version` caches in
   `_ftb_fzf_versions`, but `-ftb-fzf` runs inside `$(... | -ftb-fzf)` (`fzf-tab.zsh:310`), a subshell, so the
   cache is lost each time: `lib/-ftb-fzf:256` forks `fzf --version` per list (8.5 ms), and `-ftb-tmp-dir`'s
   once-per-shell notice (`lib/-ftb-fzf:11`) prints every time. Fix: read the version and run the
   tmp-dir check in `-ftb-complete` before the `$(...)`, in the shell itself.
+  Done (nj.91): `-ftb-complete` reads both before the `$(...)`; without a directory the error prints
+  once and the list stays closed, as before. The test stub logs each `--version` (1 for two lists)
+  and the notice's flag must be set in the shell (the old code fails there; under debug-command the
+  old `-ftb-fzf` never read the version, so the count alone would not tell them apart).
 
 ## Setup and ~/.shell's fzf-tab config
 

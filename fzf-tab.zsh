@@ -307,8 +307,17 @@ builtin unalias -m '[^+]*'
       -ftb-zstyle -s print-query print_query || print_query=alt-enter
       -ftb-zstyle -s accept-line accept_line
 
-      choices=("${(@f)"$(builtin print -rl -- $_ftb_headers $_ftb_complist | -ftb-fzf)"}")
-      ret=$?
+      # fzf's version and the temporary directory are found here, in this shell, not in the $(...)
+      # below, a subshell: the version stays cached for the next lists (no `fzf --version` each
+      # time) and the directory's notice prints once per shell. Without a directory, the error
+      # prints once and the list does not open (as -ftb-fzf failing in the subshell left it)
+      -ftb-fzf-version 0
+      if () { local REPLY; -ftb-tmp-dir }; then
+        choices=("${(@f)"$(builtin print -rl -- $_ftb_headers $_ftb_complist | -ftb-fzf)"}")
+        ret=$?
+      else
+        choices=('') ret=1
+      fi
       # choices=(query_string expect_key returned_word)
 
       # Handle the "print-query" action (e.g., Alt-Enter)

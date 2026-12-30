@@ -1891,6 +1891,19 @@
 >quoted
 >beta
 
+  mkdir -p own-tmp other-tmp && ln -s $PWD/other-tmp link-zsh-fzf-tab-$USER
+  comptesteval "export FZF_TEST_VERSION_LOG=$PWD/versions.log; hash fzf=$ZTST_srcdir/select; _ftb_fzf_versions=(); unset _ftb_tmp_dir_notice"
+  comptesteval "typeset -g _ftb_saved_tmpprefix=\${TMPPREFIX-} _ftb_saved_xdg=\${XDG_RUNTIME_DIR-}; TMPPREFIX='$PWD/link-zsh' XDG_RUNTIME_DIR='$PWD/own-tmp'"
+  comptesteval '_tst() { compadd alpha beta }'
+  comptest $'tst \t' >/dev/null
+  comptest $'\C-utst \t' >/dev/null
+  comptesteval "print -r -- \$+_ftb_tmp_dir_notice > notice.out"
+  comptesteval "TMPPREFIX=\$_ftb_saved_tmpprefix XDG_RUNTIME_DIR=\$_ftb_saved_xdg; unset FZF_TEST_VERSION_LOG; rehash; _ftb_fzf_versions=()"
+  print -r -- "fzf --version: $(wc -l < versions.log) time(s) for two lists, notice flag in the shell: $(<notice.out)"
+  rm -rf own-tmp other-tmp link-zsh-fzf-tab-$USER versions.log notice.out
+0:fzf's version and the temporary directory are found in the completing shell: the version read once, the notice flagged there
+>fzf --version: 1 time(s) for two lists, notice flag in the shell: 1
+
   comptesteval "zstyle ':completion:*:*:tst:*' sort false"
   comptesteval '_tst() { compadd -V unsorted zeta alpha mid }'
   comptest $'tst \t'

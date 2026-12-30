@@ -1,7 +1,11 @@
 #!/usr/bin/env zsh
 
-# fzf --version, as fzf-tab asks it once per shell ($FZF_TEST_VERSION, 0.75 by default)
-[[ $1 == --version ]] && { print -r -- "${FZF_TEST_VERSION:-0.75} (test)"; exit 0 }
+# fzf --version, as fzf-tab asks it once per shell ($FZF_TEST_VERSION, 0.75 by default; each
+# asking logged to $FZF_TEST_VERSION_LOG when set)
+[[ $1 == --version ]] && {
+  [[ -n $FZF_TEST_VERSION_LOG ]] && print asked >> $FZF_TEST_VERSION_LOG
+  print -r -- "${FZF_TEST_VERSION:-0.75} (test)"; exit 0
+}
 # select-once STATE KEY ARGS...: test/select, with expect key KEY on the first
 # call only (STATE is a file recording the calls), so continuous completion
 # runs one round, then stops
