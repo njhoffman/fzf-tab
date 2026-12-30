@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.84] - 2026-12-30
+
+### Changed
+
+- With fzf's key bindings on Tab (`fzf-completion`), a word that does not end in fzf's `**`
+  trigger runs zsh's completion widget directly, not through `fzf-completion` and the plugin
+  wrappers around it: 6-17 ms less per completion round. `**` still opens fzf's finder.
+
 ## [1.3.0+nj.83] - 2026-12-30
 
 ### Changed

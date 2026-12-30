@@ -198,6 +198,17 @@ builtin unalias -m '[^+]*'
   (( starts ))
 }
 
+# -ftb-orig-widget: run the completion widget Tab had before fzf-tab (a copy), or, for fzf's
+# fzf-completion and a word that does not end in its trigger, the builtin widget it would run
+# (_ftb_direct_widget, made by enable-fzf-tab)
+-ftb-orig-widget() {
+  if (( $+_ftb_direct_widget )) && [[ $LBUFFER != *"${FZF_COMPLETION_TRIGGER-**}" ]]; then
+    zle $_ftb_direct_widget
+  else
+    zle .fzf-tab-orig-$_ftb_orig_widget
+  fi
+}
+
 -ftb-complete() {
   local -Ua _ftb_groups
   # the groups the header leaves out (show-group brief or none), by index
@@ -453,7 +464,7 @@ fzf-tab-complete() {
       zle -I
       print -ru2 -- "[fzf-tab] fzf not found on PATH: Tab uses zsh's completion menu"
     fi
-    zle .fzf-tab-orig-$_ftb_orig_widget
+    -ftb-orig-widget
     return
   fi
 
@@ -467,7 +478,7 @@ fzf-tab-complete() {
     _ftb_continue=0
     local IN_FZF_TAB=1
     {
-      zle .fzf-tab-orig-$_ftb_orig_widget || ret=$?
+      -ftb-orig-widget || ret=$?
       # The original completion widget (expand-or-complete or its wrappers)
       # can return non-zero for ambiguous/list-only completions; apply choices
       # when present. Also run apply on successful no-choice runs to clear list state
@@ -556,7 +567,7 @@ disable-fzf-tab() {
     1) zstyle ':completion:*' list-grouped true ;;
     2) zstyle -d ':completion:*' list-grouped ;;
   esac
-  unset _ftb_orig_widget _ftb_orig_list_grouped _ftb_orig_binds
+  unset _ftb_orig_widget _ftb_orig_list_grouped _ftb_orig_binds _ftb_direct_widget
 
   # unhook compadd so that _approximate can work properply
   unfunction compadd 2>/dev/null
@@ -573,18 +584,18 @@ enable-fzf-tab() {
   (( ! $+_ftb_orig_widget )) || disable-fzf-tab
 
   typeset -g _ftb_orig_widget="${${$(builtin bindkey '^I')##* }:-expand-or-complete}"
+  # Widgets that get replaced by compinit.
+  local compinit_widgets=(
+    complete-word
+    delete-char-or-list
+    expand-or-complete
+    expand-or-complete-prefix
+    list-choices
+    menu-complete
+    menu-expand-or-complete
+    reverse-menu-complete
+  )
   if (( ! $+widgets[.fzf-tab-orig-$_ftb_orig_widget] )); then
-    # Widgets that get replaced by compinit.
-    local compinit_widgets=(
-      complete-word
-      delete-char-or-list
-      expand-or-complete
-      expand-or-complete-prefix
-      list-choices
-      menu-complete
-      menu-expand-or-complete
-      reverse-menu-complete
-    )
     # Note: We prefix the name of the widget with '.' so that it doesn't get wrapped.
     if [[ $widgets[$_ftb_orig_widget] == builtin &&
             $compinit_widgets[(Ie)$_ftb_orig_widget] != 0 ]]; then
@@ -595,6 +606,18 @@ enable-fzf-tab() {
       # Copy the widget before it's wrapped by zsh-autosuggestions and zsh-syntax-highlighting.
       zle -A $_ftb_orig_widget .fzf-tab-orig-$_ftb_orig_widget
     fi
+  fi
+  # fzf's key bindings put fzf-completion on Tab: a word ending in its trigger (** by default)
+  # opens fzf's own finder, any other runs the completion widget Tab had before
+  # (fzf_default_completion). For those, fzf-tab runs that widget's builtin itself, past
+  # fzf-completion and the plugins that wrap it (6-17 ms a completion round); see -ftb-orig-widget.
+  # Not with an empty trigger, which sends every word to fzf, nor any other widget of the user's
+  unset _ftb_direct_widget
+  local direct=${fzf_default_completion:-expand-or-complete}
+  if [[ $_ftb_orig_widget == fzf-completion && -n ${FZF_COMPLETION_TRIGGER-'**'} ]] &&
+     (( $compinit_widgets[(Ie)$direct] )); then
+    (( $+widgets[.fzf-tab-direct-$direct] )) || zle -C .fzf-tab-direct-$direct .$direct _main_complete
+    typeset -g _ftb_direct_widget=.fzf-tab-direct-$direct
   fi
 
   zstyle -t ':completion:*' list-grouped false

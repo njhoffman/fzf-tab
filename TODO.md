@@ -44,7 +44,7 @@ same 88 and 27, none new; the items below came out of it.
   `$SUFFIX$ISUFFIX` and `-ftb-unambiguous-safe` kept, and #606's distinct-word count for the collapse);
   group-log and desc-log no longer see such a Tab. The work skipped is the whole build: 2.1 s at 5,000
   files without the module.
-- [~] **Tab runs through autosuggestions' and fzf's wrappers on every completion.** (p3) [perf] (added 2026-12-29)
+- [x] **Tab runs through autosuggestions' and fzf's wrappers on every completion.** (p3) [perf] (added 2026-12-29) (done 2026-12-30 00:09)
   Checked in a fresh `zsh -il` that day: `_ftb_orig_widget` is `fzf-completion` (fzf's key bindings bind
   Tab before fzf-tab loads), and `.fzf-tab-orig-fzf-completion` is a copy of
   `_zsh_autosuggest_bound_1_fzf-completion`, whose `expand-or-complete` is fast-syntax-highlighting's
@@ -57,7 +57,11 @@ same 88 and 27, none new; the items below came out of it.
   copied chain against 34.5 ms through `.expand-or-complete` itself; `ls /usr/share/zon`, 23.5 against
   17.8 ms. `fzf-completion` alone costs the same as the chain (52.0, 26.2 ms): the time is
   fzf-completion's and fast-syntax-highlighting's `expand-or-complete` wrapper under it, not
-  autosuggestions'. 6-17 ms per completion round; waiting on the choice of fix.
+  autosuggestions'. 6-17 ms per completion round.
+  Done (nj.84), the fork's choice of the three: `enable-fzf-tab` makes `.fzf-tab-direct-WIDGET` from
+  `$fzf_default_completion` when Tab was `fzf-completion` and the trigger is not empty, and
+  `-ftb-orig-widget` runs it for a word not ending in the trigger. Checked in a probe shell: Tab on a
+  plain word through the builtin, `ls al**` the same as before.
 
 - [x] **Take upstream PR #605's unclosed-quote tests.** (p3) [test] (done 2026-11-27 00:21) #605 (open, stacked on #603)
   fixes Tab doing nothing in an unclosed quote (`tst "foo bar<Tab>` with matches `foo bar1`, `foo
@@ -305,7 +309,7 @@ stopped a single match from completing (0.234.2).
   (3.75 -> 2.65 s); the display, icon gathering and the second-color file-row keys whole-array; a
   list with no " -- " anywhere skips the pattern that finds the first one. #608 not taken: the fork's
   compcap loop is not where a file list's time goes.
-- [ ] **A file list's colors are still found one file at a time.** (p3) [perf] (added 2026-12-29) Without the C
+- [~] **A file list's colors are still found one file at a time.** (p3) [perf] (added 2026-12-29) Without the C
   module, `-ftb-colorize` runs once per file row in `lib/-ftb-generate-complist`'s build loop: 5,000 files,
   about 650 ms of the 2.1 s left (`zstat`, the vendored `fzf-tab-lscolors::from-mode`, and
   `-ftb-color-by-name`, each a function call per file). Doing it whole-array means classifying the

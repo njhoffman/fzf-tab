@@ -105,6 +105,29 @@
 >C1:{dir2/}
 >logged after the list
 
+  rm -f fzfc.log
+  comptesteval '
+  ftbtst_orig=$_ftb_orig_widget
+  fzf-completion() { print -r -- "fzf-completion: $LBUFFER" >> fzfc.log; zle ${fzf_default_completion:-expand-or-complete} }
+  zle -N fzf-completion
+  disable-fzf-tab; bindkey "^I" fzf-completion; fzf_default_completion=expand-or-complete
+  enable-fzf-tab; bindkey "^I" fzf-tab-complete-with-report
+  print -r -- "orig: $_ftb_orig_widget direct: ${_ftb_direct_widget-none}" >> fzfc.log'
+  comptest $': d\t'
+  comptest $': dir1/**\t'
+  comptesteval '
+  disable-fzf-tab; bindkey "^I" $ftbtst_orig; unset fzf_default_completion
+  enable-fzf-tab; bindkey "^I" fzf-tab-complete-with-report
+  print -r -- "orig: $_ftb_orig_widget direct: ${_ftb_direct_widget-none}" >> fzfc.log'
+  cat fzfc.log
+  rm -f fzfc.log
+0:fzf's fzf-completion on Tab: a plain word goes to the builtin widget past it, a word ending in ** to fzf-completion
+>line: {: dir}{}
+>line: {: dir1/file1}{}
+>orig: fzf-completion direct: .fzf-tab-direct-expand-or-complete
+>fzf-completion: : dir1/**
+>orig: expand-or-complete-with-report direct: none
+
   comptesteval '_tst() { compadd ".#abc" ".#def" ".#hij" }'
   comptest $'tst ".#"\t'
 0:unambiguous prefix in quote string

@@ -407,6 +407,12 @@ fzf-tab-popup() { local FZF_TAB_PLACEMENT=popup; zle fzf-tab-complete }
 zle -N fzf-tab-popup && bindkey '^[n' fzf-tab-popup
 ```
 
+With fzf's key bindings loaded first, Tab was `fzf-completion` when fzf-tab took it over: a word
+ending in fzf's trigger (`$FZF_COMPLETION_TRIGGER`, `**` by default) still goes to it and fzf's own
+finder; any other word runs the builtin widget fzf would have run (`$fzf_default_completion`),
+without `fzf-completion` and the widgets other plugins wrap around it. An empty trigger keeps
+every word on `fzf-completion`.
+
 ## Binary module
 
 By default, fzf-tab uses [zsh-ls-colors](https://github.com/xPMo/zsh-ls-colors) to parse and apply ZLS_COLORS if you have set the `list-colors` tag.
