@@ -27,6 +27,17 @@ else
   local -A namecolors=(${(@s:=:)${(@s.:.)list_colors}:#[[:alpha:]][[:alpha:]]=*})
   local -A modecolors=(${(@Ms:=:)${(@s.:.)list_colors}:#[[:alpha:]][[:alpha:]]=*})
   (( $#namecolors == 0 && $#modecolors == 0 )) && list_colors=()
+  # Index plain "*.ext" patterns by extension, so -ftb-colorize can look them up
+  # directly instead of trying every pattern of namecolors against every file.
+  local -A extcolors othercolors
+  local name
+  for name in ${(k)namecolors}; do
+    if [[ $name == '*.'[^\*\?\[\]\<\>\(\)\|\#\~\^\\]## ]]; then
+      extcolors[${name#\*.}]=$namecolors[$name]
+    else
+      othercolors[$name]=$namecolors[$name]
+    fi
+  done
 fi
 
 if (( $#_ftb_groups == 1 )); then
@@ -59,6 +70,8 @@ if (( fast_rows )); then
 elif (( $+builtins[fzf-tab-candidates-generate] )); then
   fzf-tab-candidates-generate
 else
+  # (in a function of its own: its heap goes when it returns)
+  () {
   for k _v in "${(@ps:\2:)_ftb_compcap}"; do
     local -A v=("${(@0)_v}")
     [[ $v[word] == ${first_word:=$v[word]} ]] || same_word=0
@@ -102,8 +115,8 @@ else
       word_map[$v[word]]=$v[group]
     fi
   done
+  }
 fi
-
 (( same_word )) && tcandidates[2,-1]=()
 
 # sort and remove the duplicate group index before the displayed description.
@@ -135,7 +148,7 @@ if (( $? != 1 )); then
     tcandidates=("${(@o)tcandidates}")
   fi
 fi
-local candidate group_id description_style field rest name
+local candidate group_id description_style field rest name=
 local -a indexed_candidates icon_cmd
 # file-icon-command: a command that reads paths, one per line, and prints an icon for each (with
 # its colors), run once over the file rows; each icon goes before its row's name, outside the
@@ -147,29 +160,40 @@ if -ftb-zstyle -a file-icon-command icon_cmd; then
   # (only the rows with a realdir, without unpacking every row. With none, splitting the empty
   # list in quotes would still give one empty word, and the loop must not run then)
   local -a file_rows=("${(@M)_ftb_compcap:#*$'\0'realdir$'\0'*}")
-  for k _v in ${file_rows:+"${(@ps:\2:)file_rows}"}; do
-    local -A v=("${(@0)_v}")
+  # (with whole-array substitutions, not a row at a time: 5,000 files, 175 ms looped; in a function of
+  # its own, as the display's below)
+  () {
+  if (( $#file_rows )); then
+    local nl=$'\n' soh=$'\1'
+    local -i _i=0
     # a name with a newline would shift every later line of the command's output: no icon
-    [[ $k == *$'\n'* || $v[word] == *$'\n'* ]] && continue
+    file_rows=("${(@)file_rows:#([^${stx}]#${nl}*|*${nul}word${nul}[^${nul}]#${nl}[^${nul}]#)}")
     # keyed by group and name (\1 between: a NUL in a key does not survive a variable): a builtin
-    # . must not take the icon of the local directory .
-    icon_names+=("${v[group]-}"$'\1'"$k")
+    # . must not take the icon of the local directory .  (The group is the last \0group\0N, as
+    # in -ftb-order-groups; empty for a row without one, the rows still holding their \2)
+    icon_names=("${(@)file_rows/(#b)(#s)*${nul}group$nul(<->)(|$nul*)(#e)/$match[1]}")
+    icon_names=("${(@)icon_names/(#s)*$stx*(#e)/}")
+    local -a ks=("${(@)file_rows%%$stx*}") ws=("${(@Q)${(@)file_rows##*${nul}word$nul}}")
+    icon_names=("${(@)icon_names/(#m)*/$MATCH$soh${ks[++_i]}}")
+    # realdir, then the word unquoted (realdir is the last \0realdir\0 before args and word)
+    icon_paths=("${(@)file_rows/(#b)(#s)*${nul}realdir$nul([^$nul]#)$nul*(#e)/$match[1]}")
+    _i=0
+    icon_paths=("${(@)icon_paths/(#m)*/$MATCH${ws[++_i]}}")
     # a directory with a trailing / (as fd prints it): prettypath stats nothing by default, and the
     # / is how it knows to show the folder icon
-    icon_paths+=("${v[realdir]}${(Q)v[word]}")
-    [[ $icon_paths[-1] != */ && -d $icon_paths[-1] ]] && icon_paths[-1]+=/
-  done
+    for (( _i = 1; _i <= $#icon_paths; _i++ )); do
+      [[ $icon_paths[_i] != */ && -d $icon_paths[_i] ]] && icon_paths[_i]+=/
+    done
+  fi
+  }
   if (( $#icon_paths )); then
     # its words as the zstyle gives them; one string is split as the shell would
     (( $#icon_cmd == 1 )) && icon_cmd=(${(Q)${(z)icon_cmd}})
     icons=("${(@f)$(print -rl -- $icon_paths | $icon_cmd 2>/dev/null)}")
-    local -i n
-    local icon_name
-    for (( n = 1; n <= $#icon_names && n <= $#icons; n++ )); do
-      # a plain name as the key: $icon_names[n] inside the subscript is the whole array
-      icon_name=$icon_names[n]
-      file_icons[$icon_name]=$icons[n]
-    done
+    # (in one assignment, a later row's icon over an earlier one's, as assigned one at a time)
+    local -i n=$(( $#icon_names < $#icons ? $#icon_names : $#icons ))
+    icon_names[n+1,-1]=() icons[n+1,-1]=()
+    (( n )) && file_icons=("${(@)icon_names:^icons}")
   fi
 fi
 # group-row-source PATTERN COMMAND ...: a group whose name matches PATTERN shows the rows COMMAND
@@ -242,37 +266,80 @@ local -A file_rows_seen=()
 local -a rm_keys=() rm_olds=()
 if (( have_secondary )); then
   local -a file_rows2=("${(@M)_ftb_compcap:#*$'\0'realdir$'\0'*}")
-  for k _v in ${file_rows2:+"${(@ps:\2:)file_rows2}"}; do
-    local -A v=("${(@0)_v}")
-    # (the key built first: $'\1' written inside a subscript does not match)
-    local seen_key=${v[group]-}$'\1'$k
-    file_rows_seen[$seen_key]=1
-  done
+  # (in one assignment, as the icons' keys above: 5,000 files, 260 ms a row at a time)
+  () {
+  if (( $#file_rows2 )); then
+    local soh=$'\1'
+    local -i _i=0
+    local -a seen_keys=("${(@)file_rows2/(#b)(#s)*${nul}group$nul(<->)(|$nul*)(#e)/$match[1]}")
+    seen_keys=("${(@)seen_keys/(#s)*$stx*(#e)/}")
+    local -a seen_texts=("${(@)file_rows2%%$stx*}")
+    seen_keys=("${(@)seen_keys/(#m)*/$MATCH$soh${seen_texts[++_i]}}")
+    local -a seen_ones=("${(@)seen_keys/*/1}")
+    file_rows_seen=("${(@)seen_keys:^seen_ones}")
+  fi
+  }
 fi
 local -i have_row_display=$#row_display have_icons=$#file_icons
-# no icon, row-source display or file row: the loop below done with whole-array substitutions (12k
-# rows: 300 ms looped, 1.3 s with description-style, -prefix and second colors). Each row is
-# [N\b]HEAD\0[N\b]FIELD\0TAIL; FIELD is NAME, then from the first " -- " (any spaces) REST. While
-# they are styled, \3 stands between NAME and REST.
+# no row-source display: the loop below done with whole-array substitutions (12k rows: 300 ms looped,
+# 1.3 s with description-style, -prefix and second colors; 5,000 files with icons: 1.25 s looped).
+# Each row is [N\b]HEAD\0[N\b]FIELD\0TAIL; FIELD is NAME, then from the first " -- " (any spaces)
+# REST. While they are styled, \3 stands between NAME and REST, and \4 starts a file row's FIELD (no
+# second color in a file's name).
 local -i fast_display=0
-if (( ! have_row_display && ! have_icons && ! $#file_rows_seen )); then
+if (( ! have_row_display )); then
   fast_display=1
-  local mk=$'\3' rst=$'\e[0m' sep_pat='[[:space:]]--[[:space:]]'
+  local mk=$'\3' fm=$'\4' rst=$'\e[0m' sep_pat='[[:space:]]--[[:space:]]'
   local -a rows
   # the group's number kept in front, every other N\b out
   rows=("${(@)tcandidates/(#b)(#s)((<->)$bs|)(*)/$match[1]${match[3]//[0-9]#$bs}}")
+  if (( have_icons || $#file_rows_seen )); then
+    () {
+    local esc=$'\e' tab=$'\t' soh=$'\1' r2=$'\e[m'
+    # each icon's parts once, not per row (keyed GROUP\1TEXT, as file_icons): the icon before the
+    # row (ipre) and, when the command's colored name reads as the row's text, that name (iname)
+    # and its colors (icpre), which go again on the suffix after it
+    local -A ipre=() iname=() icpre=()
+    if (( have_icons )); then
+      local -a ik=("${(@k)file_icons}") iv=("${(@v)file_icons}") ia icn iplain inv icp
+      local -i _i=0
+      ia=("${(@)iv/(#b)(#s)([^$tab]#)(|$tab*)(#e)/$rst$match[1]$rst}")
+      ipre=("${(@)ik:^ia}")
+      # ICON<TAB>NAME: NAME, without the / a directory's may come with (the row has its own)
+      icn=("${(@)iv/(#s)[^$tab]#(#e)/}")
+      icn=("${(@)icn#*$tab}")
+      icn=("${(@)icn/(#b)(#s)(*)\/([${esc}\[0-9\;m]#)(#e)/$match[1]$match[2]}")
+      iplain=("${(@)icn//${esc}\[[0-9;]#m}")
+      ik=("${(@)ik#*$soh}")
+      # (list-colors gives the suffix a reset of its own: it goes)
+      icn=("${(@)icn%%($rst|$r2)#}")
+      # (paired by a counter: the name where its plain text is the row's, else empty)
+      inv=("${(@)iplain/(#m)*/${${(M)MATCH:#${ik[++_i]}}:+${icn[_i]}}}")
+      icp=("${(@M)icn##(${esc}\[[0-9;]#m)##}")
+      ik=("${(@k)file_icons}")
+      iname=("${(@)ik:^inv}") icpre=("${(@)ik:^icp}")
+    fi
+    rows=("${(@)rows/(#b)(#s)((<->)$bs|)([^$nul]#)$nul([^$nul]#)$nul(*)/$match[1]${ipre[${match[1]%$bs}$soh$match[4]]-}$match[3]$nul${file_rows_seen[${match[1]%$bs}$soh$match[4]]+$fm}${${iname[${match[1]%$bs}$soh$match[4]]-}:-$match[4]}$nul${${${iname[${match[1]%$bs}$soh$match[4]]-}:+${icpre[${match[1]%$bs}$soh$match[4]]}${match[5]##(${esc}\[[0-9;]#m)#}$rst}:-$match[5]}}")
+    }
+  fi
   # (in a function of its own: zsh frees the heap memory of these expansions when it returns. Held
   # to the end of this one, each array of 12k rows made the next expansion slower: 4.7 s, not 1.1)
   () {
   if [[ -n $description_style$desc_prefix_style ]] || (( have_desc_prefix || have_secondary )); then
-    # NAME\3REST (REST empty without a description)
-    rows=("${(@)rows/(#b)(#s)([^$nul]#$nul)([^$nul]#~*${~sep_pat}*)(${~sep_pat}[^$nul]#|)($nul*)/$match[1]$match[2]$mk$match[3]$match[4]}")
+    # NAME\3REST (REST empty without a description; with no description in the list, as in a list
+    # of files, without the pattern that finds the first " -- ": 110 ms at 5,000 rows)
+    # (a " -- " anywhere in a row, a symlink's target too: that takes the exact pattern, only slower)
+    if (( ${#${(M)rows:#*${~sep_pat}*}} )); then
+      rows=("${(@)rows/(#b)(#s)([^$nul]#$nul)([^$nul]#~*${~sep_pat}*)(${~sep_pat}[^$nul]#|)($nul*)/$match[1]$match[2]$mk$match[3]$match[4]}")
+    else
+      rows=("${(@)rows/(#b)(#s)([^${nul}]#${nul}[^${nul}]#)(${nul}*)/$match[1]$mk$match[2]}")
+    fi
     local -a old_fields=()
     (( have_desc_prefix )) && old_fields=("${(@M)rows:#*${mk}[^${nul}]*}")
     if (( have_secondary )); then
       # the second color from the name's second word on (not after a first word ending in a comma);
       # without a description the name ends in a reset
-      local name_pat="([^[:space:]$nul$mk]##~*,)([[:space:]]##)([^[:space:]$nul$mk][^$nul$mk]#)"
+      local name_pat="([^[:space:]$nul$mk$fm]##~*,)([[:space:]]##)([^[:space:]$nul$mk][^$nul$mk]#)"
       rows=("${(@)rows/(#b)(#s)(<->)$bs([^$nul]#$nul)${~name_pat}$mk($nul*)/$match[1]$bs$match[2]$match[3]$match[4]${group_colors2[$match[1]]-}$match[5]${${group_colors2[$match[1]]-}:+$rst}$mk$match[6]}")
       rows=("${(@)rows/(#b)(#s)(<->)$bs([^$nul]#$nul)${~name_pat}$mk([^$nul]*)/$match[1]$bs$match[2]$match[3]$match[4]${group_colors2[$match[1]]-}$match[5]$mk$match[6]}")
     fi
@@ -294,8 +361,8 @@ if (( ! have_row_display && ! have_icons && ! $#file_rows_seen )); then
     # a description-prefix other than zsh's own changes the row's text: picks and the preview get the
     # shown text back through _ftb_row_map (filled in one assignment, see below)
     if (( have_desc_prefix && $#old_fields )); then
-      old_fields=("${(@)${(@)${(@)${(@)old_fields#*$nul}%%$nul*}//$mk}//$'\e'\[[0-9;]#m}")
-      new_fields=("${(@)${(@)${(@)${(@)new_fields#*$nul}%%$nul*}//$mk}//$'\e'\[[0-9;]#m}")
+      old_fields=("${(@)${(@)${(@)${(@)${(@)old_fields#*$nul}%%$nul*}//$mk}//$fm}//$'\e'\[[0-9;]#m}")
+      new_fields=("${(@)${(@)${(@)${(@)${(@)new_fields#*$nul}%%$nul*}//$mk}//$fm}//$'\e'\[[0-9;]#m}")
       if [[ $sep != '-- ' ]]; then
         rm_keys+=("${(@)new_fields}") rm_olds+=("${(@)old_fields}")
       else
@@ -309,6 +376,7 @@ if (( ! have_row_display && ! have_icons && ! $#file_rows_seen )); then
     fi
   fi
   }
+  (( $#file_rows_seen )) && rows=("${(@)rows/$fm}")
   indexed_candidates=("${(@)rows}")
 fi
 for candidate in "${(@)tcandidates}"; do

@@ -27,19 +27,20 @@ same 88 and 27, none new; the items below came out of it.
   merges, take upstream's version in the sync and drop the fork's copy. #543 (`popup-max-height`,
   `popup-max-width`), #523 (`popup-smart-tab-bindings`), #542 (the `--style` height adjustment),
   #582 (`active-group-style` combining and `reverse`; the fork adds `italic` to it), #597 and #603
-  (in `-ftb-unambiguous-safe` and the fast-path check), #605 (its tests only).
+  (in `-ftb-unambiguous-safe` and the fast-path check), #605 (its tests only), #607 (taken in nj.82;
+  `lib/-ftb-colorize` keeps the fork's `fi` line after its `-ftb-color-by-name`).
   Checked and set aside 2026-12-03: #205 and PR #236 (the prompt moves up after a completion with
   no matches, or on each continuous `/`, with multi-line prompts) do not happen with `~/.shell`'s
   two-line p10k prompt (no-match twice, `/` and Esc in a tmux probe, the prompt row unchanged);
   #394 and PR #499 (an alias's definition in `$desc`) are covered by `~/.shell`'s
   `fzf-tab-preview`, which shows the definition and what it runs.
 
-- [ ] **Insert an unambiguous prefix before building the list (upstream PR #606).** (p3) [perf] (added 2026-12-29)
+- [~] **Insert an unambiguous prefix before building the list (upstream PR #606).** (p3) [perf] (added 2026-12-29)
   `fzf-tab.zsh` runs `-ftb-generate-complist` (line 225) before the unambiguous fast path (line 272) that
   returns without opening fzf, so a Tab that only inserts a prefix still builds, styles and sorts every
   row. #606 moves the check first (3,000 branches: 724 -> 576 ms upstream). The fork's copy needs its
   own guards kept: #597/#603's `-ftb-unambiguous-safe`, the same-word collapse, and show-after-unambiguous.
-- [ ] **Tab runs through autosuggestions' and fzf's wrappers on every completion.** (p3) [perf] (added 2026-12-29)
+- [~] **Tab runs through autosuggestions' and fzf's wrappers on every completion.** (p3) [perf] (added 2026-12-29)
   Checked in a fresh `zsh -il` that day: `_ftb_orig_widget` is `fzf-completion` (fzf's key bindings bind
   Tab before fzf-tab loads), and `.fzf-tab-orig-fzf-completion` is a copy of
   `_zsh_autosuggest_bound_1_fzf-completion`, whose `expand-or-complete` is fast-syntax-highlighting's
@@ -282,13 +283,25 @@ stopped a single match from completing (0.234.2).
   substitutions, 12k rows plain 660 -> 370 ms, styled 1.7 -> 1.1 s, byte for byte the loop's output (26
   cases compared). Found on the way: zsh keeps an expansion's heap memory until the function returns, and
   each held 12k-row array slows the next expansion (4.7 s unwrapped); the steps run in anonymous functions.
-- [~] **File lists still go through the per-row loops.** (p3) [perf] (added 2026-12-12) With icons, row-source
+- [x] **File lists still go through the per-row loops.** (p3) [perf] (added 2026-12-12) (done 2026-12-29 23:58) With icons, row-source
   displays or file rows, both loops in `lib/-ftb-generate-complist` run per row (a file's `-d` test and
   colors stay per row; its icon and second-color steps need not). The heap note above may apply there.
   Upstream PRs #607 and #608 (2026-12-17) cover part of it: `-ftb-colorize` runs a second `zstat` on
   every file, not only symlinks, and matches every list-colors pattern against every name (5,000 files:
   562 -> 353 ms upstream); the compcap entries of a list with no descriptions are appended one at a
   time (`fzf-tab.zsh` line 141). Take their changes in a form that merges cleanly when they land.
+  Done (nj.82), without the C module, which this checkout had not built that day: 5,000 files with
+  `~/.shell`'s zstyles (615 LS_COLORS patterns, prettypath icons, second colors) 3.75 -> 2.1 s, the same
+  rows and row map as the loops (12 style variants and the 5,000 files compared). #607 taken as it is
+  (3.75 -> 2.65 s); the display, icon gathering and the second-color file-row keys whole-array; a
+  list with no " -- " anywhere skips the pattern that finds the first one. #608 not taken: the fork's
+  compcap loop is not where a file list's time goes.
+- [ ] **A file list's colors are still found one file at a time.** (p3) [perf] (added 2026-12-29) Without the C
+  module, `-ftb-colorize` runs once per file row in `lib/-ftb-generate-complist`'s build loop: 5,000 files,
+  about 650 ms of the 2.1 s left (`zstat`, the vendored `fzf-tab-lscolors::from-mode`, and
+  `-ftb-color-by-name`, each a function call per file). Doing it whole-array means classifying the
+  modes (su, sg, sticky, other-writable, broken links) without the vendored library, a bigger change
+  with its own risk; building the module (`build-fzf-tab-module`) removes this loop.
 - [x] **back-trigger splits quoted words and goes past `;`.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:55) `fzf-tab.zsh:471-477`
   splits on spaces and `/`: `git commit -m "fix the bug" --amen` becomes `git commit -m "fix the `, and
   `ls; cd foo` becomes `ls; ` (README: never past the command word). Verified. Fix: find the boundary with

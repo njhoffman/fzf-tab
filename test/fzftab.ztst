@@ -1825,6 +1825,20 @@
 >C0:{[0m[<FF>mf[0m}
 >C0:{[0m[<DD>msrc[0m/}
 
+  mkdir -p lcext && : > lcext/notes.md && : > lcext/v1.2.md && : > lcext/README && : > lcext/plain
+  comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' '*.md=<MD>' '*README=<RM>'"
+  comptesteval '_tst() { _files }'
+  comptest $'tst lcext/\t'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  rm -rf lcext
+0:list-colors by a name's extension (the last of several dots), by another pattern, else fi; nothing else printed
+>line: {tst lcext/README }{}
+>QUERY:{}
+>C0:{[0m[<RM>mREADME[0m}
+>C0:{[0m[<MD>mnotes.md[0m}
+>C0:{[0m[<FF>mplain[0m}
+>C0:{[0m[<MD>mv1.2.md[0m}
+
 
   () {
     emulate -L zsh -o extended_glob

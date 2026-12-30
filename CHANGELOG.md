@@ -7,6 +7,17 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.82] - 2026-12-29
+
+### Fixed
+
+- Large file lists open faster without the C module: 5,000 files with icons, second colors and
+  a full LS_COLORS, 3.75 -> 2.1 s. Rows are styled, given their icons and keyed with whole-array
+  substitutions instead of a loop per row (row-source groups keep the loop).
+- list-colors are looked up by a file's extension before the other patterns, and a symlink is
+  the only file stat'ed twice (upstream PR #607). A name matching several extension patterns
+  takes the longest (`*.tar.gz` over `*.gz`); before, whichever came first in the hash.
+
 ## [1.3.0+nj.81] - 2026-12-12
 
 ### Fixed
