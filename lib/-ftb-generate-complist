@@ -31,21 +31,28 @@ else
   lc_found=("${(@M)${(@)lc_entries:#[[:alpha:]][[:alpha:]]=*}:#*=*}")
   lc_keys=("${(@)lc_found%=*}") lc_vals=("${(@)lc_found##*=}")
   local -A namecolors=("${(@)lc_keys:^lc_vals}")
+  # Name patterns in list order: the first in the list that matches a name colors it, as zsh's own
+  # list and the C module take them (`*.gz` before `*.tar.gz` colors a.tar.gz as .gz). Plain "*.EXT"
+  # patterns are indexed by extension (the first of each kept), so a name's extensions are looked
+  # up instead of every pattern tried against every file; the other patterns are tried in list
+  # order, up to the first extension match. patcolors: a pattern's color by its place in the list
+  local -a patcolors=("${(@)lc_vals}") otherpats=() otheridx=()
+  # otherrank: the other patterns -> their place, for the bulk lookup's (K) subscript (every match
+  # at once; a pattern given twice keeps its first place)
+  local -A extrank=() otherrank=()
+  local -i pat_i
+  for (( pat_i = 1; pat_i <= $#lc_keys; pat_i++ )); do
+    if [[ $lc_keys[pat_i] == '*.'[^\*\?\[\]\<\>\(\)\|\#\~\^\\/]## ]]; then
+      (( $+extrank[${lc_keys[pat_i]#\*.}] )) || extrank[${lc_keys[pat_i]#\*.}]=$pat_i
+    else
+      otherpats+=("$lc_keys[pat_i]") otheridx+=($pat_i)
+      (( $+otherrank[$lc_keys[pat_i]] )) || otherrank[$lc_keys[pat_i]]=$pat_i
+    fi
+  done
   lc_found=("${(@M)lc_entries:#[[:alpha:]][[:alpha:]]=*}")
   lc_keys=("${(@)lc_found%%=*}") lc_vals=("${(@)lc_found#*=}")
   local -A modecolors=("${(@)lc_keys:^lc_vals}")
   (( $#namecolors == 0 && $#modecolors == 0 )) && list_colors=()
-  # Index plain "*.ext" patterns by extension, so -ftb-colorize can look them up
-  # directly instead of trying every pattern of namecolors against every file.
-  local -A extcolors othercolors
-  local name
-  for name in ${(k)namecolors}; do
-    if [[ $name == '*.'[^\*\?\[\]\<\>\(\)\|\#\~\^\\]## ]]; then
-      extcolors[${name#\*.}]=$namecolors[$name]
-    else
-      othercolors[$name]=$namecolors[$name]
-    fi
-  done
 fi
 
 if (( $#_ftb_groups == 1 )); then
@@ -84,12 +91,14 @@ else
   () {
   # list-colors for the file rows, found for all of them at once, not by a -ftb-colorize call per
   # file (5,000 files: 650 ms): one zstat over every path, from-mode once per distinct mode, then
-  # -ftb-color-by-name's lookups (by extension, longest first; the other patterns; fi) over the
+  # -ftb-color-by-name's lookups (the first pattern in the list: by extension, then the others; fi) over the
   # whole list. A symlink (its target is resolved) keeps -ftb-colorize, and so does every row when
   # a path cannot be stat'ed. fcolors: path -> color, \1 for a symlink
   local -A fcolors=()
   local soh=$'\1'
-  if (( $#list_colors )); then
+  # (in a function of its own: its big expansions hold heap memory until it returns, which would
+  # slow every expansion of the row loop below)
+  (( $#list_colors )) && () {
     local -a frows=("${(@M)_ftb_compcap:#*${nul}realdir$nul*}")
     local -a fpaths=() fmodes=() fcol=() fext=() ftype=()
     local -i _i=0
@@ -110,19 +119,56 @@ else
         mcolor[$mode]=$REPLY
       done
       fcol=("${(@)fmodes/(#m)*/${mcolor[$MATCH]-$soh}}")
-      # no mode color: the name's extensions, the text after its first dot, then after the next
-      # one, ... (a name without a dot has none)
+      # no mode color: the first name pattern in the list that matches. frank: that pattern's
+      # place, $none for none yet. The name's extensions first, the text after its first dot, then
+      # after the next one, ... (a name without a dot has none), the earliest pattern kept
+      local -i none=$(( $#patcolors + 1 ))
+      local -a frank=("${(@)fcol/*/$none}") erank=()
       fext=("${(@)fpaths:t}")
       while (( ${#${(M)fext:#*.*}} )); do
         fext=("${(@)fext/(#s)[^.]#(#e)/$soh}")
         fext=("${(@)fext#*.}")
-        _i=0
-        fcol=("${(@)fcol/(#m)*/${fext[++_i]:+}${MATCH:-${extcolors[${fext[_i]}]-}}}")
+        # (each extension's place, then the smaller of it and the best so far: faster than both in
+        # one; the first level's places are the best so far)
+        if (( ! $#erank )); then
+          erank=("${(@)fext/(#m)*/${extrank[$MATCH]:-$none}}")
+          frank=("${(@)erank}")
+        else
+          erank=("${(@)fext/(#m)*/${extrank[$MATCH]:-$none}}")
+          _i=0
+          frank=("${(@)frank/(#m)*/$(( erank[++_i] < MATCH ? erank[_i] : MATCH ))}")
+        fi
       done
-      if (( $#othercolors )); then
-        _i=0
-        fcol=("${(@)fcol/(#m)*/${fpaths[++_i]:+}${MATCH:-${othercolors[(k)${fpaths[_i]}]-}}}")
+      # then the other patterns: the earliest place of those that match the path, if it comes
+      # before the extensions' best. Trying them all on every path costs (5,000 files, LS_COLORS'
+      # 39: 230 ms), so the paths any of them matches are found first: a literal suffix (*README)
+      # can only match in the base name, so those go in one union over the base names, the
+      # others one by one over the paths; (K) then gives a found path's every match at once
+      if (( $#otherrank )); then
+        local lit_pat='\*[^\*\?\[\]\<\>\(\)\|\#\~\^\\/]##' p
+        local -a olit=(${(Mk)otherrank:#${~lit_pat}}) orest=(${(k)otherrank:#${~lit_pat}}) ofound=()
+        local -A ohit=()
+        if (( $#olit )); then
+          local ulit="*(${(j:|:)${(@b)${(@)olit#\*}}})"
+          fext=("${(@)fpaths:t}")
+          _i=0
+          ofound=("${(@)fext/(#m)*/${fpaths[++_i]:+}${${(M)MATCH:#${~ulit}}:+${fpaths[_i]}}}")
+          ofound=("${(@)ofound:#}")
+        fi
+        for p in "${(@)orest}"; do
+          ofound+=("${(@M)fpaths:#${~p}}")
+        done
+        for p in "${(@u)ofound}"; do
+          ohit[$p]=${${(@On)otherrank[(K)$p]}[-1]}
+        done
+        if (( $#ohit )); then
+          _i=0
+          frank=("${(@)frank/(#m)*/$(( ${ohit[${fpaths[++_i]}]:-$none} < MATCH ? ${ohit[${fpaths[_i]}]:-$none} : MATCH ))}")
+        fi
       fi
+      # the color, for rows with none from their mode (an empty color counts as none, as before)
+      _i=0
+      fcol=("${(@)fcol/(#m)*/${frank[++_i]:+}${MATCH:-${patcolors[${frank[_i]}]-}}}")
       # a regular file no name pattern colors: fi, as in -ftb-colorize
       if [[ -n ${modecolors[fi]-} ]]; then
         ftype=("${(@)fmodes/(#m)*/$(( MATCH & 8#170000 ))}")
@@ -131,7 +177,7 @@ else
       fi
       fcolors=("${(@)fpaths:^fcol}")
     fi
-  fi
+  }
   for k _v in "${(@ps:\2:)_ftb_compcap}"; do
     local -A v=("${(@0)_v}")
     [[ $v[word] == ${first_word:=$v[word]} ]] || same_word=0

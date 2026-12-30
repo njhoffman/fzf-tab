@@ -1953,6 +1953,28 @@
 >C0:{\[0m\[\<FF\>mplain\[0m}
 >C0:{\[0m\[msub\[0m/}
 
+  mkdir -p lcorder && : > lcorder/a.tar.gz && : > lcorder/README.md && : > lcorder/notes.md && : > lcorder/plain
+  comptesteval '_tst() { _files }'
+  comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' '*.gz=<GZ>' '*.tar.gz=<TGZ>' '*README*=<RD>' '*.md=<MD>'"
+  comptest $'tst lcorder/\t'
+  comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' '*.tar.gz=<TGZ>' '*.gz=<GZ>' '*.md=<MD>' '*README*=<RD>' '*.md=<MD2>'"
+  comptest $'tst lcorder/\t'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  rm -rf lcorder
+0:list-colors: the first pattern in the list that matches a name colors it, with or without the module
+>line: {tst lcorder/README.md }{}
+>QUERY:{}
+>C0:{[0m[<RD>mREADME.md[0m}
+>C0:{[0m[<GZ>ma.tar.gz[0m}
+>C0:{[0m[<MD>mnotes.md[0m}
+>C0:{[0m[<FF>mplain[0m}
+>line: {tst lcorder/README.md }{}
+>QUERY:{}
+>C0:{[0m[<MD>mREADME.md[0m}
+>C0:{[0m[<TGZ>ma.tar.gz[0m}
+>C0:{[0m[<MD>mnotes.md[0m}
+>C0:{[0m[<FF>mplain[0m}
+
 
   () {
     emulate -L zsh -o extended_glob

@@ -334,13 +334,26 @@ stopped a single match from completing (0.234.2).
   `*.tar.gz`, a non-extension pattern first, a duplicate, hidden, upper-case and bracketed names).
   A module built before nj.88 keeps working, slower: `build-fzf-tab-module` (its version is unchanged,
   so no rebuild prompt).
-- [ ] **The module and the zsh path color a name several patterns match differently.** (p3) [bug] (added 2026-12-30)
+- [x] **The module and the zsh path color a name several patterns match differently.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 01:09)
   The module takes the first matching pattern in list-colors' order (`*.gz` listed before `*.tar.gz`
   colors `a.tar.gz` as `*.gz`); the zsh path (#607's `-ftb-color-by-name`) takes the longest extension,
   then the other patterns (`*.tar.gz`; `*README*` before `*.md` loses to `*.md` for `README.md`).
   Before #607 the zsh path took whichever key came first in its hash. `ls` (GNU) takes the last match.
   Pick one rule for both (the module's list order is cheapest to match in zsh with the index's idea),
   then a ztst case with a conflict that both passes check.
+  Done (nj.92): list order in both, as the module and zsh's own list (complist) take it; complist
+  checked: `*.gz` before `*.tar.gz` colors a.tar.gz 31, swapped 32 (it reads `*README*` as a literal
+  suffix and matches nothing; fzf-tab, both paths, keeps it a pattern). The zsh path indexes `*.EXT`
+  by place and finds the paths the other patterns match first (the literal suffixes in one union
+  over the base names): 5,000 files with LS_COLORS (596 patterns, 39 others) 1.88 -> 2.05 s. The
+  module, the bulk zsh lookup and the per-file one agree on six orders (scratch harness); a test
+  runs two orders in both passes.
+- [ ] **The module and the zsh path still differ on a directory without `di=` and an empty color.** (p3) [bug] (added 2026-12-30)
+  With no `di=` the module colors directories with its built-in default `1;31` (`defcols` in
+  `modules/Src/fzftab.c`), the zsh path with the name's pattern, else none. An empty color (`*.md=`)
+  matches in the module (`\e[m`, no color, and no later pattern tried) but counts as none in the zsh
+  path, which goes on to `fi` (the nj.89 test expects each). Upstream's behavior in both; pick
+  one per case, then one test for both passes.
 - [x] **An empty list-colors value breaks the zsh path.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 00:47) A `*.md=` (or any
   `KEY=` with nothing after it) in list-colors fails `lib/-ftb-generate-complist:27` with "bad set of
   key/value pairs": `${(@s:=:)...}` drops the empty word, so the pairs are odd, and the completion

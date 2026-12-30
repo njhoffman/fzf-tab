@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.92] - 2026-12-30
+
+### Changed
+
+- Without the C module, a file that several list-colors patterns match takes the first of them
+  in the list, as the module and zsh's own completion list do (`*.gz` listed before `*.tar.gz`
+  colors `a.tar.gz` as `.gz`). It took the longest extension, then any other pattern; a pattern
+  given twice now keeps its first color.
+
 ## [1.3.0+nj.91] - 2026-12-30
 
 ### Fixed
