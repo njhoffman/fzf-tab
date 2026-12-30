@@ -28,18 +28,22 @@ same 88 and 27, none new; the items below came out of it.
   `popup-max-width`), #523 (`popup-smart-tab-bindings`), #542 (the `--style` height adjustment),
   #582 (`active-group-style` combining and `reverse`; the fork adds `italic` to it), #597 and #603
   (in `-ftb-unambiguous-safe` and the fast-path check), #605 (its tests only), #607 (taken in nj.82;
-  `lib/-ftb-colorize` keeps the fork's `fi` line after its `-ftb-color-by-name`).
+  `lib/-ftb-colorize` keeps the fork's `fi` line after its `-ftb-color-by-name`), #606 (nj.83).
   Checked and set aside 2026-12-03: #205 and PR #236 (the prompt moves up after a completion with
   no matches, or on each continuous `/`, with multi-line prompts) do not happen with `~/.shell`'s
   two-line p10k prompt (no-match twice, `/` and Esc in a tmux probe, the prompt row unchanged);
   #394 and PR #499 (an alias's definition in `$desc`) are covered by `~/.shell`'s
   `fzf-tab-preview`, which shows the definition and what it runs.
 
-- [~] **Insert an unambiguous prefix before building the list (upstream PR #606).** (p3) [perf] (added 2026-12-29)
+- [x] **Insert an unambiguous prefix before building the list (upstream PR #606).** (p3) [perf] (added 2026-12-29) (done 2026-12-30 00:00)
   `fzf-tab.zsh` runs `-ftb-generate-complist` (line 225) before the unambiguous fast path (line 272) that
   returns without opening fzf, so a Tab that only inserts a prefix still builds, styles and sorts every
   row. #606 moves the check first (3,000 branches: 724 -> 576 ms upstream). The fork's copy needs its
   own guards kept: #597/#603's `-ftb-unambiguous-safe`, the same-word collapse, and show-after-unambiguous.
+  Done (nj.83): the check runs before split-switches, group-order and the list (with the fork's
+  `$SUFFIX$ISUFFIX` and `-ftb-unambiguous-safe` kept, and #606's distinct-word count for the collapse);
+  group-log and desc-log no longer see such a Tab. The work skipped is the whole build: 2.1 s at 5,000
+  files without the module.
 - [~] **Tab runs through autosuggestions' and fzf's wrappers on every completion.** (p3) [perf] (added 2026-12-29)
   Checked in a fresh `zsh -il` that day: `_ftb_orig_widget` is `fzf-completion` (fzf's key bindings bind
   Tab before fzf-tab loads), and `.fzf-tab-orig-fzf-completion` is a copy of

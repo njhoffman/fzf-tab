@@ -220,6 +220,33 @@ builtin unalias -m '[^+]*'
   emulate -L zsh -o extended_glob
 
   local _ftb_query _ftb_complist=() _ftb_headers=() command opts
+
+  # An unambiguous prefix longer than what was typed: zsh inserts it and fzf does not open. Checked
+  # before the list is built (upstream PR #606), which would be wasted work then: on more than one
+  # match inserting more than one word, as the list's "same word" collapse leaves one row otherwise.
+  # Check for 'force' in compstate[list]:
+  # _approximate sets compstate[list] to "force" when showing corrections.
+  # If we don't check for this, fzf-tab sees an "unambiguous" prefix and exits early,
+  # which falls back to the standard Zsh menu.
+  if (( ! _ftb_continue_last && $#_ftb_compcap > 1 )) \
+    && [[ $compstate[insert] == *"unambiguous" ]] \
+    && [[ -n $compstate[unambiguous] ]] \
+    && [[ "$compstate[unambiguous]" != "$compstate[quote]$IPREFIX$PREFIX$SUFFIX$ISUFFIX$compstate[quote]" ]] \
+    && [[ $compstate[list] != *"force"* ]] \
+    && (( ${#${(@u)${(@)_ftb_compcap##*${nul}word$nul}}} > 1 )) \
+    && -ftb-unambiguous-safe; then
+    compstate[list]=
+    compstate[insert]=unambiguous
+    _ftb_finish=1
+    # show-after-unambiguous (upstream #596): then complete again, which lists the matches of the
+    # longer prefix (_ftb_continue_last skips this path); Esc keeps the prefix, as zsh's own does
+    if -ftb-zstyle -t show-after-unambiguous; then
+      typeset -gi _ftb_continue=1 _ftb_continue_last=1
+      typeset -g _ftb_continue_key=unambiguous
+    fi
+    return 0
+  fi
+
   -ftb-split-switches    # split-switches: a group's switches apart from its other words
   -ftb-order-groups      # group-order: commands, options, the rest, files
   -ftb-generate-complist # sets `_ftb_complist`
@@ -264,28 +291,6 @@ builtin unalias -m '[^+]*'
       fi
       ;;
     *)
-      # Check for 'force' in compstate[list]:
-      # _approximate sets compstate[list] to "force" when showing corrections.
-      # If we don't check for this, fzf-tab sees an "unambiguous" prefix and exits early,
-      # which falls back to the standard Zsh menu.
-      if (( ! _ftb_continue_last )) \
-        && [[ $compstate[insert] == *"unambiguous" ]] \
-        && [[ -n $compstate[unambiguous] ]] \
-        && [[ "$compstate[unambiguous]" != "$compstate[quote]$IPREFIX$PREFIX$SUFFIX$ISUFFIX$compstate[quote]" ]] \
-        && [[ $compstate[list] != *"force"* ]] \
-        && -ftb-unambiguous-safe; then
-        compstate[list]=
-        compstate[insert]=unambiguous
-        _ftb_finish=1
-        # show-after-unambiguous (upstream #596): then complete again, which lists the matches of the
-        # longer prefix (_ftb_continue_last skips this path); Esc keeps the prefix, as zsh's own does
-        if -ftb-zstyle -t show-after-unambiguous; then
-          typeset -gi _ftb_continue=1 _ftb_continue_last=1
-          typeset -g _ftb_continue_key=unambiguous
-        fi
-        return 0
-      fi
-
       -ftb-generate-query      # sets `_ftb_query`
       -ftb-generate-header     # sets `_ftb_headers`
       -ftb-zstyle -s print-query print_query || print_query=alt-enter

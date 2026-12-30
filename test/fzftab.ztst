@@ -87,6 +87,24 @@
 >C1:{dir1/}
 >C1:{dir2/}
 
+  rm -f pre.log
+  comptesteval "unset _ftb_logged_groups; zstyle ':fzf-tab:*' group-log $PWD/pre.log"
+  comptest $': d\t'
+  [[ -s pre.log ]] && print 'logged after the prefix' || print 'no list after the prefix'
+  comptest $': dir\t'
+  comptesteval "zstyle -d ':fzf-tab:*' group-log"
+  [[ -s pre.log ]] && print 'logged after the list'
+  rm -f pre.log
+0:an unambiguous prefix is inserted before the list is built (upstream #606): group-log meets the groups only when the list opens
+>line: {: dir}{}
+>no list after the prefix
+>line: {: dir1/}{}
+>QUERY:{dir}
+>DESCRIPTION:{file}
+>C1:{dir1/}
+>C1:{dir2/}
+>logged after the list
+
   comptesteval '_tst() { compadd ".#abc" ".#def" ".#hij" }'
   comptest $'tst ".#"\t'
 0:unambiguous prefix in quote string

@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.83] - 2026-12-30
+
+### Changed
+
+- A Tab that only inserts an unambiguous prefix no longer builds the list first (upstream PR
+  #606): the groups are not split, reordered or styled for a list that never opens. group-log
+  and desc-log now record a list's groups when it is built, not on such a Tab.
+
 ## [1.3.0+nj.82] - 2026-12-29
 
 ### Fixed

@@ -275,7 +275,8 @@ zstyle ':fzf-tab:*' group-row-source '*process*' 'fzx rows ps:user' '*unit*' 'fz
 zstyle ':fzf-tab:*' group-row-source-timeout 2
 ```
 
-Every group name met, for a tool that assigns colors to them:
+Every group name met, for a tool that assigns colors to them (met when the list is built: a Tab
+that only inserts an unambiguous prefix builds none):
 
 ```zsh
 # each new NAME<TAB>COMMAND<TAB>DATE (the group's plain name, the command completed) appended to
