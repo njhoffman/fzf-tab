@@ -53,6 +53,11 @@ same 88 and 27, none new; the items below came out of it.
   not change this setup. `fzf-completion` is what keeps fzf's `**` trigger working under fzf-tab, so
   dropping it is a decision for `~/.shell`, not a fix: measure what the wrappers cost first, then
   choose between copying the builtin (losing `**`) and an `**` check in fzf-tab itself.
+  Measured 2026-12-30 in a fresh `zsh -il` (20 calls each, per call): no match, 51.6 ms through the
+  copied chain against 34.5 ms through `.expand-or-complete` itself; `ls /usr/share/zon`, 23.5 against
+  17.8 ms. `fzf-completion` alone costs the same as the chain (52.0, 26.2 ms): the time is
+  fzf-completion's and fast-syntax-highlighting's `expand-or-complete` wrapper under it, not
+  autosuggestions'. 6-17 ms per completion round; waiting on the choice of fix.
 
 - [x] **Take upstream PR #605's unclosed-quote tests.** (p3) [test] (done 2026-11-27 00:21) #605 (open, stacked on #603)
   fixes Tab doing nothing in an unclosed quote (`tst "foo bar<Tab>` with matches `foo bar1`, `foo
