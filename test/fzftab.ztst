@@ -2633,6 +2633,16 @@
 >line: {tst }{}
 >restored
 
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command escfzf; zstyle ':fzf-tab:*' fzf-preview 'print x'"
+  comptesteval "zstyle ':completion:*:descriptions' format '[%d]'; zstyle ':fzf-tab:*' show-group full"
+  comptesteval "zstyle ':fzf-tab:*' prompt-group-color yes; escfzf() { command cat >/dev/null; return 130 }"
+  comptesteval "_tst() { local e; _description g e 'some group'; compadd \"\$e[@]\" alpha beta }"
+  comptest $'tst \t'
+  comptesteval "zstyle -d ':fzf-tab:*' show-group; zstyle -d ':completion:*:descriptions' format"
+  comptesteval "zstyle -d ':fzf-tab:*' prompt-group-color; zstyle -d ':fzf-tab:*' fzf-preview; zstyle -d ':fzf-tab:*' fzf-command; zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+0:Escape with a preview and prompt-group-color inserts nothing (no _entry=... on fzf's output)
+>line: {tst }{}
+
   mkdir -p $PWD/tmpx-fzf-tab-$USER
   : > $PWD/tmpx-fzf-tab-$USER/compcap.999999999
   : > $PWD/tmpx-fzf-tab-$USER/fzf-999999999

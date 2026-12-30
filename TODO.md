@@ -546,9 +546,11 @@ stopped a single match from completing (0.234.2).
 
 ## Popup and module robustness
 
-- [~] **`_entry=[group name]` printed under the prompt.** (p2) [bug] (added 2026-12-30) `lib/-ftb-fzf` declares `local _entry` twice.
+- [x] **`_entry=[group name]` printed under the prompt.** (p2) [bug] (added 2026-12-30) (done 2026-12-30 17:27) `lib/-ftb-fzf` declares `local _entry` twice.
   Lines 117 and 171 are in one function scope: zsh prints a parameter a second `local NAME` finds
   already declared. Shows with a preview and prompt-group-color or prompt-group-label.
+  Done (nj.97): declared once, at the top. It came out ahead of fzf's result: on Escape it was inserted
+  as the query, and after a pick the expect key (continuous-trigger, accept-line) was missed.
 - [~] **Focus events show as IOIO at the prompt again.** (p2) [bug] (added 2026-12-30) Reported by Nick; nj.17's fix no longer covers it.
 - [x] **Popup width counts bytes above 500 rows.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 17:27) Non-ASCII rows make the popup too wide.
   `lib/ftb-tmux-popup:126-127` (the FIXME is there): the perl branch's `length()` runs on undecoded
