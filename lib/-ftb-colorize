@@ -1,44 +1,33 @@
 #!/hint/zsh
+# -ftb-colorize PATH: list-colors for a file row the bulk lookup leaves to it (a symlink, or every row
+# when a path cannot be stat'ed), in the caller's dpre (the name's color) and, for a symlink, dlink
+# (its target's text in the target's color). As zsh's own list (complist) and the C module: a
+# symlink's name in ln, a broken one's in or (ln's color by default), with ln=target in its target's
+# colors; the target in the colors of what the link leads to (stat'ed through the link, so a
+# relative target is found from the link's directory), then the target's name, then fi; a missing
+# target in or.
 emulate -L zsh -o cbases -o octalzeroes
-
 local REPLY
-local -a reply stat lstat
-
-# fzf-tab-lscolors::match-by $1 lstat follow
-zstat -A lstat -L -- $1
-# follow symlink
-(( (lstat[3] & 0170000) == 0120000 )) && zstat -A stat -- $1 2>/dev/null
-
-# found: a color was found, possibly empty (`di=`, `*.md=`: no color, nothing tried after it)
-local -i found=0
+local -a stat lstat
+zstat -A lstat -L -- $1 2>/dev/null || return 1
 if (( (lstat[3] & 0170000) == 0120000 )); then
-  fzf-tab-lscolors::from-mode "$1" "$lstat[3]" $stat[3]
-  [[ -n $REPLY ]] && found=1
-else
-  -ftb-mode-color $lstat[3] && found=1
-fi
-# fall back to name
-(( found )) || { -ftb-color-by-name $1 && found=1 }
-# a regular file no name pattern colors: list-colors' fi, as the C module and ls use it (the
-# vendored library gives regular files no mode color)
-(( found )) || { (( (lstat[3] & 0170000) == 0100000 )) && REPLY=${modecolors[fi]-} }
-
-# If this is a symlink
-if [[ -n $lstat[14] ]]; then
-  local sym_color=$REPLY
-  local rsv_color=$REPLY
-  local rsv=$lstat[14]
-  # If this is not a broken symlink
-  if [[ -e $rsv ]]; then
-    # fzf-tab-lscolors::match-by $rsv stat
-    zstat -A stat -- $rsv
-    # its target's type, else its name
-    -ftb-mode-color $stat[3] || -ftb-color-by-name $rsv || REPLY=
-    rsv_color=$REPLY
+  local -i ok=0
+  zstat -A stat -- $1 2>/dev/null && ok=1
+  if (( ! ok )); then
+    REPLY=${modecolors[or]-}
+  elif [[ ${modecolors[ln]-} == target ]]; then
+    -ftb-file-color $stat[3] $1
+  else
+    REPLY=${modecolors[ln]-}
   fi
-  dpre=$'\033[0m\033['$sym_color'm'
-  dsuf+=$'\033[0m -> \033['$rsv_color'm'$rsv$'\033[0m'
-else
   dpre=$'\033[0m\033['$REPLY'm'
-  dsuf=$'\033[0m'$dsuf
+  if (( ok )); then
+    -ftb-file-color $stat[3] $lstat[14]
+  else
+    REPLY=${modecolors[or]-}
+  fi
+  dlink=$'\033['$REPLY'm'$lstat[14]$'\033[0m'
+else
+  -ftb-file-color $lstat[3] $1
+  dpre=$'\033[0m\033['$REPLY'm'
 fi

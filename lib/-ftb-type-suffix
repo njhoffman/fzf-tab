@@ -1,0 +1,23 @@
+#!/hint/zsh
+# -ftb-type-suffix MODE PATH: REPLY = the character LIST_TYPES shows after a file of this lstat mode
+# (zsh's file_type: / * @ | = # %), status 1 for none (a plain file). With list-colors' ln=target a
+# symlink shows its target's, a broken one @, as the C module's get_suffix does.
+emulate -L zsh
+local -i m=$1
+REPLY=
+case $(( m & 8#170000 )) in
+  $(( 8#040000 )) ) REPLY=/ ;;
+  $(( 8#120000 )) )
+    REPLY=@
+    if [[ ${modecolors[ln]-} == target ]]; then
+      local -a st=()
+      zstat -A st -- $2 2>/dev/null && { -ftb-type-suffix $st[3] $2; return }
+    fi ;;
+  $(( 8#010000 )) ) REPLY='|' ;;
+  $(( 8#140000 )) ) REPLY='=' ;;
+  $(( 8#060000 )) ) REPLY='#' ;;
+  $(( 8#020000 )) ) REPLY=% ;;
+  $(( 8#100000 )) ) (( m & 8#111 )) && REPLY='*' ;;
+  * ) REPLY='?' ;;
+esac
+[[ -n $REPLY ]]

@@ -422,6 +422,19 @@ fzf-tab is shipped with a binary module to speed up this process. You can build 
 
 In this fork, `FZF_TAB_NO_MODULE=1` (set before fzf-tab loads) keeps the built module unloaded, for the pure zsh path; the test runner uses it to run the suite both ways.
 
+Both ways show a file row the same:
+
+- **Suffix**: with `LIST_TYPES` set, the type's character after the name, as zsh's own list shows
+  it (`/` `*` `@` `|` `=` `#` `%`). A plain file gets none.
+- **Symlink target**: a symlink is followed by ` -> TARGET`, with or without `list-colors`.
+- **Colors**, with `list-colors` set, as zsh's own list takes them:
+  - The type's color, then the first name pattern in the list that matches, then `fi`.
+  - Colors for types the list leaves out come from complist's defaults.
+  - A symlink's name is in `ln`; a broken one is in `or`, which falls back to `ln`'s color.
+  - With `ln=target`, a symlink is colored as its target.
+  - The target after the arrow is in the colors of what the link leads to, then its own name.
+    A missing target is in `or`.
+
 # Difference from other plugins
 
 fzf-tab doesn't do "complete", it just shows you the results of the default completion system.

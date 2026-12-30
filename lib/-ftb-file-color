@@ -1,0 +1,10 @@
+#!/hint/zsh
+# -ftb-file-color MODE NAME: REPLY = list-colors' color for a file of this st_mode that is not a
+# symlink: its type's, then NAME's patterns, then fi for a regular file. A color found empty (`di=`,
+# `*.md=`) is no color, with nothing tried after it.
+emulate -L zsh -o cbases -o octalzeroes
+-ftb-mode-color $1 && return
+-ftb-color-by-name $2 && return
+REPLY=
+(( ($1 & 0170000) == 0100000 )) && REPLY=${modecolors[fi]-}
+return 0

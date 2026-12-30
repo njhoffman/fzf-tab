@@ -7,6 +7,26 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.96] - 2026-12-30
+
+### Fixed
+
+- Symlink rows, with or without the C module:
+  - A relative target (`link -> notes.md`) is now found from the link's directory, so it shows in
+    the target's colors, not the link's.
+  - The module colored the target by the link's name; it now uses the target's own name.
+  - A broken link's name is in `or` (`ln`'s color when unset), and its target in `or`.
+  - The module no longer keeps an `or` color from an earlier `list-colors`, and no longer colors
+    the target when `list-colors` is unset.
+  - With `ln=target`, the zsh path now colors the link as its target.
+  - The ` -> TARGET` arrow now always shows: the zsh path showed it only with `list-colors`, and
+    dropped it with `LIST_TYPES` off.
+- File rows' `LIST_TYPES` suffix without the C module:
+  - Executables show `*`, and fifos, sockets and devices `|` `=` `#` `%`, as the module and zsh's
+    own list do.
+  - A symlink to a directory shows `@`, not `/`.
+  - The module no longer adds a space after a plain file's name.
+
 ## [1.3.0+nj.95] - 2026-12-30
 
 ### Added

@@ -123,6 +123,9 @@ int compile_patterns(char* nam, char** list_colors)
     for (i = 0; i < NUM_COLS; i++) {
         if (defcols[i]) {
             strcpy(mode_color[i], defcols[i]);
+        } else {
+            // (fork) no default: nothing from an earlier list-colors
+            mode_color[i][0] = '\0';
         }
     }
     // empty array, just return
@@ -189,6 +192,10 @@ int compile_patterns(char* nam, char** list_colors)
         }
         ext_cnt = j + 1;
     }
+    // a broken symlink with no or: ln's color, as zsh's own list (complist) (fork)
+    if (mode_color[COL_OR][0] == '\0') {
+        strcpy(mode_color[COL_OR], strpfx(mode_color[COL_LN], "target") ? defcols[COL_LN] : mode_color[COL_LN]);
+    }
     return 0;
 }
 
@@ -206,8 +213,11 @@ static char get_suffix(char* file, const struct stat* sb)
         } else {
             return '@';
         }
-    else
-        return file_type(filemode);
+    else {
+        // a plain file: no suffix (zsh's own list shows a space, to line its columns up) (fork)
+        char c = file_type(filemode);
+        return c == ' ' ? '\0' : c;
+    }
 }
 
 const char* get_color(char* file, const struct stat* sb)
@@ -266,6 +276,10 @@ const char* colorize_from_mode(char* file, const struct stat* sb)
             }
             return get_color(file, &sb2);
         } else {
+          // a broken link: or, as zsh's own list (fork)
+          if (stat(file, &sb2) == -1) {
+              return mode_color[COL_OR];
+          }
           return mode_color[COL_LN];
         }
     }
@@ -436,12 +450,14 @@ static struct file_color* fzf_tab_colorize(char* file)
         symlink = zshcalloc(PATH_MAX);
         size_t end = readlink(file, symlink, PATH_MAX);
         symlink[end] = '\0';
-        if (stat(file, &sb) == -1) {
+        // (fork) no list-colors: no color; a missing target in or; else the colors of what the link
+        // leads to, then the target's own name (not the link's)
+        if (pat_cnt == 0) {
+            symcolor = NULL;
+        } else if (stat(file, &sb) == -1) {
             symcolor = mode_color[COL_OR];
         } else {
-            char tmp[PATH_MAX];
-            realpath(file, tmp);
-            symcolor = get_color(file, &sb);
+            symcolor = get_color(symlink, &sb);
         }
     }
 
@@ -455,7 +471,10 @@ static struct file_color* fzf_tab_colorize(char* file)
 
     fc->suffix = ztrdup(suffix);
 
-    if (symlink != NULL) {
+    if (symlink != NULL && symcolor == NULL) {
+        fc->sc = ztrdup(symlink);
+        free(symlink);
+    } else if (symlink != NULL) {
         fc->sc = ftb_strcat(NULL, 7, mode_color[COL_LC], symcolor, mode_color[COL_RC],
                               symlink, mode_color[COL_LC], "0", mode_color[COL_RC]);
         free(symlink);

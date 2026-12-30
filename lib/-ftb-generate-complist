@@ -60,6 +60,8 @@ else
     for mkey mval in di '1;31' ln '1;36' pi 33 so '1;35' bd '1;33' cd '1;33' su '37;41' sg '30;43' ex '1;32'; do
       (( $+modecolors[$mkey] )) || modecolors[$mkey]=$mval
     done
+    # a broken symlink: or, else ln's color (complist's default; ln=target: ln's default)
+    [[ -n ${modecolors[or]-} ]] || modecolors[or]=${${modecolors[ln]:#target}:-1;36}
   fi
 fi
 
@@ -104,19 +106,50 @@ else
   # a path cannot be stat'ed. fcolors: path -> color, \1 for a symlink
   local -A fcolors=()
   local soh=$'\1'
+  # with list-colors, fmode: every file row's path -> its lstat mode, in one zstat (the colors'
+  # bulk lookup uses it too); fsuf: path -> LIST_TYPES' character, by distinct mode (a call per
+  # path only for a symlink with ln=target). Both empty when a path cannot be stat'ed: then each
+  # row is stat'ed by itself. Without list-colors each row is tested by itself (5,000 files: the
+  # bulk zstat 140 ms, the tests 40)
+  local -A fmode=() fsuf=()
+  local fm dlink
+  local -a fst
+  # (a flag: $#fmode counts an associative array's entries by walking it, on every row)
+  local -i have_fmode=0
+  (( $#list_colors )) && () {
+    local -a frows=("${(@M)_ftb_compcap:#*${nul}realdir$nul*}") fp fw fm fc
+    (( $#frows )) || return 0
+    local -i _i=0
+    fw=("${(@Q)${(@)frows##*${nul}word$nul}}")
+    fp=("${(@)${(@)frows##*${nul}realdir$nul}%%$nul*}")
+    fp=("${(@)fp/(#m)*/$MATCH${fw[++_i]}}")
+    zstat -L -N -A fm +mode -- "${(@)fp}" 2>/dev/null || return 0
+    (( $#fm == $#fp )) || return 0
+    fmode=("${(@)fp:^fm}")
+    have_fmode=1
+    [[ $options[list_types] == on ]] || return 0
+    local m p
+    local -A mchar=()
+    for m in ${(u)fm}; do
+      -ftb-type-suffix $m
+      mchar[$m]=$REPLY
+    done
+    fc=("${(@)fm/(#m)*/${mchar[$MATCH]}}")
+    fsuf=("${(@)fp:^fc}")
+    if [[ ${modecolors[ln]-} == target ]]; then
+      for p in ${(k)fmode[(R)<->]}; do
+        (( (fmode[$p] & 8#170000) == 8#120000 )) || continue
+        -ftb-type-suffix $fmode[$p] $p
+        fsuf[$p]=$REPLY
+      done
+    fi
+  }
   # (in a function of its own: its big expansions hold heap memory until it returns, which would
   # slow every expansion of the row loop below)
-  (( $#list_colors )) && () {
-    local -a frows=("${(@M)_ftb_compcap:#*${nul}realdir$nul*}")
-    local -a fpaths=() fmodes=() fcol=() fext=() ftype=()
+  (( $#list_colors && have_fmode )) && () {
+    # (an associative array's keys and values come in the same order)
+    local -a fpaths=("${(@k)fmode}") fmodes=("${(@v)fmode}") fcol=() fext=() ftype=()
     local -i _i=0
-    if (( $#frows )); then
-      fcol=("${(@Q)${(@)frows##*${nul}word$nul}}")
-      # (realdir: the value after the last \0realdir\0)
-      fpaths=("${(@)${(@)frows##*${nul}realdir$nul}%%$nul*}")
-      fpaths=("${(@)fpaths/(#m)*/$MATCH${fcol[++_i]}}")
-      zstat -L -N -A fmodes +mode -- "${(@)fpaths}" 2>/dev/null || fmodes=()
-    fi
     if (( $#fpaths && $#fmodes == $#fpaths )); then
       local mode
       local -A mcolor=()
@@ -201,24 +234,46 @@ else
     dsuf='' dpre=''
     if (( $+v[realdir] )); then
       filepath=$v[realdir]${(Q)v[word]}
-      if [[ -d $filepath ]]; then
-        dsuf=/
+      fm= dlink=
+      if (( ! $#list_colors )); then
+        # no list-colors: the type's character from tests (-x: by the user, not the mode's x bits)
+        if [[ -L $filepath ]]; then
+          fst=()
+          zstat -L -A fst +link -- $filepath 2>/dev/null && dlink=$fst[1]
+          dsuf=@
+        elif [[ -d $filepath ]]; then dsuf=/
+        elif [[ -f $filepath ]]; then [[ -x $filepath ]] && dsuf='*'
+        elif [[ -p $filepath ]]; then dsuf='|'
+        elif [[ -S $filepath ]]; then dsuf='='
+        elif [[ -b $filepath ]]; then dsuf='#'
+        elif [[ -c $filepath ]]; then dsuf=%
+        fi
+        [[ $options[list_types] == on ]] || dsuf=
+      # its lstat mode: from the bulk zstat, else by itself (a missing path has none)
+      elif (( have_fmode )); then
+        fm=${fmode[$filepath]-}
+      else
+        fst=()
+        zstat -L -A fst -- $filepath 2>/dev/null && fm=$fst[3]
       fi
-      # add color and resolve symlink if have list-colors
-      # detail: http://zsh.sourceforge.net/Doc/Release/Zsh-Modules.html#The-zsh_002fcomplist-Module
-      if (( $#list_colors )) && [[ -a $filepath || -L $filepath ]]; then
+      if [[ -n $fm ]]; then
+        # list-colors (detail: zshmodules(1), The zsh/complist Module): the name's color, and a
+        # symlink's target in its own; the bulk lookup's, else -ftb-colorize's (dpre, dlink)
         if [[ ${fcolors[$filepath]-$soh} != $soh ]]; then
-          dpre=$'\033[0m\033['$fcolors[$filepath]'m' dsuf=$'\033[0m'$dsuf
+          dpre=$'\033[0m\033['$fcolors[$filepath]'m'
         else
           -ftb-colorize $filepath
         fi
         colorful=1
-      elif [[ -L $filepath ]]; then
-        dsuf=@
+        # LIST_TYPES: the type's character, as zsh's own list shows it (none for a plain file)
+        if (( have_fmode )); then
+          dsuf=${fsuf[$filepath]-}
+        elif [[ $options[list_types] == on ]]; then
+          -ftb-type-suffix $fm $filepath && dsuf=$REPLY
+        fi
       fi
-      if [[ $options[list_types] == off ]]; then
-        dsuf=''
-      fi
+      # then a symlink's target: always shown
+      dsuf=${dpre:+$'\033[0m'}$dsuf${dlink:+ -> $dlink}
     fi
 
     # add color to description if they have group index

@@ -1474,7 +1474,9 @@
 
   (
     fpath=($ZTST_srcdir/../lib $fpath)
-    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
+    autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color -ftb-type-suffix
+    # (fzf-tab.zsh loads zstat: the file rows' modes)
+    zmodload -F zsh/stat b:zstat
     local bs=$'\b' _ftb_curcontext=icons
     local -Ua _ftb_groups=('file' 'builtin')
     local -a _ftb_compcap=(
@@ -1498,7 +1500,7 @@
     # with list-colors the / comes with a reset of its own, which would undo the name's color
     # (-ftb-colorize as it is for a directory, without zstat and the ls-colors library)
     zstyle ':completion:*' list-colors 'di=32'
-    -ftb-colorize() { dpre=$'\e[0m\e[32m' dsuf=$'\e[0m'$dsuf }
+    -ftb-colorize() { dpre=$'\e[0m\e[32m' }
     () { . $ZTST_srcdir/../lib/-ftb-generate-complist
       print -rl -- ${(MV)${_ftb_complist//$'\0'/|}:#*gamma*} }
     zstyle -d ':completion:*' list-colors
@@ -2135,10 +2137,9 @@
   mkdir -p lcdef/adir && : > lcdef/notes.md && : > lcdef/plain && : > lcdef/run.sh && chmod +x lcdef/run.sh
   comptesteval '_tst() { _files }'
   comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' '*.md=<MD>'"
-  # (the module puts LIST_TYPES' * after an executable's name, the zsh path does not: a TODO item)
-  comptest $'tst lcdef/\t' | sed 's/0m\*}$/0m}/'
+  comptest $'tst lcdef/\t'
   comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' 'di=' 'ex=' '*.md=' '*.md=<MD2>'"
-  comptest $'tst lcdef/\t' | sed 's/0m\*}$/0m}/'
+  comptest $'tst lcdef/\t'
   comptesteval "zstyle -d ':completion:*:default' list-colors"
   rm -rf lcdef
 0:list-colors as zsh's own list takes it, with or without the module: complist's colors for the types it leaves out (di 1;31, ex 1;32), and an empty color is found (no color, not fi)
@@ -2147,13 +2148,13 @@
 >C0:{[0m[1;31madir[0m/}
 >C0:{[0m[<MD>mnotes.md[0m}
 >C0:{[0m[<FF>mplain[0m}
->C0:{[0m[1;32mrun.sh[0m}
+>C0:{[0m[1;32mrun.sh[0m*}
 >line: {tst lcdef/adir/}{}
 >QUERY:{}
 >C0:{[0m[madir[0m/}
 >C0:{[0m[mnotes.md[0m}
 >C0:{[0m[<FF>mplain[0m}
->C0:{[0m[mrun.sh[0m}
+>C0:{[0m[mrun.sh[0m*}
 
   mkdir -p lcper/adir && : > lcper/notes.md && : > lcper/plain && ln -s notes.md lcper/link && ln -s nowhere lcper/broken
   comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' 'di=<DI>' 'ln=<LN>' 'or=<OR>' '*.md=<MD>'"
@@ -2168,6 +2169,49 @@
 >C0:{gone}
 >C0:{[0m[<MD>mnotes.md[0m}
 >C0:{[0m[<FF>mplain[0m}
+
+  mkdir -p lcsym/adir && : > lcsym/notes.md && : > lcsym/plain && : > lcsym/run.sh && chmod +x lcsym/run.sh
+  ln -s notes.md lcsym/link && ln -s adir lcsym/dlink && ln -s nowhere lcsym/broken
+  comptesteval '_tst() { compadd -f -p lcsym/ -- adir notes.md plain run.sh link dlink broken }'
+  comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' 'di=<DI>' 'ln=<LN>' 'or=<OR>' '*.md=<MD>'"
+  comptest $'tst lcsym/\t' | grep C0 | sed 's/^/[colors] /'
+  comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' 'di=<DI>' 'ln=target' '*.md=<MD>'"
+  comptest $'\C-utst lcsym/\t' | grep C0 | sed 's/^/[target] /'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  comptest $'\C-utst lcsym/\t' | grep C0 | sed 's/^/[none] /'
+  comptesteval 'unsetopt list_types'
+  comptest $'\C-utst lcsym/\t' | grep C0 | sed 's/^/[no types] /'
+  comptesteval 'setopt list_types'
+  rm -rf lcsym
+0:symlinks (relative ones, found from the link's directory): the name in ln (broken: or), the type suffix, the target after an arrow in its own colors; the same with or without the module
+>[colors] C0:{[0m[<DI>madir[0m/}
+>[colors] C0:{[0m[<OR>mbroken[0m@ -> [<OR>mnowhere[0m}
+>[colors] C0:{[0m[<LN>mdlink[0m@ -> [<DI>madir[0m}
+>[colors] C0:{[0m[<LN>mlink[0m@ -> [<MD>mnotes.md[0m}
+>[colors] C0:{[0m[<MD>mnotes.md[0m}
+>[colors] C0:{[0m[<FF>mplain[0m}
+>[colors] C0:{[0m[1;32mrun.sh[0m*}
+>[target] C0:{[0m[<DI>madir[0m/}
+>[target] C0:{[0m[1;36mbroken[0m@ -> [1;36mnowhere[0m}
+>[target] C0:{[0m[<DI>mdlink[0m/ -> [<DI>madir[0m}
+>[target] C0:{[0m[<FF>mlink[0m -> [<MD>mnotes.md[0m}
+>[target] C0:{[0m[<MD>mnotes.md[0m}
+>[target] C0:{[0m[<FF>mplain[0m}
+>[target] C0:{[0m[1;32mrun.sh[0m*}
+>[none] C0:{adir/}
+>[none] C0:{broken@ -> nowhere}
+>[none] C0:{dlink@ -> adir}
+>[none] C0:{link@ -> notes.md}
+>[none] C0:{notes.md}
+>[none] C0:{plain}
+>[none] C0:{run.sh*}
+>[no types] C0:{adir}
+>[no types] C0:{broken -> nowhere}
+>[no types] C0:{dlink -> adir}
+>[no types] C0:{link -> notes.md}
+>[no types] C0:{notes.md}
+>[no types] C0:{plain}
+>[no types] C0:{run.sh}
 
 
   () {

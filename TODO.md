@@ -360,7 +360,7 @@ stopped a single match from completing (0.234.2).
   when list-colors is set, and `-ftb-mode-color` (new) and `-ftb-color-by-name` report an empty
   color as found; the vendored from-mode could not tell `di=` from no di (and gave such a directory
   the ex color). Module, bulk zsh and per-file zsh agree on 10 orders; a test runs both passes.
-- [ ] **Symlink rows: the zsh path resolves a relative target from the current directory, and the module colors the target by the link's name.** (p3) [bug] (added 2026-12-30)
+- [x] **Symlink rows: the zsh path resolves a relative target from the current directory, and the module colors the target by the link's name.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 02:29)
   `lib/-ftb-colorize`: `rsv=$lstat[14]` is the link's text (`notes.md`), stat'ed and tested (`-e`) from
   the shell's directory, not the link's: a relative link's target is not found, and the arrow shows
   it in the link's own color (`link -> notes.md` in `<LN>`, not `<MD>`). The module (`fzf_tab_colorize`)
@@ -368,11 +368,18 @@ stopped a single match from completing (0.234.2).
   a broken link's name with `ln` (zsh: `or`), and adds `@`. Pick what ls does (the target by its own
   name and type, a broken link `or`), fix both, then a symlink case in the per-file test (nj.94's
   list-colors tests; the case was dropped because the paths differ).
-- [ ] **The zsh path shows no `*` after an executable's name.** (p3) [bug] (added 2026-12-30)
+  Done (nj.96): both paths stat the target through the link and color it by its own type, then its
+  own name; a broken link's name and target in or (ln's color when unset). The arrow always shows.
+  Test: relative links, a link to a directory and a broken one, with list-colors, ln=target, none,
+  and LIST_TYPES off; both passes give the same rows.
+- [x] **The zsh path shows no `*` after an executable's name.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 02:29)
   The module adds LIST_TYPES' suffix for an executable (`run.sh*`, `get_suffix` in fzftab.c), as zsh's
   own list does; the zsh path adds `/` and `@` but not `*` (`lib/-ftb-generate-complist`'s suffix
   for file rows). The nj.94 test strips it. Add it when LIST_TYPES is set (and `=`, `|`, `#`, `%`
   for sockets, fifos and devices, as `get_suffix` gives them), then drop the test's sed.
+  Done (nj.96): `-ftb-type-suffix` (zsh's file_type, by distinct mode over the bulk zstat with
+  list-colors, by file tests without); a plain file gets none in both paths (the module's space
+  dropped); a symlink to a directory shows @. 5,000 files: 350 ms without list-colors (310 before).
 - [x] **An empty list-colors value breaks the zsh path.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 00:47) A `*.md=` (or any
   `KEY=` with nothing after it) in list-colors fails `lib/-ftb-generate-complist:27` with "bad set of
   key/value pairs": `${(@s:=:)...}` drops the empty word, so the pairs are odd, and the completion
