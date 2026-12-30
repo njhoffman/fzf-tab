@@ -544,6 +544,19 @@ stopped a single match from completing (0.234.2).
   and the notice's flag must be set in the shell (the old code fails there; under debug-command the
   old `-ftb-fzf` never read the version, so the count alone would not tell them apart).
 
+## Popup and module robustness
+
+- [ ] **Popup width counts bytes above 500 rows.** (p3) [bug] (added 2026-12-30) Non-ASCII rows make the popup too wide.
+  `lib/ftb-tmux-popup:126-127` (the FIXME is there): the perl branch's `length()` runs on undecoded
+  bytes, so two CJK characters count 6 columns, where the zsh loop for shorter lists counts 4
+  (`${(m)#}`); accents and icons are over-counted too. Suggested: `perl -CS`, plus one column per
+  `\p{East_Asian_Width=W}`/`F` character; test a list of over 500 rows against the zsh loop's width.
+- [ ] **A failed `readlink` in the module writes out of bounds.** (p3) [bug] (added 2026-12-30) `readlink`'s -1 is not checked.
+  `modules/Src/fzftab.c:451-452`: the result goes into a `size_t` and then `symlink[end] = '\0'`, so
+  a link removed or replaced between the `lstat` and the `readlink` writes before the buffer, in the
+  user's shell. Read from the code, not reproduced (a narrow race). Upstream's code too. Suggested:
+  an `ssize_t`, `PATH_MAX - 1` as the size, and an empty target on -1.
+
 ## Setup and ~/.shell's fzf-tab config
 
 - [x] **zinit loads a separate clone, not this checkout.** (p2) [chore] (added 2026-12-30) (done 2026-12-30 00:37)
