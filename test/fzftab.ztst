@@ -1953,6 +1953,31 @@
 
   () {
     emulate -L zsh
+    local tmp_dir pid=$$ bs=$'\b' n
+    for n in 10 10001; do
+      # (a directory per run: the switcher keeps the current group there)
+      tmp_dir=$ZTST_tmp/switch-backslash-$n
+      mkdir -p $tmp_dir
+      print -rl -- \
+        $'\e[0mgroup one  \e[00m\e[0mgroup two\e[00m' \
+        1${bs}$'\e[0m-w'{1..$n}$'\0w\0' \
+        2${bs}$'\e[0m-a\\cb\0a\\cb\0' \
+        2${bs}$'\e[0m-t\\tz\\\\\0t\0' \
+        2${bs}$'\e[0m-after\0after\0' \
+        > $tmp_dir/completions.$pid
+      print -rl -- 'group one' 'group two' > $tmp_dir/groups.$pid
+      local -a switched=("${(@f)$(
+        $commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 bold $tmp_dir -1
+      )}")
+      print -r -- "$n rows:" "${(@q+)switched[2,-1]}"
+    done
+  }
+0:group switching prints rows as they are: a backslash in a row is not an escape (\c cut the list off), with or without grep
+>10 rows: $'2\C-H\C-[[0m-a\\cb\C-@a\\cb\C-@' $'2\C-H\C-[[0m-t\\tz\\\\\C-@t\C-@' $'2\C-H\C-[[0m-after\C-@after\C-@'
+>10001 rows: $'2\C-H\C-[[0m-a\\cb\C-@a\\cb\C-@' $'2\C-H\C-[[0m-t\\tz\\\\\C-@t\C-@' $'2\C-H\C-[[0m-after\C-@after\C-@'
+
+  () {
+    emulate -L zsh
     local tmp_dir=$ZTST_tmp/active-style-combos
     local pid=$$ bs=$'\b' style
     mkdir -p $tmp_dir

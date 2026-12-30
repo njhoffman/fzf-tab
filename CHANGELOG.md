@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.87] - 2026-12-30
+
+### Fixed
+
+- Switching groups read backslashes in rows as escapes: a `\c` in a file name or description cut
+  the list off there, and `\t`, `\e` or `\\` were rewritten.
+
 ## [1.3.0+nj.86] - 2026-12-30
 
 ### Fixed

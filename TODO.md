@@ -462,11 +462,13 @@ stopped a single match from completing (0.234.2).
 
 ## Group switching
 
-- [ ] **A group switch reads backslashes in rows: `\c` cuts the list off.** (p2) [bug] (added 2026-12-30)
+- [x] **A group switch reads backslashes in rows: `\c` cuts the list off.** (p2) [bug] (added 2026-12-30) (done 2026-12-30 00:37)
   `lib/ftb-switch-group:146,148` print the rows with `print -l --`, without `-r`: a row `a\cb` ends the
   output there (the rows after it gone), and `\t`, `\e`, `\\`, `\0NN` in a file name or description are
   rewritten. Reproduced in the deep scan of 2026-12-30. Upstream's lines (58, 60). Fix: `print -rl --`
   in both, and line 19's; a test with a row `a\cb` before another.
+  Done (nj.87): `print -rl` in all three; the test switches to a group with `a\cb`, `t\tz\\` and a row
+  after them, at 10 rows and at 10,001 (the grep branch). Before: the list ended at `-a`.
 
 ## Performance
 

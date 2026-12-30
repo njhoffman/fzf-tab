@@ -16,7 +16,7 @@ local bs=$'\b'
 # field is hidden by fzf, but remains stable when group colors are identical.
 local -Ua group_ids
 if (( $#list > 10000 && $+commands[grep] )); then
-  group_ids=(${(f)"$(print -l -- ${list:$header_lines} | command grep -a -o $'^[0-9][0-9]*\b')"})
+  group_ids=(${(f)"$(print -rl -- ${list:$header_lines} | command grep -a -o $'^[0-9][0-9]*\b')"})
   group_ids=("${(@)group_ids%$bs}")
 else
   local item
@@ -143,7 +143,7 @@ if (( header_lines != 0 )); then
 fi
 
 if (( $#list > 10000 && $+commands[grep] )); then
-  print -l -- ${list:$header_lines} | command grep -a -- "^$current_marker"
+  print -rl -- ${list:$header_lines} | command grep -a -- "^$current_marker"
 else
-  print -l -- ${(M)${list:$header_lines}:#${current_marker}*}
+  print -rl -- ${(M)${list:$header_lines}:#${current_marker}*}
 fi
