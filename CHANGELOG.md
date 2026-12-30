@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.95] - 2026-12-30
+
+### Added
+
+- A justfile: `just test` (both passes; one with `test-zsh` or `test-module`), `just lint` (the
+  zsh sources' syntax), `just build-module` and `just version`.
+
 ## [1.3.0+nj.94] - 2026-12-30
 
 ### Fixed

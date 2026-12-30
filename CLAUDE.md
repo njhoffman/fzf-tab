@@ -16,12 +16,15 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
 
 ## Commands
 
-- `cd test && zsh -f ./runtests.zsh fzftab.ztst`: the test suite (zpty-driven completion tests;
+- `just` lists the recipes: `just test` (both passes, through `~/.shell`'s test-progress when it is
+  installed: under Monitor, `TEST_PROGRESS_MODE=pane just test`), `just test-zsh` and
+  `just test-module` (one pass), `just lint` (`zsh -n`), `just build-module`, `just version`.
+- `cd test && zsh -f ./runtests.zsh fzftab.ztst`: the test suite run directly (zpty-driven completion tests;
   fzf is replaced by `test/select`, or `test/select-once` for one round of an expect key; tmux by
   `test/popup-tmux`, which logs `display-popup`'s arguments). With the C module built it runs
   twice, without the module (`FZF_TAB_NO_MODULE=1`) and then with it; setting `FZF_TAB_NO_MODULE`
   picks one pass.
-- `zsh -n fzf-tab.zsh lib/<file>`: syntax check.
+- `zsh -n fzf-tab.zsh lib/<file>`: syntax check of one file (`just lint` checks them all).
 
 ## Layout
 
