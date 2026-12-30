@@ -11,7 +11,7 @@
 # (the last argument) on the spot, printing a pane id; set-hook logs to $POPUP_LOG.hooks;
 # list-commands new-pane answers only with $POPUP_NEWPANE set. $POPUP_RELAUNCH, on the first popup
 # only, is written where a window resize would leave the query and cursor (relaunch.PID). -V reports
-# tmux $POPUP_TMUX_VERSION (3.4 by default).
+# tmux $POPUP_TMUX_VERSION (3.4 by default). $POPUP_RESULT, when set, is what the popup's fzf printed.
 case $1 in
   display-message) echo "$POPUP_SCREEN" ;;
   -V) echo "tmux ${POPUP_TMUX_VERSION:-3.4}" ;;
@@ -33,6 +33,11 @@ case $1 in
     echo "popup $*" >"$POPUP_LOG"
     for a; do last=$a; done
     cat "${last#. }" >>"$POPUP_LOG"
+    # $POPUP_RESULT: what fzf printed, in the result file next to the command file (result-PID)
+    if [ -n "$POPUP_RESULT" ]; then
+      cmdfile=${last#. }
+      printf '%s\n' "$POPUP_RESULT" >"$(dirname "$cmdfile")/result-${cmdfile##*/fzf-}"
+    fi
     # the rows fzf would show, for tests that run its preview
     rows=$(sed -n 's/.* < \([^ ]*\) > .*/\1/p' "${last#. }")
     if [ -n "$POPUP_RELAUNCH" ] && [ ! -e "$POPUP_LOG.relaunched" ]; then

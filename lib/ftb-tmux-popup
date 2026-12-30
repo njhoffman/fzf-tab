@@ -304,7 +304,7 @@ echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_op
            -d $PWD -E ". ${(q)tmp_dir}/fzf-$$" || ret=$?
       ;;
   esac
-  echo -E "$(<$tmp_dir/result-$$ 2>/dev/null)"
+  print -r -- "$(<$tmp_dir/result-$$ 2>/dev/null)"
 } always {
   [[ -n $hook ]] && command tmux set-hook -u -w -t $TMUX_PANE $hook 2>/dev/null
   command rm -f $tmp_dir/*-$$ $sock

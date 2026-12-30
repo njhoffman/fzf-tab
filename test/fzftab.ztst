@@ -602,6 +602,19 @@
 >empty: status=0 popup=no fzf=ran errors=no
 >failing: status=0 popup=no fzf=ran errors=no
 
+  comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup"
+  comptesteval '_tst() { compadd alpha beta }'
+  comptesteval 'export POPUP_RESULT=-n'
+  comptest $'tst \t'
+  comptesteval 'export POPUP_RESULT=-e'
+  comptest $'\C-utst \t'
+  comptesteval "unset POPUP_RESULT TMUX_PANE; zstyle -d ':fzf-tab:*' fzf-command"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+0:popup: a query nothing matches comes back as typed, -n and -e too (echo took them for its switches)
+>line: {tst -n }{}
+>line: {tst -e }{}
+
 
   comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH"
   comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:*' popup-border-style double"

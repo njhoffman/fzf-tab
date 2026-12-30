@@ -470,9 +470,11 @@ stopped a single match from completing (0.234.2).
   Done (nj.86): a query and a key with no selection inserts the query; the accept-line key then runs
   the line, a back key still goes back without it. Test: `touch ./d` with the query `dragon` and Enter
   runs `touch ./dragon` (before: `touch ./d`).
-- [~] **A popup query of exactly `-n` or `-e` is lost.** (p3) [bug] (added 2026-12-30) `lib/ftb-tmux-popup:307`
+- [x] **A popup query of exactly `-n` or `-e` is lost.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 00:49) `lib/ftb-tmux-popup:307`
   hands the result back with `echo -E "$(<result)"`; with no match the result is the query, and
   `echo -E "-n"` prints nothing (`-e`: an empty line). Upstream's line. Fix: `print -r -- "$(<...)"`.
+  Done (nj.90): `print -r --`; the tmux stub writes `$POPUP_RESULT` as fzf's output, and a test
+  completes with `-n` and `-e` as the query (before: an empty line).
 - [~] **The cursor can stay hidden after Ctrl-C in a slow completer.** (p3) [bug] (added 2026-12-30)
   `fzf-tab.zsh:473` hides it (`echoti civis`) and line 533, after the loop, shows it again: an interrupt
   inside the original widget skips that. Not reproduced. Upstream's lines. Fix: the loop in

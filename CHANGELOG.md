@@ -7,6 +7,12 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.90] - 2026-12-30
+
+### Fixed
+
+- In a tmux popup, a query that matched nothing and was exactly `-n` or `-e` came back empty.
+
 ## [1.3.0+nj.89] - 2026-12-30
 
 ### Fixed
