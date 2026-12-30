@@ -516,14 +516,18 @@ stopped a single match from completing (0.234.2).
   delete it when no longer wanted), its `._zinit/` ice files copied into this checkout (ignored by git),
   and `~/.zinit/plugins/njhoffman---fzf-tab` a link here again. A fresh `zsh -il` reports nj.87, the
   module and the direct widget. charon was already linked (through `~/git/fzf-tab`), at nj.81.
-- [~] **The `(cd|ls|lsd)` and `(kill|ps)` fzf-flags replace the global ones.** (p3) [chore] (added 2026-12-30)
+- [x] **The `(cd|ls|lsd)` and `(kill|ps)` fzf-flags replace the global ones.** (p3) [chore] (added 2026-12-30) (done 2026-12-30 00:56)
   `~/.shell/zsh/plugin-configs/fzf-tab.zsh:240` (and 296) set `fzf-flags` for those commands; zstyle takes
   the most specific pattern, so they lose line 196's colors, `--select-1`, `--info=inline` and the
   `<40(down,...)` layout. Probably not meant. Fix in `~/.shell`: the shared flags in an array, used in
   each.
-- [~] **The colors file still sets `fzf-tmux-width-factor`.** (p3) [chore] (added 2026-12-30)
+  Done (~/.shell 0.244.2): the shared flags in `__ftb_fzf_flags`; `(kill|ps)` adds its `down:3:wrap`
+  after them (fzf takes the last --preview-window); `(cd|ls|lsd)`'s own, the shared window without its
+  narrow-terminal rule, dropped. A fresh shell's `zstyle -L` shows both.
+- [x] **The colors file still sets `fzf-tmux-width-factor`.** (p3) [chore] (added 2026-12-30) (done 2026-12-30 00:56)
   `~/.shell/zsh/plugin-configs/fzf-tab-colors.tsv:49`: renamed `popup-width-pad` in nj.79, read as the
   fallback. Fix in `~/.shell`: the new name, so fzx's settings show it.
+  Done (~/.shell 0.244.2): `set popup-width-pad 25`, and the settings comment's name; a fresh shell reads 25.
 
 ## Completed
 
