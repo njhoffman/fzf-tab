@@ -2,7 +2,7 @@
 
 Open work on the `njhoffman/fzf-tab` fork.
 
-Reviewed: 2026-12-12
+Reviewed: 2026-12-30
 
 Categories: bug feature refactor docs test chore perf
 
@@ -438,6 +438,56 @@ stopped a single match from completing (0.234.2).
   cells: say so in fzx's rows.
 - [x] **Docs.** (p3) [docs] (added 2026-12-12) (done 2026-12-12 14:24) `lib/-ftb-color:4` says `default` is the terminal's color (fzf's
   `fg` per README); README doesn't say the words file is built on every previewed list.
+
+## Accepting and inserting
+
+- [ ] **Enter on a query with no match runs the command line, the query dropped.** (p2) [bug] (added 2026-12-30)
+  With `accept-line enter` (`~/.shell` sets it), fzf (0.75, `--print-query --expect=enter,...`) prints the
+  query and then `enter`, status 1. `fzf-tab.zsh:325` inserts the query only for `$#choices == 1`, so
+  `enter` is taken as the accept key (line ~366): nothing is inserted and `.accept-line` runs the
+  unfinished line. A continuous- or back-trigger key loses the query the same way (the list reopens).
+  Confirmed from the code and fzf's output (deep scan 2026-12-30); no test covers accept-line. Fix: output
+  of only the query and a key, with no selection, inserts the query, then honors the key; a test with
+  `select -n QUERY -e enter`.
+- [ ] **A popup query of exactly `-n` or `-e` is lost.** (p3) [bug] (added 2026-12-30) `lib/ftb-tmux-popup:307`
+  hands the result back with `echo -E "$(<result)"`; with no match the result is the query, and
+  `echo -E "-n"` prints nothing (`-e`: an empty line). Upstream's line. Fix: `print -r -- "$(<...)"`.
+- [ ] **The cursor can stay hidden after Ctrl-C in a slow completer.** (p3) [bug] (added 2026-12-30)
+  `fzf-tab.zsh:473` hides it (`echoti civis`) and line 533, after the loop, shows it again: an interrupt
+  inside the original widget skips that. Not reproduced. Upstream's lines. Fix: the loop in
+  `{ } always { echoti cnorm }`.
+
+## Group switching
+
+- [ ] **A group switch reads backslashes in rows: `\c` cuts the list off.** (p2) [bug] (added 2026-12-30)
+  `lib/ftb-switch-group:146,148` print the rows with `print -l --`, without `-r`: a row `a\cb` ends the
+  output there (the rows after it gone), and `\t`, `\e`, `\\`, `\0NN` in a file name or description are
+  rewritten. Reproduced in the deep scan of 2026-12-30. Upstream's lines (58, 60). Fix: `print -rl --`
+  in both, and line 19's; a test with a row `a\cb` before another.
+
+## Performance
+
+- [ ] **fzf's version is read again for every list.** (p3) [perf] (added 2026-12-30) `-ftb-fzf-version` caches in
+  `_ftb_fzf_versions`, but `-ftb-fzf` runs inside `$(... | -ftb-fzf)` (`fzf-tab.zsh:310`), a subshell, so the
+  cache is lost each time: `lib/-ftb-fzf:256` forks `fzf --version` per list (8.5 ms), and `-ftb-tmp-dir`'s
+  once-per-shell notice (`lib/-ftb-fzf:11`) prints every time. Fix: read the version and run the
+  tmp-dir check in `-ftb-complete` before the `$(...)`, in the shell itself.
+
+## Setup and ~/.shell's fzf-tab config
+
+- [ ] **zinit loads a separate clone, not this checkout.** (p2) [chore] (added 2026-12-30)
+  `~/.zinit/plugins/njhoffman---fzf-tab` is a clone of its own at nj.74 (c85958c, 2026-12-12 11:46), with
+  its own module, so new shells run nj.74: nothing from nj.75 on is live. CLAUDE.md says it is a link to
+  `~/ghq/github.com/njhoffman/fzf-tab` (`~/git/fzf-tab` is one, made 2026-12-12 12:22). Fix: the clone
+  replaced by that link (or `zinit update` there), then CLAUDE.md checked against it; charon too.
+- [ ] **The `(cd|ls|lsd)` and `(kill|ps)` fzf-flags replace the global ones.** (p3) [chore] (added 2026-12-30)
+  `~/.shell/zsh/plugin-configs/fzf-tab.zsh:240` (and 296) set `fzf-flags` for those commands; zstyle takes
+  the most specific pattern, so they lose line 196's colors, `--select-1`, `--info=inline` and the
+  `<40(down,...)` layout. Probably not meant. Fix in `~/.shell`: the shared flags in an array, used in
+  each.
+- [ ] **The colors file still sets `fzf-tmux-width-factor`.** (p3) [chore] (added 2026-12-30)
+  `~/.shell/zsh/plugin-configs/fzf-tab-colors.tsv:49`: renamed `popup-width-pad` in nj.79, read as the
+  fallback. Fix in `~/.shell`: the new name, so fzx's settings show it.
 
 ## Completed
 
