@@ -7,6 +7,14 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.88] - 2026-12-30
+
+### Fixed
+
+- The C module colors file lists by extension through an index instead of trying every
+  list-colors pattern on every file (5,000 files, 614 patterns: 680 -> 88 ms), with the same
+  result. Rebuild the module (`build-fzf-tab-module`) to get it; an older build keeps working.
+
 ## [1.3.0+nj.87] - 2026-12-30
 
 ### Fixed

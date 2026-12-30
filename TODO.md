@@ -322,11 +322,25 @@ stopped a single match from completing (0.234.2).
   variants, a missing file and `fi` among them). Found on the way: with the module the same list took
   3.7-4.1 s, its builtin's heap held to the end of the function slowing every later step; it runs in
   a function of its own now (2.3 s).
-- [~] **The C module colors a file list slower than the zsh path.** (p3) [perf] (added 2026-12-30) With
+- [x] **The C module colors a file list slower than the zsh path.** (p3) [perf] (added 2026-12-30) (done 2026-12-30 00:41) With
   `~/.shell`'s 615 LS_COLORS patterns, `fzf-tab-candidates-generate` takes 865 ms for 5,000 files against
   703 ms for the zsh build loop (with #607's lookup by extension): `modules/Src/aloxaf/fzftab.c` matches
   every pattern against every name. An extension index in C, as #607 does in zsh, or upstream's take on
   it; upstream's file, so a change there is one to offer upstream's way of working, kept minimal.
+  Done (nj.88): `modules/Src/fzftab.c` indexes the plain `*.EXT` patterns (ASCII, no pattern characters)
+  by extension, the first in the list kept for each, and tries the other patterns in list order up to
+  the first extension match: the same pattern wins as before. 5,000 files, 614 patterns: 680 -> 88 ms;
+  the old and new modules' rows identical for six list-colors orders (`*.gz` before and after
+  `*.tar.gz`, a non-extension pattern first, a duplicate, hidden, upper-case and bracketed names).
+  A module built before nj.88 keeps working, slower: `build-fzf-tab-module` (its version is unchanged,
+  so no rebuild prompt).
+- [ ] **The module and the zsh path color a name several patterns match differently.** (p3) [bug] (added 2026-12-30)
+  The module takes the first matching pattern in list-colors' order (`*.gz` listed before `*.tar.gz`
+  colors `a.tar.gz` as `*.gz`); the zsh path (#607's `-ftb-color-by-name`) takes the longest extension,
+  then the other patterns (`*.tar.gz`; `*README*` before `*.md` loses to `*.md` for `README.md`).
+  Before #607 the zsh path took whichever key came first in its hash. `ls` (GNU) takes the last match.
+  Pick one rule for both (the module's list order is cheapest to match in zsh with the index's idea),
+  then a ztst case with a conflict that both passes check.
 - [~] **An empty list-colors value breaks the zsh path.** (p3) [bug] (added 2026-12-30) A `*.md=` (or any
   `KEY=` with nothing after it) in list-colors fails `lib/-ftb-generate-complist:27` with "bad set of
   key/value pairs": `${(@s:=:)...}` drops the empty word, so the pairs are odd, and the completion
