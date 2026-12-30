@@ -9,12 +9,19 @@ zstat -A lstat -L -- $1
 # follow symlink
 (( (lstat[3] & 0170000) == 0120000 )) && zstat -A stat -- $1 2>/dev/null
 
-fzf-tab-lscolors::from-mode "$1" "$lstat[3]" $stat[3]
+# found: a color was found, possibly empty (`di=`, `*.md=`: no color, nothing tried after it)
+local -i found=0
+if (( (lstat[3] & 0170000) == 0120000 )); then
+  fzf-tab-lscolors::from-mode "$1" "$lstat[3]" $stat[3]
+  [[ -n $REPLY ]] && found=1
+else
+  -ftb-mode-color $lstat[3] && found=1
+fi
 # fall back to name
-[[ -z $REPLY ]] && -ftb-color-by-name $1
+(( found )) || { -ftb-color-by-name $1 && found=1 }
 # a regular file no name pattern colors: list-colors' fi, as the C module and ls use it (the
 # vendored library gives regular files no mode color)
-[[ -z $REPLY ]] && (( (lstat[3] & 0170000) == 0100000 )) && REPLY=${modecolors[fi]-}
+(( found )) || { (( (lstat[3] & 0170000) == 0100000 )) && REPLY=${modecolors[fi]-} }
 
 # If this is a symlink
 if [[ -n $lstat[14] ]]; then
@@ -25,9 +32,8 @@ if [[ -n $lstat[14] ]]; then
   if [[ -e $rsv ]]; then
     # fzf-tab-lscolors::match-by $rsv stat
     zstat -A stat -- $rsv
-    fzf-tab-lscolors::from-mode $rsv $stat[3]
-    # fall back to name
-    [[ -z $REPLY ]] && -ftb-color-by-name $rsv
+    # its target's type, else its name
+    -ftb-mode-color $stat[3] || -ftb-color-by-name $rsv || REPLY=
     rsv_color=$REPLY
   fi
   dpre=$'\033[0m\033['$sym_color'm'

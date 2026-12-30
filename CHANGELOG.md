@@ -7,6 +7,16 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.94] - 2026-12-30
+
+### Fixed
+
+- Without the C module, file colors follow zsh's own list and the module in two more cases: a
+  type list-colors leaves out gets zsh's default (a directory without `di=` is 1;31, an
+  executable without `ex=` 1;32), and an empty color (`di=`, `*.md=`) shows the file uncolored
+  instead of falling through to later patterns or `fi` (an empty `di=` gave directories the
+  `ex` color).
+
 ## [1.3.0+nj.93] - 2026-12-30
 
 ### Fixed

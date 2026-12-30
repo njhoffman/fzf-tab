@@ -2,7 +2,7 @@
 # Same as fzf-tab-lscolors::from-name, but takes the first name pattern in list-colors' order that
 # matches, as zsh's own list and the C module do: the file name's extensions (each after a dot of
 # its name) looked up in $extrank, then the patterns of $otherpats that come before the best of
-# those. Set up by -ftb-generate-complist, whose bulk lookup for file lists works the same way.
+# those. Status 0 when one matches, its color possibly empty. Set up by -ftb-generate-complist, whose bulk lookup for file lists works the same way.
 emulate -L zsh -o extended_glob
 
 local ext=${1:t}
@@ -18,5 +18,6 @@ for (( i = 1; i <= $#otherpats && otheridx[i] < best; i++ )); do
     break
   fi
 done
-REPLY=${patcolors[best]-}
-[[ -n $REPLY ]]
+# (a pattern whose color is empty is found too: no color, and no fi after it)
+(( best <= $#patcolors )) || return 1
+REPLY=$patcolors[best]

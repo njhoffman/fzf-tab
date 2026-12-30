@@ -1990,7 +1990,7 @@
   comptest $'tst lcempty/\t'
   comptesteval "zstyle -d ':completion:*:default' list-colors"
   rm -rf lcempty
-0:list-colors with an empty color (`*.md=`, `di=`) or a =PATTERN=COLOR entry: the list is still built (an empty color: fi in zsh, none in the module)
+0:list-colors with an empty color (`*.md=`, `di=`) or a =PATTERN=COLOR entry: the list is still built (an empty color: none, in both)
 >line: {tst lcempty/notes.md }{}
 >QUERY:{}
 *>C0:{*notes.md*}
@@ -2018,6 +2018,29 @@
 >C0:{[0m[<TGZ>ma.tar.gz[0m}
 >C0:{[0m[<MD>mnotes.md[0m}
 >C0:{[0m[<FF>mplain[0m}
+
+  mkdir -p lcdef/adir && : > lcdef/notes.md && : > lcdef/plain && : > lcdef/run.sh && chmod +x lcdef/run.sh
+  comptesteval '_tst() { _files }'
+  comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' '*.md=<MD>'"
+  # (the module puts LIST_TYPES' * after an executable's name, the zsh path does not: a TODO item)
+  comptest $'tst lcdef/\t' | sed 's/0m\*}$/0m}/'
+  comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' 'di=' 'ex=' '*.md=' '*.md=<MD2>'"
+  comptest $'tst lcdef/\t' | sed 's/0m\*}$/0m}/'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  rm -rf lcdef
+0:list-colors as zsh's own list takes it, with or without the module: complist's colors for the types it leaves out (di 1;31, ex 1;32), and an empty color is found (no color, not fi)
+>line: {tst lcdef/adir/}{}
+>QUERY:{}
+>C0:{[0m[1;31madir[0m/}
+>C0:{[0m[<MD>mnotes.md[0m}
+>C0:{[0m[<FF>mplain[0m}
+>C0:{[0m[1;32mrun.sh[0m}
+>line: {tst lcdef/adir/}{}
+>QUERY:{}
+>C0:{[0m[madir[0m/}
+>C0:{[0m[mnotes.md[0m}
+>C0:{[0m[<FF>mplain[0m}
+>C0:{[0m[mrun.sh[0m}
 
 
   () {

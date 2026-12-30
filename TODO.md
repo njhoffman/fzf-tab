@@ -348,12 +348,23 @@ stopped a single match from completing (0.234.2).
   over the base names): 5,000 files with LS_COLORS (596 patterns, 39 others) 1.88 -> 2.05 s. The
   module, the bulk zsh lookup and the per-file one agree on six orders (scratch harness); a test
   runs two orders in both passes.
-- [ ] **The module and the zsh path still differ on a directory without `di=` and an empty color.** (p3) [bug] (added 2026-12-30)
+- [x] **The module and the zsh path still differ on a directory without `di=` and an empty color.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 01:28)
   With no `di=` the module colors directories with its built-in default `1;31` (`defcols` in
   `modules/Src/fzftab.c`), the zsh path with the name's pattern, else none. An empty color (`*.md=`)
   matches in the module (`\e[m`, no color, and no later pattern tried) but counts as none in the zsh
   path, which goes on to `fi` (the nj.89 test expects each). Upstream's behavior in both; pick
   one per case, then one test for both passes.
+  Done (nj.94): zsh's own list (complist) checked, and the module follows it: no `di=` colors a
+  directory 1;31 (complist's defaults for the type keys), an empty color is found (`\e[m`, nothing
+  tried after it, not fi). The zsh path now fills complist's defaults (di ln pi so bd cd su sg ex)
+  when list-colors is set, and `-ftb-mode-color` (new) and `-ftb-color-by-name` report an empty
+  color as found; the vendored from-mode could not tell `di=` from no di (and gave such a directory
+  the ex color). Module, bulk zsh and per-file zsh agree on 10 orders; a test runs both passes.
+- [ ] **The zsh path shows no `*` after an executable's name.** (p3) [bug] (added 2026-12-30)
+  The module adds LIST_TYPES' suffix for an executable (`run.sh*`, `get_suffix` in fzftab.c), as zsh's
+  own list does; the zsh path adds `/` and `@` but not `*` (`lib/-ftb-generate-complist`'s suffix
+  for file rows). The nj.94 test strips it. Add it when LIST_TYPES is set (and `=`, `|`, `#`, `%`
+  for sockets, fifos and devices, as `get_suffix` gives them), then drop the test's sed.
 - [x] **An empty list-colors value breaks the zsh path.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 00:47) A `*.md=` (or any
   `KEY=` with nothing after it) in list-colors fails `lib/-ftb-generate-complist:27` with "bad set of
   key/value pairs": `${(@s:=:)...}` drops the empty word, so the pairs are odd, and the completion

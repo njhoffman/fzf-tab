@@ -1,0 +1,27 @@
+#!/hint/zsh
+# -ftb-mode-color MODE: REPLY = list-colors' color for a file of this st_mode that is not a symlink,
+# and status 0 when its type or permissions give it one: complist's keys, as the C module takes
+# them. A key set to nothing (`di=`) is found, with an empty REPLY: no color, and the name patterns
+# and fi are not tried (fzf-tab-lscolors::from-mode cannot tell it from a missing key, and gives
+# such a directory the ex color for its x bits). Status 1: none, the name decides.
+emulate -L zsh -o cbases -o octalzeroes
+local -i m=$1
+local key
+case $(( m & 0170000 )) in
+  $(( 0040000 )) ) key=di ;;
+  $(( 0010000 )) ) key=pi ;;
+  $(( 0140000 )) ) key=so ;;
+  $(( 0060000 )) ) key=bd ;;
+  $(( 0020000 )) ) key=cd ;;
+  $(( 0100000 )) )
+    if (( m & 04000 )); then key=su
+    elif (( m & 02000 )); then key=sg
+    elif (( m & 0111 )); then key=ex
+    fi ;;
+esac
+if [[ -n $key ]] && (( $+modecolors[$key] )) && [[ -z $modecolors[$key] ]]; then
+  REPLY=
+  return 0
+fi
+REPLY=
+fzf-tab-lscolors::from-mode "" $m

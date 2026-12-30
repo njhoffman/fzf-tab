@@ -53,6 +53,14 @@ else
   lc_keys=("${(@)lc_found%%=*}") lc_vals=("${(@)lc_found#*=}")
   local -A modecolors=("${(@)lc_keys:^lc_vals}")
   (( $#namecolors == 0 && $#modecolors == 0 )) && list_colors=()
+  # the type colors list-colors leaves out: zsh's own list (complist) and the C module color them
+  # with complist's defaults (a directory 1;31 when there is no di=)
+  if (( $#list_colors )); then
+    local mkey mval
+    for mkey mval in di '1;31' ln '1;36' pi 33 so '1;35' bd '1;33' cd '1;33' su '37;41' sg '30;43' ex '1;32'; do
+      (( $+modecolors[$mkey] )) || modecolors[$mkey]=$mval
+    done
+  fi
 fi
 
 if (( $#_ftb_groups == 1 )); then
@@ -112,11 +120,16 @@ else
     if (( $#fpaths && $#fmodes == $#fpaths )); then
       local mode
       local -A mcolor=()
+      # (a color found empty, `di=` or `*.md=`, is $stx until the end: found, no color, no later
+      # lookup and no fi)
+      local stx=$'\2'
       for mode in ${(u)fmodes}; do
         (( (mode & 8#170000) == 8#120000 )) && continue
-        REPLY=
-        fzf-tab-lscolors::from-mode "" $mode
-        mcolor[$mode]=$REPLY
+        if -ftb-mode-color $mode; then
+          mcolor[$mode]=${REPLY:-$stx}
+        else
+          mcolor[$mode]=
+        fi
       done
       fcol=("${(@)fmodes/(#m)*/${mcolor[$MATCH]-$soh}}")
       # no mode color: the first name pattern in the list that matches. frank: that pattern's
@@ -166,15 +179,17 @@ else
           frank=("${(@)frank/(#m)*/$(( ${ohit[${fpaths[++_i]}]:-$none} < MATCH ? ${ohit[${fpaths[_i]}]:-$none} : MATCH ))}")
         fi
       fi
-      # the color, for rows with none from their mode (an empty color counts as none, as before)
+      # the color, for rows with none from their mode (an empty one found: $stx)
+      local -a pcol=("${(@)patcolors/(#s)(#e)/$stx}")
       _i=0
-      fcol=("${(@)fcol/(#m)*/${frank[++_i]:+}${MATCH:-${patcolors[${frank[_i]}]-}}}")
+      fcol=("${(@)fcol/(#m)*/${frank[++_i]:+}${MATCH:-${pcol[${frank[_i]}]-}}}")
       # a regular file no name pattern colors: fi, as in -ftb-colorize
       if [[ -n ${modecolors[fi]-} ]]; then
         ftype=("${(@)fmodes/(#m)*/$(( MATCH & 8#170000 ))}")
         _i=0
         fcol=("${(@)fcol/(#m)*/${ftype[++_i]:+}${MATCH:-${${(M)ftype[_i]:#$(( 8#100000 ))}:+${modecolors[fi]-}}}}")
       fi
+      fcol=("${(@)fcol/(#s)$stx(#e)/}")
       fcolors=("${(@)fpaths:^fcol}")
     fi
   }
