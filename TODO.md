@@ -309,12 +309,27 @@ stopped a single match from completing (0.234.2).
   (3.75 -> 2.65 s); the display, icon gathering and the second-color file-row keys whole-array; a
   list with no " -- " anywhere skips the pattern that finds the first one. #608 not taken: the fork's
   compcap loop is not where a file list's time goes.
-- [~] **A file list's colors are still found one file at a time.** (p3) [perf] (added 2026-12-29) Without the C
+- [x] **A file list's colors are still found one file at a time.** (p3) [perf] (added 2026-12-29) (done 2026-12-30 00:14) Without the C
   module, `-ftb-colorize` runs once per file row in `lib/-ftb-generate-complist`'s build loop: 5,000 files,
   about 650 ms of the 2.1 s left (`zstat`, the vendored `fzf-tab-lscolors::from-mode`, and
   `-ftb-color-by-name`, each a function call per file). Doing it whole-array means classifying the
   modes (su, sg, sticky, other-writable, broken links) without the vendored library, a bigger change
   with its own risk; building the module (`build-fzf-tab-module`) removes this loop.
+  Done (nj.85), without replacing the vendored library: one `zstat -L -N` over every path, `from-mode`
+  once per distinct mode, then `-ftb-color-by-name`'s lookups over the whole list; symlinks, and every
+  row when a path cannot be stat'ed, keep `-ftb-colorize`. 5,000 files: 2.15 -> 1.8 s, the same rows (14
+  variants, a missing file and `fi` among them). Found on the way: with the module the same list took
+  3.7-4.1 s, its builtin's heap held to the end of the function slowing every later step; it runs in
+  a function of its own now (2.3 s).
+- [ ] **The C module colors a file list slower than the zsh path.** (p3) [perf] (added 2026-12-30) With
+  `~/.shell`'s 615 LS_COLORS patterns, `fzf-tab-candidates-generate` takes 865 ms for 5,000 files against
+  703 ms for the zsh build loop (with #607's lookup by extension): `modules/Src/aloxaf/fzftab.c` matches
+  every pattern against every name. An extension index in C, as #607 does in zsh, or upstream's take on
+  it; upstream's file, so a change there is one to offer upstream's way of working, kept minimal.
+- [ ] **An empty list-colors value breaks the zsh path.** (p3) [bug] (added 2026-12-30) A `*.md=` (or any
+  `KEY=` with nothing after it) in list-colors fails `lib/-ftb-generate-complist:27` with "bad set of
+  key/value pairs": `${(@s:=:)...}` drops the empty word, so the pairs are odd, and the completion
+  errors out. Upstream's line. Fix: split each entry at its first `=` (`${entry%=*}`, `${entry#*=}`).
 - [x] **back-trigger splits quoted words and goes past `;`.** (p2) [bug] (added 2026-12-12) (done 2026-12-12 10:55) `fzf-tab.zsh:471-477`
   splits on spaces and `/`: `git commit -m "fix the bug" --amen` becomes `git commit -m "fix the `, and
   `ls; cd foo` becomes `ls; ` (README: never past the command word). Verified. Fix: find the boundary with

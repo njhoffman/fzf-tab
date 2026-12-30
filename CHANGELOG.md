@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.85] - 2026-12-30
+
+### Fixed
+
+- File lists with the C module open twice as fast: the module's rows held zsh's heap to the end of
+  the list's build and slowed every step after it (5,000 files: 3.7-4.1 -> 2.3 s).
+- Without the module, a file list's colors are found for all files at once, not by a call per
+  file (5,000 files: 2.15 -> 1.8 s). Symlinks keep the per-file lookup.
+
 ## [1.3.0+nj.84] - 2026-12-30
 
 ### Changed

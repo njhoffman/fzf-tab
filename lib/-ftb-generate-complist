@@ -68,10 +68,62 @@ fi
 if (( fast_rows )); then
   :
 elif (( $+builtins[fzf-tab-candidates-generate] )); then
-  fzf-tab-candidates-generate
+  # (in a function of its own: the module builds the rows in zsh's heap, held to the end of the
+  # function that called it, and every later expansion here ran 2-5x slower: 5,000 files, 3.7 s)
+  () { fzf-tab-candidates-generate }
 else
   # (in a function of its own: its heap goes when it returns)
   () {
+  # list-colors for the file rows, found for all of them at once, not by a -ftb-colorize call per
+  # file (5,000 files: 650 ms): one zstat over every path, from-mode once per distinct mode, then
+  # -ftb-color-by-name's lookups (by extension, longest first; the other patterns; fi) over the
+  # whole list. A symlink (its target is resolved) keeps -ftb-colorize, and so does every row when
+  # a path cannot be stat'ed. fcolors: path -> color, \1 for a symlink
+  local -A fcolors=()
+  local soh=$'\1'
+  if (( $#list_colors )); then
+    local -a frows=("${(@M)_ftb_compcap:#*${nul}realdir$nul*}")
+    local -a fpaths=() fmodes=() fcol=() fext=() ftype=()
+    local -i _i=0
+    if (( $#frows )); then
+      fcol=("${(@Q)${(@)frows##*${nul}word$nul}}")
+      # (realdir: the value after the last \0realdir\0)
+      fpaths=("${(@)${(@)frows##*${nul}realdir$nul}%%$nul*}")
+      fpaths=("${(@)fpaths/(#m)*/$MATCH${fcol[++_i]}}")
+      zstat -L -N -A fmodes +mode -- "${(@)fpaths}" 2>/dev/null || fmodes=()
+    fi
+    if (( $#fpaths && $#fmodes == $#fpaths )); then
+      local mode
+      local -A mcolor=()
+      for mode in ${(u)fmodes}; do
+        (( (mode & 8#170000) == 8#120000 )) && continue
+        REPLY=
+        fzf-tab-lscolors::from-mode "" $mode
+        mcolor[$mode]=$REPLY
+      done
+      fcol=("${(@)fmodes/(#m)*/${mcolor[$MATCH]-$soh}}")
+      # no mode color: the name's extensions, the text after its first dot, then after the next
+      # one, ... (a name without a dot has none)
+      fext=("${(@)fpaths:t}")
+      while (( ${#${(M)fext:#*.*}} )); do
+        fext=("${(@)fext/(#s)[^.]#(#e)/$soh}")
+        fext=("${(@)fext#*.}")
+        _i=0
+        fcol=("${(@)fcol/(#m)*/${fext[++_i]:+}${MATCH:-${extcolors[${fext[_i]}]-}}}")
+      done
+      if (( $#othercolors )); then
+        _i=0
+        fcol=("${(@)fcol/(#m)*/${fpaths[++_i]:+}${MATCH:-${othercolors[(k)${fpaths[_i]}]-}}}")
+      fi
+      # a regular file no name pattern colors: fi, as in -ftb-colorize
+      if [[ -n ${modecolors[fi]-} ]]; then
+        ftype=("${(@)fmodes/(#m)*/$(( MATCH & 8#170000 ))}")
+        _i=0
+        fcol=("${(@)fcol/(#m)*/${ftype[++_i]:+}${MATCH:-${${(M)ftype[_i]:#$(( 8#100000 ))}:+${modecolors[fi]-}}}}")
+      fi
+      fcolors=("${(@)fpaths:^fcol}")
+    fi
+  fi
   for k _v in "${(@ps:\2:)_ftb_compcap}"; do
     local -A v=("${(@0)_v}")
     [[ $v[word] == ${first_word:=$v[word]} ]] || same_word=0
@@ -86,7 +138,11 @@ else
       # add color and resolve symlink if have list-colors
       # detail: http://zsh.sourceforge.net/Doc/Release/Zsh-Modules.html#The-zsh_002fcomplist-Module
       if (( $#list_colors )) && [[ -a $filepath || -L $filepath ]]; then
-        -ftb-colorize $filepath
+        if [[ ${fcolors[$filepath]-$soh} != $soh ]]; then
+          dpre=$'\033[0m\033['$fcolors[$filepath]'m' dsuf=$'\033[0m'$dsuf
+        else
+          -ftb-colorize $filepath
+        fi
         colorful=1
       elif [[ -L $filepath ]]; then
         dsuf=@
