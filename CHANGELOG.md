@@ -7,6 +7,21 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.93] - 2026-12-30
+
+### Fixed
+
+- print-query (Alt-Enter), and a query nothing matches, inserted whichever word sorted first in
+  the list instead of the query whenever one sorted before it (`zzz` gave `alpha`); a query that
+  does not fit the typed word now inserts nothing instead of a word.
+
+### Added
+
+- Tests for every zstyle that had none (fzf-bindings, fzf-bindings-default, fzf-pad,
+  fzf-min-height, query-string, disabled-on, popup-pad, popup-min-size, popup-smart-tab,
+  print-query), toggle-fzf-tab and the version string, and a test that fails when a zstyle in
+  lib/zstyles.tsv is named by no test.
+
 ## [1.3.0+nj.92] - 2026-12-30
 
 ### Changed

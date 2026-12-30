@@ -344,6 +344,25 @@
 >C1:{dir1/}
 >C1:{dir2/}
 
+  comptesteval '_tst() { compadd alpha beta }'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -q zzz -e alt-enter"
+  comptest $'\C-utst \t' | grep line
+  comptesteval "zstyle ':fzf-tab:*' print-query ctrl-q; zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -q aaa -e ctrl-q"
+  comptest $'\C-utst \t' | grep line
+  comptesteval "zstyle -d ':fzf-tab:*' print-query"
+  comptesteval '_tst() { compadd alpha beta; compadd -J other -- zeta }'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -q mid -e alt-enter"
+  comptest $'\C-utst \t' | grep line
+  comptesteval '_tst() { compadd beta bravo }'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -q zzz -e alt-enter"
+  comptest $'\C-utst b\t' | grep line
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+0:print-query (alt-enter, or the key set) inserts the query, not the word that sorts first; a query that does not fit the typed word inserts nothing
+>line: {tst zzz }{}
+>line: {tst aaa }{}
+>line: {tst mid }{}
+>line: {tst b}{}
+
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n QUERY -e tab -h '\$#headers' -q '\"dragon\"'"
   comptest $': ./d\t'
   comptesteval "zstyle ':fzf-tab:*' accept-line enter; zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n QUERY -e enter -h '\$#headers' -q '\"dragon\"'"
@@ -536,6 +555,31 @@
 >above
 >smart-tab
 >default-opts
+
+  local setup
+  for setup in '' 'popup-pad 10 4' 'popup-min-size 60 20' 'popup-min-size 500 500'; do
+    (
+      export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+      [[ -n $setup ]] && zstyle ':fzf-tab:*' ${=setup}
+      print -l a b | ftb-tmux-popup >/dev/null 2>&1
+    )
+    print -r -- "[$setup] -w ${${${(f)"$(<popup.log)"}[1]#* -w }%% -d *}"
+  done
+  for setup in '' 'popup-smart-tab no'; do
+    (
+      export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+      [[ -n $setup ]] && zstyle ':fzf-tab:*' ${=setup}
+      print -l a b | ftb-tmux-popup >/dev/null 2>&1
+    )
+    print -r -- "[$setup] above, Tab and Shift-Tab bound: $([[ $(<popup.log) == *--bind=tab:up,btab:down* ]] && print yes || print no)"
+  done
+0:popup-pad adds to the popup's size, popup-min-size is its least (within the window); popup-smart-tab no leaves Tab as it is above the cursor
+>[] -w 6 -h 6
+>[popup-pad 10 4] -w 16 -h 10
+>[popup-min-size 60 20] -w 60 -h 20
+>[popup-min-size 500 500] -w 120 -h 29
+>[] above, Tab and Shift-Tab bound: yes
+>[popup-smart-tab no] above, Tab and Shift-Tab bound: no
 
   (
     export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
@@ -2446,6 +2490,97 @@
 >read, not in the spec: 
 >in the spec, not read: 
 >rows without 6 columns: 
+
+  print -r -- "#!/usr/bin/env zsh
+  # argfzf: a stand-in fzf that logs its arguments, one a line, and the rows it reads
+  print -rl -- \"\$@\" > $PWD/argfzf.log
+  cat > $PWD/argfzf.rows
+  exit 130" > argfzf
+  chmod +x argfzf
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command $PWD/argfzf; unset FZF_TMUX_HEIGHT"
+  comptesteval '_tst() { compadd alpha beta gamma }'
+  for setup in '' 'fzf-bindings ctrl-x:abort' 'fzf-bindings-default ctrl-a:accept' 'fzf-pad 9' 'fzf-min-height 12' 'fzf-min-height 900'; do
+    [[ -n $setup ]] && comptesteval "zstyle ':fzf-tab:*' $setup"
+    comptest $'\C-utst \t' >/dev/null
+    print -r -- "[$setup] $(grep -E '^--(bind=[a-z]|height)' argfzf.log | tr '\n' ' ')"
+    [[ -n $setup ]] && comptesteval "zstyle -d ':fzf-tab:*' ${setup%% *}"
+  done
+  comptesteval "zstyle -d ':fzf-tab:*' fzf-command"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  rm -f argfzf argfzf.log argfzf.rows
+0:fzf-bindings adds to fzf-tab's bindings, fzf-bindings-default replaces them; fzf-pad and fzf-min-height set the height (at most 2/3 of the terminal)
+>[] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof --height=5 
+>[fzf-bindings ctrl-x:abort] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof,ctrl-x:abort --height=5 
+>[fzf-bindings-default ctrl-a:accept] --bind=ctrl-a:accept --height=5 
+>[fzf-pad 9] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof --height=12 
+>[fzf-min-height 12] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof --height=12 
+>[fzf-min-height 900] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof --height=16 
+
+  comptesteval '_tst() { local -a d=(same-one same-two); compadd -d d -- ab1 ab2 }'
+  for qs in '' 'input' 'input prefix' 'prefix input longest' 'first'; do
+    if [[ -n $qs ]]; then comptesteval "zstyle ':fzf-tab:*' query-string $qs"; else comptesteval "zstyle -d ':fzf-tab:*' query-string"; fi
+    comptest $'\C-utst ab\t' | grep QUERY | sed "s/^/[$qs] /"
+  done
+  comptesteval "zstyle -d ':fzf-tab:*' query-string"
+0:query-string: the rows' common prefix (prefix) or the typed word (input), the first not empty, or the longest
+>[] QUERY:{same-}
+>[input] QUERY:{ab}
+>[input prefix] QUERY:{ab}
+>[prefix input longest] QUERY:{same-}
+>[first] QUERY:{}
+
+  : > dis1.txt; : > dis2.txt
+  comptesteval '_tst() { _files -g "dis*" }'
+  for d in '' any files; do
+    [[ -n $d ]] && comptesteval "zstyle ':fzf-tab:*' disabled-on $d"
+    comptest $'\C-utst dis\t' | grep 'line\|QUERY' | sed "s/^/[$d files] /"
+  done
+  comptesteval '_tst() { compadd alpha beta }'
+  comptest $'\C-utst \t' | grep 'line\|QUERY' | sed "s/^/[files compadd] /"
+  comptesteval "zstyle ':fzf-tab:*' disabled-on any"
+  comptest $'\C-utst \t' | grep 'line\|QUERY' | sed "s/^/[any compadd] /"
+  comptesteval "zstyle -d ':fzf-tab:*' disabled-on"
+  comptesteval "zstyle ':fzf-tab:complete:other:*' disabled-on any"
+  comptest $'\C-utst \t' | grep 'line\|QUERY' | sed "s/^/[other's any, tst] /"
+  comptesteval "zstyle -d ':fzf-tab:complete:other:*' disabled-on"
+  rm -f dis1.txt dis2.txt
+0:disabled-on: any leaves every list to zsh, files the file lists; another command's leaves this one
+>[ files] line: {tst dis1.txt }{}
+>[ files] QUERY:{dis}
+>[any files] line: {tst dis}{}
+>[files files] line: {tst dis}{}
+>[files compadd] line: {tst alpha }{}
+>[files compadd] QUERY:{}
+>[any compadd] line: {tst }{}
+>[other's any, tst] line: {tst alpha }{}
+>[other's any, tst] QUERY:{}
+
+  zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh; bindkey '^I'; toggle-fzf-tab; bindkey '^I'; toggle-fzf-tab; bindkey '^I'"
+0:toggle-fzf-tab turns fzf-tab off and on again
+>"^I" fzf-tab-complete
+>"^I" expand-or-complete
+>"^I" fzf-tab-complete
+
+  zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh; -ftb-version"
+  mkdir -p nogit
+  zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh; FZF_TAB_HOME=$PWD/nogit; -ftb-version"
+  rmdir nogit
+0:-ftb-version: git describe in a checkout (its commit count and hash without tags), unknown outside one
+*>(v<->.<->.<->*.r<->.g[0-9a-f]##|r<->.[0-9a-f]##)
+>unknown
+
+  {
+    # every zstyle in lib/zstyles.tsv is named by some test in this file
+    local -a styles=(${${(f)"$(<$ZTST_srcdir/../lib/zstyles.tsv)"}:#\#*}) untested=()
+    local tests="$(<$ZTST_srcdir/fzftab.ztst)" st
+    for st in ${styles%%$'\t'*}; do
+      # (this test's own lines name none)
+      [[ ${tests//every zstyle in lib\/zstyles.tsv/} == *[^-a-z]${st}[^-a-z]* ]] || untested+=($st)
+    done
+    print -r -- "untested: $untested"
+  }
+0:every zstyle in lib/zstyles.tsv is named by a test
+>untested: 
 
 %clean
 

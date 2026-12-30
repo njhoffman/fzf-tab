@@ -348,12 +348,17 @@ builtin unalias -m '[^+]*'
         [[ -z $args[1] ]] && args=()  # don't pass an empty string
         IPREFIX=$v[IPREFIX] PREFIX=$v[PREFIX] SUFFIX=$v[SUFFIX] ISUFFIX=$v[ISUFFIX]
         # NOTE: should I use `-U` here?, ../f\tabcd -> ../abcd
-        builtin compadd "${args[@]:--Q}" -Q -- $choices[1]
+        # The completer's words are matches already (-ftb-compadd adds them for zsh): the query
+        # goes in a group of its own, the last, and is inserted by its number, not as match 1,
+        # which was whichever word sorted first (alpha for a query zzz). A query zsh does not
+        # take (it does not fit the word's prefix) inserts nothing
+        local -i before=$compstate[nmatches]
+        builtin compadd "${args[@]:--Q}" -Q -J -ftb-query- -- $choices[1]
 
         compstate[list]=
         compstate[insert]=
-        if (( $#choices[1] > 0 )); then
-            compstate[insert]='1'
+        if (( $#choices[1] > 0 && compstate[nmatches] > before )); then
+            compstate[insert]=$compstate[nmatches]
             [[ $RBUFFER == ' '* ]] || compstate[insert]+=' '
         fi
         _ftb_finish=1
