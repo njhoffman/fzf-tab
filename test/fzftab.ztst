@@ -552,7 +552,7 @@
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
   # the popup needs an fzf on PATH (CI has none); the stub tmux never runs it
   ln -sf $ZTST_srcdir/select popup-bin/fzf
-  fpath=($ZTST_srcdir/../lib $fpath)
+  fpath=($ZTST_srcdir/../lib $ZTST_srcdir/../scripts $fpath)
   autoload -Uz ftb-tmux-popup
   (
     export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
@@ -664,6 +664,48 @@
 >9 9
 >8 8
 >8 8
+
+  (
+    # as commands, from their path or a link to it: the library is found next to them, not in fpath
+    export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+    export FZF_DEFAULT_OPTS=--prompt=mine
+    ln -sf $ZTST_srcdir/../scripts/ftb-tmux-popup popup-bin/ftb-tmux-popup
+    for cmd in $ZTST_srcdir/../scripts/ftb-tmux-popup $PWD/popup-bin/ftb-tmux-popup; do
+      command rm -f popup.log popup.log.rows
+      print -l a b | POPUP_RESULT=b FZF_TAB_HOME=/nonexistent $cmd 2>&1
+      print -r -- "${${${(f)"$(<popup.log)"}[1]#* }%% -d *} rows: ${(j: :)${(f)"$(<popup.log.rows)"}} $([[ $(<popup.log) == *"FZF_DEFAULT_OPTS='--prompt=mine'"* ]] && print defaults)"
+    done
+    # zstyle use-fzf-default-opts no, in a shell with fzf-tab's zstyles
+    zstyle ':fzf-tab:*' use-fzf-default-opts no
+    print -l a b | ftb-tmux-popup >/dev/null 2>&1
+    [[ $(<popup.log) == *"FZF_DEFAULT_OPTS='' "* ]] && print none
+  )
+0:ftb-tmux-popup run as a command, by path or link, with fzf's defaults
+>b
+>-x 5 -y 17 -b rounded -S fg=black -w 6 -h 6 rows: a b defaults
+>b
+>-x 5 -y 17 -b rounded -S fg=black -w 6 -h 6 rows: a b defaults
+>none
+
+  # nothing piped: a terminal on stdin (a zpty), so no rows file, and a size of its own
+  () {
+    local out
+    zpty own "cd $PWD; export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 POPUP_RESULT=picked FZF_DEFAULT_COMMAND='echo x y' PATH=$PWD/popup-bin:\$PATH; $ZTST_srcdir/../scripts/ftb-tmux-popup --layout=reverse --height=5; print done:\$?"
+    zpty -r own out '*done:*'
+    zpty -d own
+    print -r -- ${${out//$'\r'}%%$'\n'done*}
+    local log="$(<popup.log)"
+    print -r -- ${${${(f)log}[1]#* }%% -d *}
+    [[ $log == *"FZF_DEFAULT_COMMAND='echo x y'"* ]] && print command
+    [[ $log == *--layout=reverse* && $log != *--height* ]] && print flags
+    [[ $log != *' < '* ]] && print no rows file
+  }
+0:ftb-tmux-popup with nothing piped: fzf finds the files, in a popup of 80% by 70%
+>picked
+>-x C -y C -b rounded -S fg=black -w 96 -h 28
+>command
+>flags
+>no rows file
 
   (
     export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
@@ -2600,7 +2642,7 @@
 >symlink-falls-back
 >refused
 
-  zsh -f -c "fpath=($ZTST_srcdir/../lib \$fpath); autoload -Uz ftb-fzf; path=(); ftb-fzf --ansi; print -r -- \$?" 2>&1
+  zsh -f -c "fpath=($ZTST_srcdir/../scripts \$fpath); autoload -Uz ftb-fzf; path=(); ftb-fzf --ansi; print -r -- \$?" 2>&1
 0:ftb-fzf without fzf says so (not "command not found: --ansi")
 >[fzf-tab] fzf not found on PATH
 >127
@@ -2721,7 +2763,7 @@
     # lib/zstyles.tsv; command and extra-opts are the old configuration fzf-tab warns about
     local src=$ZTST_srcdir/.. line
     local -a read=() spec=() rows
-    for line in ${(f)"$(command grep -rhoE -- "-ftb-zstyle (-[a-zA-Z]+ )*[a-z][a-z0-9-]+|zstyle (-[a-zA-Z]+ )*[\"']?:fzf-tab:[^ ]* [a-z][a-z0-9-]+" $src/fzf-tab.zsh $src/lib)"}; do
+    for line in ${(f)"$(command grep -rhoE -- "-ftb-zstyle (-[a-zA-Z]+ )*[a-z][a-z0-9-]+|zstyle (-[a-zA-Z]+ )*[\"']?:fzf-tab:[^ ]* [a-z][a-z0-9-]+" $src/fzf-tab.zsh $src/lib $src/scripts/ftb-(fzf|tmux-popup))"}; do
       read+=(${line##* })
     done
     read=(${(u)read:#(command|extra-opts)})

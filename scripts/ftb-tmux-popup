@@ -5,8 +5,45 @@
 #   zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
 #   zstyle ':fzf-tab:*' popup-pad 0 0
 #   ls | ftb-tmux-popup (standalone usage)
+#   ftb-tmux-popup (standalone, nothing piped: the files under the directory, as fzf lists them)
+# As an autoloaded function (a shell with fzf-tab) it has the shell's ':fzf-tab:' zstyles; run as a
+# command, a zsh of its own, it has their defaults.
 
-FZF_TAB_HOME="${FZF_TAB_HOME:-${0:A:h}/..}"
+# run as a command: the library next to it (through a link too)
+if [[ $ZSH_EVAL_CONTEXT == toplevel ]]; then
+  FZF_TAB_HOME=${0:A:h:h}
+  fpath=($FZF_TAB_HOME/lib $FZF_TAB_HOME/scripts $fpath)
+  autoload -Uz -- ftb-fzf -ftb-tmp-dir -ftb-fzf-version -ftb-float-geometry
+fi
+
+if (( ! $+IN_FZF_TAB )) && [[ $# == 1 && $1 == --help ]]; then
+  print -r -- "ftb-tmux-popup - Show piped rows or the directory's files with fzf in a tmux popup
+
+Usage:
+  COMMAND | ftb-tmux-popup [FZF OPTION ...]
+  ftb-tmux-popup [FZF OPTION ...]
+
+Description:
+  Prints what is picked, as fzf does. Piped rows open in a popup at the cursor,
+  sized for them; with nothing piped, fzf lists the files under the directory
+  (or what FZF_DEFAULT_COMMAND prints) in a popup of 80% by 70%. Outside tmux
+  fzf runs in the terminal. The exit status is fzf's.
+
+Switches:
+  FZF OPTION ...   Any of fzf's (fzf --help); the popup sets --height itself
+
+Environment:
+  FZF_DEFAULT_OPTS, FZF_DEFAULT_OPTS_FILE, FZF_DEFAULT_COMMAND
+                   As for fzf (zstyle use-fzf-default-opts no turns the first
+                   two off, in a shell with fzf-tab)
+
+Examples:
+  ls | ftb-tmux-popup
+      Pick one of the directory's entries
+  ftb-tmux-popup --multi
+      Pick files from the tree under the directory"
+  return 0
+fi
 
 emulate -L zsh -o extended_glob
 zmodload zsh/mapfile
@@ -28,11 +65,11 @@ if [[ -z $tmp_dir ]]; then
   local tmp_dir=$REPLY
 fi
 
-# (on its own, ftb-fzf for the fallbacks below is found in the same fpath directory)
+# (on its own, ftb-fzf for the fallbacks below is found in fpath too)
 (( $+functions[ftb-fzf] )) || autoload -Uz ftb-fzf
 # fallback to fzf if it is not running in tmux
 if (( ! $+TMUX_PANE )); then
-  ftb-fzf $@
+  ftb-fzf "$@"
   return
 fi
 
@@ -52,7 +89,7 @@ local -a tmp=($(command tmux display-message -p "#{pane_top} #{cursor_y} #{pane_
 # TMUX_PANE set but no tmux to ask (tmux off PATH, an inherited pane with no server, `sudo -E`): fzf
 # where the shell is, as outside tmux
 if (( $#tmp < 6 )); then
-  ftb-fzf $@
+  ftb-fzf "$@"
   return
 fi
 local cursor_y=$((tmp[1] + tmp[2])) cursor_x=$((tmp[3] + tmp[4])) window_height=$tmp[5] window_width=$tmp[6] window_top=0
@@ -67,9 +104,17 @@ if [[ $tmp[8] == 'top' ]]; then
   cursor_y=$((cursor_y + window_top))
 fi
 
-# if not called by fzf-tab
+# if not called by fzf-tab: the piped rows. Nothing piped (a terminal on stdin): no rows, fzf finds
+# the files itself (own_list)
+local -i own_list=0
+local input_file=$tmp_dir/completions.$$
 if (( ! $+IN_FZF_TAB )); then
-  cat > $tmp_dir/completions.$$
+  if [[ -t 0 ]]; then
+    own_list=1
+    input_file=
+  else
+    cat > $input_file
+  fi
 fi
 
 local text comp_lines comp_length length popup_pad popup_min_size popup_max_width popup_max_height smart_tab_bindings fzf_tmux_width_factor
@@ -81,7 +126,12 @@ zstyle -a ":fzf-tab:$_ftb_curcontext" popup-min-size popup_min_size || popup_min
 zstyle -s ":fzf-tab:$_ftb_curcontext" popup-max-height popup_max_height || popup_max_height=$window_height
 zstyle -s ":fzf-tab:$_ftb_curcontext" popup-max-width popup_max_width || popup_max_width=$window_width
 zstyle -a ":fzf-tab:$_ftb_curcontext" popup-smart-tab-bindings smart_tab_bindings || smart_tab_bindings=(tab:up btab:down)
-zstyle -b ":fzf-tab:$_ftb_curcontext" use-fzf-default-opts use_fzf_default_opts || use_fzf_default_opts="no"
+# (unset: no for fzf-tab's lists; on its own it stands in for fzf, whose defaults it takes)
+if (( $+IN_FZF_TAB )); then
+  zstyle -t ":fzf-tab:$_ftb_curcontext" use-fzf-default-opts
+else
+  zstyle -T ":fzf-tab:$_ftb_curcontext" use-fzf-default-opts
+fi && use_fzf_default_opts=yes || use_fzf_default_opts=no
 # popup-width-pad, the old name fzf-tmux-width-factor: cells added to the widest candidate
 zstyle -s ":fzf-tab:$_ftb_curcontext" popup-width-pad fzf_tmux_width_factor ||
   zstyle -s ":fzf-tab:$_ftb_curcontext" fzf-tmux-width-factor fzf_tmux_width_factor || fzf_tmux_width_factor=5
@@ -112,12 +162,12 @@ if zstyle -s ":fzf-tab:$_ftb_curcontext" popup-layout popup_layout; then
 fi
 
 # get the size of content, note we should remove all ANSI color code
-comp_lines=$(( ${#${(f)mapfile[$tmp_dir/completions.$$]}} + $popup_pad[2] ))
+comp_lines=$(( ${#${(f)mapfile[$input_file]-}} + $popup_pad[2] ))
 # what fzf shows of a row: no colors, no NUL field separators, no hidden N\b group prefix (perl for
 # long lists, when there is one)
 if (( comp_lines <= 500 )) || (( ! $+commands[perl] )); then
   comp_length=0
-  for line in ${(f)mapfile[$tmp_dir/completions.$$]}; do
+  for line in ${(f)mapfile[$input_file]-}; do
     line=${${line//$'\0'}#<->$'\b'}
     length=${(m)#${(S)line//$'\x1b['[0-9]#*m}}
     (( length >= comp_length )) && comp_length=$length
@@ -178,6 +228,13 @@ fi
 # calculate the popup width and x position
 popup_width=$(( min(min(max(comp_length + fzf_tmux_width_factor, popup_min_size[1]), window_width), popup_max_width) ))
 popup_x=$(( cursor_x + popup_width > window_width ? window_width - popup_width : cursor_x ))
+# no rows to size it for: 80% by 70% in the middle, with fzf's own layout and keys
+if (( own_list )); then
+  popup_width=$(( min(window_width * 80 / 100, popup_max_width) ))
+  popup_height=$(( window_height * 70 / 100 ))
+  popup_x=C popup_y=C bottom_up=0
+  fzf_opts=(${@:#--height(|=*)})
+fi
 
 # fzf's defaults (variable and file) only with use-fzf-default-opts; see -ftb-fzf
 local fzf_default_opts='' fzf_default_opts_file=''
@@ -256,9 +313,9 @@ curl -s --max-time 2 --unix-socket ${(q)sock} http://localhost -d ${(q)post} >/d
 fi
 
 # a pane's shell has tmux's environment, not this one's: PATH goes with fzf's own variables
-echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAULT_OPTS_FILE=${(qq)fzf_default_opts_file} SHELL=$ZSH_NAME \
+echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAULT_OPTS_FILE=${(qq)fzf_default_opts_file} ${FZF_DEFAULT_COMMAND:+FZF_DEFAULT_COMMAND=${(qq)FZF_DEFAULT_COMMAND}} SHELL=$ZSH_NAME \
   ${(q)commands[fzf]} ${(qq)fzf_opts[@]} \
-  < ${(q)tmp_dir}/completions.$$ > ${(q)tmp_dir}/result-$$" > $tmp_dir/fzf-$$
+  ${input_file:+< ${(q)input_file}} > ${(q)tmp_dir}/result-$$" > $tmp_dir/fzf-$$
 {
   case $placement in
     (split*|float*)
@@ -314,7 +371,7 @@ echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_op
 } always {
   [[ -n $hook ]] && command tmux set-hook -u -w -t $TMUX_PANE $hook 2>/dev/null
   command rm -f $tmp_dir/*-$$ $sock
-  (( $+IN_FZF_TAB )) || command rm $tmp_dir/completions.$$
+  (( $+IN_FZF_TAB )) || command rm -f $tmp_dir/completions.$$
 }
 
 return $ret

@@ -1,0 +1,9 @@
+#!/usr/bin/env zsh
+
+# ftb-fzf [FZF OPTIONS]: the fzf program on PATH, past any fzf function or alias. Used by fzf-tab for
+# its lists, and on its own as fzf is: piped rows, or with no input the files under the directory
+if (( ! $+commands[fzf] )); then
+  print -ru2 -- "[fzf-tab] fzf not found on PATH"
+  return 127
+fi
+$commands[fzf] "$@"

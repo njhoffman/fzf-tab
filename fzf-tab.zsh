@@ -795,8 +795,10 @@ typeset -ga _ftb_group_colors=(
     # runtime behavior.
     fpath=($FZF_TAB_HOME/lib $fpath)
   fi
+  # scripts/: the commands that also run on their own; these two are functions here too
+  (( $fpath[(I)$FZF_TAB_HOME/scripts] )) || fpath=($FZF_TAB_HOME/scripts $fpath)
 
-  autoload -Uz -- is-at-least $FZF_TAB_HOME/lib/-#ftb*(:t)
+  autoload -Uz -- is-at-least $FZF_TAB_HOME/lib/-#ftb*(:t) ftb-fzf ftb-tmux-popup
 
   if (( $+FZF_TAB_COMMAND || $+FZF_TAB_OPTS || $+FZF_TAB_QUERY || $+FZF_TAB_SINGLE_GROUP || $+fzf_tab_preview_init )) \
        || zstyle -m ":fzf-tab:*" command '*' \
