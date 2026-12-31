@@ -11,6 +11,8 @@ builtin unalias -m '[^+]*'
 
 # thanks Valodim/zsh-capture-completion
 -ftb-compadd() {
+  # (with the user's options otherwise: with posix_strings $'\0' would be empty)
+  setopt localoptions no_posix_strings
   # parse all options
   local -A apre hpre dscrs _oad _mesg
   local -a isfile _opts __ expl
@@ -210,6 +212,7 @@ builtin unalias -m '[^+]*'
 }
 
 -ftb-complete() {
+  setopt localoptions no_posix_strings # (for $'\0')
   local -Ua _ftb_groups
   # the groups the header leaves out (show-group brief or none), by index
   local -a _ftb_hidden_groups
@@ -274,6 +277,9 @@ builtin unalias -m '[^+]*'
   -ftb-split-switches    # split-switches: a group's switches apart from its other words
   -ftb-combine-switches  # combine-switches: `-h` and `--help` in one row
   -ftb-order-groups      # group-order: commands, options, the rest, files
+  # (a shell from before this was split off does not have it yet)
+  (( $+functions[-ftb-mark-same] )) || autoload -Uz -- -ftb-mark-same
+  -ftb-mark-same         # words of a group with the same text: a row each
   -ftb-generate-complist # sets `_ftb_complist`
   # group-log FILE: the group names met, for a color editor (-ftb-log-groups)
   local group_log
@@ -424,9 +430,9 @@ builtin unalias -m '[^+]*'
 }
 
 _fzf-tab-apply() {
-  # the user's array and splitting options would break the lookups below (not a full emulate,
+  # the user's array, splitting and string options would break the lookups below (not a full emulate,
   # which would also reset options compadd honors, AUTO_PARAM_SLASH and the like)
-  setopt localoptions no_ksh_arrays no_sh_word_split
+  setopt localoptions no_ksh_arrays no_sh_word_split no_posix_strings
   local choice bs=$'\2' nul=$'\0' entry dkey g
   local -i n=0
   # many picks: each row by its text once, not a scan of the list per pick (the first row of a text
@@ -503,7 +509,7 @@ fzf-tab-debug() {
 }
 
 fzf-tab-complete() {
-  setopt localoptions no_ksh_arrays no_sh_word_split
+  setopt localoptions no_ksh_arrays no_sh_word_split no_posix_strings
   # this name must be ugly to avoid clashes
   local -i _ftb_continue=1 _ftb_continue_last=0 _ftb_accept=0 ret=0
   local _ftb_continue_key=
@@ -839,19 +845,25 @@ typeset -ga _ftb_group_colors=(
 
   # FZF_TAB_NO_MODULE=1: the pure-zsh path even with the module built (the
   # test runner runs both; also for comparing the two)
-  if [[ ${FZF_TAB_NO_MODULE:-0} != 1 && -n $FZF_TAB_HOME/modules/Src/aloxaf/fzftab.(so|bundle)(#qN) ]]; then
-    module_path+=("$FZF_TAB_HOME/modules/Src")
-    zmodload aloxaf/fzftab # if this fails, the pure-zsh code does its work
-
-    if [[ $FZF_TAB_MODULE_VERSION != "0.2.2" ]]; then
-      zmodload -u aloxaf/fzftab
-      local rebuild
-      print -Pn "%F{yellow}fzftab module needs to be rebuild, rebuild now?[Y/n]:%f"
-      read -q rebuild
-      if [[ $rebuild == y ]]; then
-        build-fzf-tab-module
-        zmodload aloxaf/fzftab
+  # A module built for another zsh is not even tried: zsh does not check, and could crash on it. One
+  # older than its source still works, its version being the one needed. Out of date either way, it is
+  # rebuilt (-ftb-module-rebuild); meanwhile the pure-zsh code does the work of one not loaded
+  typeset -g _ftb_module_version=0.2.2
+  local -a module=($FZF_TAB_HOME/modules/Src/aloxaf/fzftab.(so|bundle)(N))
+  if [[ ${FZF_TAB_NO_MODULE:-0} != 1 ]] && (( $#module )); then
+    local built=
+    [[ -r $module[1]:h/zsh-version ]] && built=$(<$module[1]:h/zsh-version)
+    if [[ -z $built || $built == $ZSH_VERSION ]]; then
+      (( $module_path[(Ie)$FZF_TAB_HOME/modules/Src] )) || module_path+=("$FZF_TAB_HOME/modules/Src")
+      zmodload aloxaf/fzftab 2>/dev/null
+      if [[ ${FZF_TAB_MODULE_VERSION-} != $_ftb_module_version ]]; then
+        zmodload -u aloxaf/fzftab &>/dev/null
+        -ftb-module-rebuild
+      elif [[ $FZF_TAB_HOME/modules/Src/fzftab.c -nt $module[1] ]]; then
+        -ftb-module-rebuild
       fi
+    else
+      -ftb-module-rebuild
     fi
   fi
 }

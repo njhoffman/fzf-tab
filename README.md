@@ -253,7 +253,7 @@ zstyle ':fzf-tab:*' split-switches yes
 zstyle ':fzf-tab:*' combine-switches long
 # colors by group name, over group-colors' colors by place: PATTERN STYLE pairs, each group
 # taking the first pattern its name matches. A style is words: a color (#rrggbb, a 256-color
-# index, black red green yellow blue magenta cyan white gray, bright-NAME, or SGR parameters
+# index, black red green yellow blue magenta cyan white gray, bright-NAME (not of default), or SGR parameters
 # like 38;5;80) and attributes (bold dim italic underline reverse). A color a pattern assigns
 # leaves group-colors' cycle, so no other group repeats it; the cycle starts over past its end
 zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af' '(*option*|*switch*)' '#005fff' file blue
@@ -312,6 +312,9 @@ zstyle ':fzf-tab:*' group-log ~/.local/state/fzf-tab/groups.tsv
 zstyle ':fzf-tab:*' desc-log ~/.local/state/fzf-tab/descs.tsv
 # a function of yours that keeps finished lists, for completions that take long. Default: none
 zstyle ':fzf-tab:*' list-cache my-list-cache
+# the C module, once built, when it is out of date (see Binary module): auto, ask or no. Set it
+# before fzf-tab loads. Default: auto
+zstyle ':fzf-tab:' module-rebuild auto
 ```
 
 `list-cache` runs `FUNCTION get` in the completion's context (`$words`, `$CURRENT`, `$PREFIX`)
@@ -464,6 +467,14 @@ However, that is slow if you have too many files to colorize.
 fzf-tab is shipped with a binary module to speed up this process. You can build it with `build-fzf-tab-module`, then it will be enabled automatically.
 
 In this fork, `FZF_TAB_NO_MODULE=1` (set before fzf-tab loads) keeps the built module unloaded, for the pure zsh path; the test runner uses it to run the suite both ways.
+
+Once built, the module keeps itself up to date. When a new shell finds it older than its source (after an
+update) or built for another zsh (after an upgrade), that shell starts one build in the background, and
+the next shell loads the result. It takes seconds; the first one for a new zsh version downloads and
+compiles zsh, which takes minutes. Until then lists work without the module, or with the old one if it
+still fits. A build that fails is reported once, with its log (`modules/Src/aloxaf/build.log`), and not
+tried again until the source or zsh changes. `zstyle ':fzf-tab:' module-rebuild ask` asks instead, and
+`no` leaves the module as it is.
 
 Both ways show a file row the same:
 

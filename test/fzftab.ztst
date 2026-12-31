@@ -1273,7 +1273,7 @@
     fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-color -ftb-group-name
     local REPLY
-    for spec in '#00d7af' '#005fff bold' 'gray italic' 241 bright-red 'italic,dim' '38;5;80' default nonsense; do
+    for spec in '#00d7af' '#005fff bold' 'gray italic' 241 bright-red 'italic,dim' '38;5;80' default nonsense bright-default; do
       -ftb-color $spec; print -r -- "$spec=${(V)REPLY}"
     done
     for h in $'\e[1m[command]\e[0m' '-- option --' 'local directory' 'File'; do
@@ -1290,6 +1290,7 @@
 >38;5;80=^[[38;5;80m
 >default=^[[39m
 >nonsense=
+>bright-default=
 >command
 >option
 >local directory
@@ -2887,7 +2888,7 @@
   () {
     local o
     comptesteval '_tst() { compadd -S= alpha beta }'
-    for o in no_unset glob_subst noclobber warn_create_global ksh_glob null_glob csh_null_glob rc_expand_param no_multibyte ksh_typeset; do
+    for o in no_unset glob_subst noclobber warn_create_global ksh_glob null_glob csh_null_glob rc_expand_param no_multibyte ksh_typeset posix_strings; do
       comptesteval "setopt $o"
       print -r -- "$o ${(j: :)${(f)"$(comptest $'\C-utst \t')"}}"
       comptesteval "unsetopt $o"
@@ -2905,6 +2906,7 @@
 >rc_expand_param line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
 >no_multibyte line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
 >ksh_typeset line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+>posix_strings line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
 
   comptesteval '_tst() { compadd alpha beta }' 'TMPPREFIX=$PWD/dbg'
   comptesteval 'bindkey "^I" dbg-report; dbg-report() { print -lr "<WIDGET><fzf-tab-complete>"; zle fzf-tab-debug; print -lr - "<LBUFFER>$LBUFFER</LBUFFER>" "<RBUFFER>$RBUFFER</RBUFFER>"; zle clear-screen; zle -R }; zle -N dbg-report'
@@ -3280,6 +3282,137 @@
   }
 0:every zstyle in data/zstyles.tsv is named by a test
 >untested: 
+
+  # list-colors: zsh's own list's key for each mode, with and without the module
+  mkdir -p lcmode/{plain,sticky,other,both} && : > lcmode/r && : > lcmode/xg && : > lcmode/xo && : > lcmode/xu
+  chmod 755 lcmode/plain; chmod 1755 lcmode/sticky; chmod 757 lcmode/other; chmod 1777 lcmode/both
+  chmod 644 lcmode/r; chmod 654 lcmode/xg; chmod 645 lcmode/xo; chmod 744 lcmode/xu
+  comptesteval '_tst() { _files }'
+  comptesteval "zstyle ':completion:*:default' list-colors 'di=<DI>' 'st=<ST>' 'ow=<OW>' 'tw=<TW>' 'ex=<EX>' 'fi=<FF>'"
+  comptest $'tst lcmode/\t' | grep '^C0'
+  comptesteval "zstyle ':completion:*:default' list-colors 'di=<DI>'"
+  comptest $'tst lcmode/\t' | grep '^C0.*\(both\|other\|sticky\)'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  rm -rf lcmode
+0:list-colors: a directory's st, ow and tw by its permissions, ex for any execute bit, complist's defaults for those not set
+>C0:{[0m[<TW>mboth[0m/}
+>C0:{[0m[<OW>mother[0m/}
+>C0:{[0m[<DI>mplain[0m/}
+>C0:{[0m[<FF>mr[0m}
+>C0:{[0m[<ST>msticky[0m/}
+>C0:{[0m[<EX>mxg[0m*}
+>C0:{[0m[<EX>mxo[0m*}
+>C0:{[0m[<EX>mxu[0m*}
+>C0:{[0m[30;42mboth[0m/}
+>C0:{[0m[34;42mother[0m/}
+>C0:{[0m[37;44msticky[0m/}
+
+  # a pattern is matched against the name (disk* in a directory; not *lcname* for its files), one with
+  # a / against the path
+  mkdir -p lcname && : > lcname/disk1 && : > lcname/plain && : > lcname/zed
+  comptesteval "zstyle ':completion:*:default' list-colors 'disk*=<DK>' '*lcname*=<BAD>' 'lcname/z*=<PATH>' 'fi=<FF>'"
+  comptest $'tst lcname/\t' | grep '^C0'
+  ln -s disk1 lcname/alink
+  comptesteval "zstyle ':completion:*:default' list-colors 'ln=target' 'al*=<AL>' 'disk*=<DK>' 'lcname/z*=<PATH>' 'fi=<FF>'"
+  comptest $'tst lcname/\t' | grep '^C0'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  rm -rf lcname
+0:list-colors: a pattern is matched against the file's name, one with a / against its path
+>C0:{[0m[<DK>mdisk1[0m}
+>C0:{[0m[<FF>mplain[0m}
+>C0:{[0m[<PATH>mzed[0m}
+>C0:{[0m[<AL>malink[0m -> [<DK>mdisk1[0m}
+>C0:{[0m[<DK>mdisk1[0m}
+>C0:{[0m[<FF>mplain[0m}
+>C0:{[0m[<PATH>mzed[0m}
+
+  mkdir -p lcbak && : > lcbak/anote~ && : > 'lcbak/bnote#' && : > lcbak/cnote
+  comptesteval '_tst() { _files }'
+  comptesteval "zstyle ':completion:*:default' list-colors '*~=<BK>' '*#=<HS>' 'fi=<FF>'"
+  comptest $'tst lcbak/\t' | grep '^C0'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  rm -rf lcbak
+0:list-colors: dircolors' *~ and *# are backup files' last character, not patterns
+>C0:{[0m[<BK>manote~[0m}
+>C0:{[0m[<HS>mbnote#[0m}
+>C0:{[0m[<FF>mcnote[0m}
+
+  if [[ -z $ZSH_TEST_LANG ]]; then
+    ZTST_skip="no UTF-8 locale"
+  else
+    (
+      unset LC_ALL; LANG=$ZSH_TEST_LANG
+      fpath=($ZTST_srcdir/../lib/helpers $fpath)
+      autoload -Uz -- -ftb-mark-same
+      local s=$'\2' n=$'\0' e
+      local -a _ftb_compcap=()
+      add() { _ftb_compcap+=("$1$s<$n>${2:+${n}group$n$2}${n}args$n${n}word$n$3") }
+      add same 1 x; add same 1 y; add same 1 x; add same 2 x; add same '' x; add same '' z; add same 1 w; add other 1 v
+      -ftb-mark-same
+      for e in "${(@)_ftb_compcap}"; do
+        e=${${${e%%$s*}//$'\u200c'/0}//$'\u2060'/1}" "${e##*$n}
+        print -r -- $e
+      done
+    )
+  fi
+0:words of a group with the same text are numbered, invisibly; the same word again, and another group's, are not
+>same x
+>same1 y
+>same x
+>same x
+>same x
+>same1 z
+>same10 w
+>other v
+
+  # an out of date C module: a copy of the plugin with a stand-in for the build
+  () {
+    local h=$PWD/mr o
+    local out=$h/modules/Src/aloxaf
+    mkdir -p $h $out && cp -R $ZTST_srcdir/../{fzf-tab.zsh,lib,scripts} $h/ && : > $h/modules/Src/fzftab.c
+    # (a shell that loads it, then the build it started, if any, done: calls are lines in builds)
+    print -r -- 'print -r -- "${(j: :)argv} for $ZSH_VERSION" >> $FZF_TAB_HOME/builds; return $(<$FZF_TAB_HOME/status)' > $h/lib/helpers/-ftb-build-module
+    shell() { # shell STYLE BUILDS: what a new shell prints, once BUILDS builds have run
+      o=$(FZF_TAB_NO_MODULE=0 SHELL_HISTORY=off HISTFILE= zsh -f -i -c "${1:+zstyle :fzf-tab: module-rebuild $1;} source $h/fzf-tab.zsh; print -r -- \"loaded [\$FZF_TAB_MODULE_VERSION]\"" 2>&1 </dev/null)
+      local -i n=0
+      while (( n++ < 50 )) && [[ $(cat $h/builds 2>/dev/null | wc -l) -lt $2 ]]; do sleep 0.1; done
+      sleep 0.3
+      print -r -- "${${(j:|:)${(f)o}}//$h/HOME} builds: $(cat $h/builds 2>/dev/null | wc -l | tr -d ' ')"
+    }
+    print 0 > $h/status
+    print "never built:"; shell '' 0
+    print broken > $out/fzftab.so
+    print "does not load:"; shell '' 1; [[ $(<$h/builds) == "-b for $ZSH_VERSION" ]] && print "in the background, for this zsh"
+    print "no:"; shell no 1
+    print "another zsh's:"; print 1.2.3 > $out/zsh-version; shell '' 2
+    print "build fails:"; print 1 > $h/status; shell '' 3; shell '' 3; shell '' 3
+    print "source changed:"; touch -t 203001010000 $h/modules/Src/fzftab.c; shell '' 4
+    print "another shell builds:"; rm -f $out/failed; print 3 > $h/status; shell '' 5; [[ -e $out/failed ]] || print "not a failure"
+    print "not interactive:"
+    FZF_TAB_NO_MODULE=0 zsh -f -c "source $h/fzf-tab.zsh" 2>&1; sleep 0.3; cat $h/builds | wc -l | tr -d ' '
+    unfunction shell; rm -rf $h
+  }
+0:module-rebuild: an out of date module is built in the background, once; a failure is told once and not tried again
+>never built:
+>loaded [] builds: 0
+>does not load:
+>loaded [] builds: 1
+>in the background, for this zsh
+>no:
+>loaded [] builds: 1
+>another zsh's:
+>loaded [] builds: 2
+>build fails:
+>loaded [] builds: 3
+>fzf-tab: its C module could not be rebuilt (HOME/modules/Src/aloxaf/build.log); the list works without it, build-fzf-tab-module tries again.|loaded [] builds: 3
+>loaded [] builds: 3
+>source changed:
+>loaded [] builds: 4
+>another shell builds:
+>loaded [] builds: 5
+>not a failure
+>not interactive:
+>5
 
   # list-cache: the first list is saved; the second comes from the file, though the completer now
   # offers something else, and its second row is still inserted; a file that is no list completes

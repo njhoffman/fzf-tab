@@ -50,7 +50,8 @@ Turn fzf\-tab on, or off and Tab back to what it was.
 Either of the two. It is a widget too.
 .TP
 \fBbuild\-fzf\-tab\-module\fR
-Build the C module that colors file rows, for long lists. It is loaded from the next shell on.
+Build the C module that colors file rows, for long lists. It is loaded from the next shell on, and kept
+up to date (\fBmodule\-rebuild\fR). An argument is the zsh version to build with.
 .PP
 Widgets, for \fBbindkey\fR: \fBfzf\-tab\-complete\fR (what Tab runs), \fBtoggle\-fzf\-tab\fR, and \fBfzf\-tab\-debug\fR,
 which completes once and leaves a trace in a file it names.
@@ -241,6 +242,11 @@ A file each group's rows without a description are added to, per command.
 \fBlist\-cache\fR \fR(text; fork)
 A function that can load a saved list instead of completing, and save a new one.
 Called as \fBFUNCTION get\fR before completing and \fBFUNCTION put\fR once a list is built; see README.md.
+.TP
+\fBmodule\-rebuild\fR \fR(one of auto, ask, no; default: auto)
+\-.
+Only where the module was built before: a new shell builds it when its source is newer, or it was built
+for another zsh. A build that fails is reported once, and not tried again until one of the two changes.
 .SS "Colors and rows"
 .TP
 \fBgroup\-colors\fR \fR(styles, one per group)

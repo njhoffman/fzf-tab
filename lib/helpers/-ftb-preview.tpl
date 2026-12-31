@@ -26,6 +26,8 @@ done
 [[ -n $_ftb_gid ]] &&
   _ftb_cap=${_ftb_compcap[(r)${(b)desc}$bs(|*$_ftb_nul)group$_ftb_nul$_ftb_gid(|$_ftb_nul*)]}
 [[ -n $_ftb_cap ]] || _ftb_cap=${_ftb_compcap[(r)${(b)desc}$bs*]}
+# (the number of a row that shows the same as another, -ftb-mark-same, is not part of it)
+desc=${${desc//$'\xe2\x80\x8c'}//$'\xe2\x81\xa0'}
 # none (a row fzf-tab did not write) leaves ctxt empty, not an odd list
 # (upstream #336's "bad set of key/value pairs")
 local -A ctxt=()

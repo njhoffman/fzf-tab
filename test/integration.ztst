@@ -91,6 +91,10 @@
 >LINE:tst :
 >
 
+  keys 'twin ' Tab; shows '*both*both*' && keys Down && keys Enter && gone '*both*' && line
+0:two words with the same shown text are two rows, and the second can be picked
+>LINE:twin two :
+
 %clean
 
   if [[ -n ${itmp-} ]]; then

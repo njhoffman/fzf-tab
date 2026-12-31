@@ -1,0 +1,52 @@
+#!/hint/zsh
+# -ftb-mark-same (from -ftb-complete, before -ftb-generate-complist): two different words of a group
+# with the same shown text (compadd -d, one description for both) are two rows, as in zsh's own list.
+# The later one's text in _ftb_compcap ends in its number, in binary, as zero-width characters (U+200C
+# for 0, U+2060 for 1; -ftb-mark-groups' are U+200B): the rows differ, and look the same. The same
+# word twice stays one row. Without a UTF-8 locale nothing is marked, and such rows are one.
+
+emulate -L zsh -o extended_glob
+local nul=$'\0' stx=$'\2' soh=$'\1' etx=$'\3' zero=$'\xe2\x80\x8c' one=$'\xe2\x81\xa0' entry text word g key mark
+(( $#zero == 1 && $#_ftb_compcap > 1 )) || return 0
+
+local -a at=()
+local -A count=() marks=()
+local -i i=0
+# at: the places of the entries whose group and text are there more than once, with whole-list
+# expansions (a command word's list has thousands of rows, and an alias often has its command's text;
+# in a function of its own, whose heap goes when it returns: the loop below is slow with it)
+() {
+  local -a all=("${(@)_ftb_compcap%%$stx*}") keys
+  local sep=$etx$soh
+  (( $#all > ${#${(@u)all}} )) || return 0
+  keys=("${(@)${(@)_ftb_compcap##*${nul}group$nul}%%$nul*}")
+  keys=("${(@)keys/(#s)*$stx*(#e)/0}")
+  # (GROUP\1TEXT, zipped, joined and split: an index per row in a substitution took 470 ms for 20,000)
+  all=("${(@)all/%/$etx}")
+  keys=("${(@)keys:^all}")
+  keys=("${(@ps:$sep:)${(pj:$soh:)keys}}")
+  keys[-1]=${keys[-1]%$etx}
+  (( $#keys > ${#${(@u)keys}} )) || return 0
+  local -A seen=() twice=()
+  local -a dup=("${(@u)${(@)keys/(#m)*/${seen[$MATCH]+$MATCH}${seen[$MATCH]::=}}:#}")
+  twice=("${(@)dup:^^dup}")
+  at=(${(@)keys/(#m)*/${keys[++i]:+}${twice[$MATCH]+$i}})
+}
+for i in $at; do
+  entry=$_ftb_compcap[i] g=0
+  text=${entry%%$stx*}
+  [[ $entry == *${nul}group${nul}<->${nul}* ]] && g=${${entry##*${nul}group${nul}}%%${nul}*}
+  word=${entry##*${nul}word$nul} key=$g$soh$text
+  if (( ! $+marks[$key$soh$word] )); then
+    mark=
+    if (( ${count[$key]:-0} )); then
+      mark=$(( [##2] $count[$key] ))
+      mark=${${mark//0/$zero}//1/$one}
+    fi
+    marks[$key$soh$word]=$mark
+    count[$key]=$(( ${count[$key]:-0} + 1 ))
+  fi
+  mark=$marks[$key$soh$word]
+  [[ -n $mark ]] && _ftb_compcap[i]=$text$mark$stx${entry#*$stx}
+done
+return 0

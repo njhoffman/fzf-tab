@@ -13,6 +13,8 @@ _tst() {
   _wanted b expl color compadd -S: blackberry blue
 }
 _sw() { _arguments '(-h --help)'{-h,--help}'[show help]' '-z[zap]' }
+_twin() { local -a d=(both both); compadd -d d -- one two }
+compdef _twin twin
 compdef _tst tst
 compdef _sw sw
 # the line as it is, printed, and an empty one

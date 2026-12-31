@@ -46,7 +46,8 @@ Turn fzf-tab on, or off and Tab back to what it was.
 Either of the two. It is a widget too.
 .TP
 `build-fzf-tab-module`
-Build the C module that colors file rows, for long lists. It is loaded from the next shell on.
+Build the C module that colors file rows, for long lists. It is loaded from the next shell on, and kept
+up to date (`module-rebuild`). An argument is the zsh version to build with.
 .PP
 Widgets, for `bindkey`: `fzf-tab-complete` (what Tab runs), `toggle-fzf-tab`, and `fzf-tab-debug`,
 which completes once and leaves a trace in a file it names.
@@ -158,6 +159,9 @@ zstyle ':fzf-tab:*' group-row-source '*process*' 'fzx rows ps:user'
 @desc-log
 @list-cache
 Called as `FUNCTION get` before completing and `FUNCTION put` once a list is built; see README.md.
+@module-rebuild
+Only where the module was built before: a new shell builds it when its source is newer, or it was built
+for another zsh. A build that fails is reported once, and not tried again until one of the two changes.
 .SS "Colors and rows"
 @group-colors
 Escape sequences or styles; `STYLE | STYLE2` gives the second color too.

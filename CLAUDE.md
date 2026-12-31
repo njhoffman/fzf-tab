@@ -18,7 +18,7 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
 
 - `just` lists the recipes: `just test` (both passes, through `~/.shell`'s test-progress when it is
   installed: under Monitor, `TEST_PROGRESS_MODE=pane just test`), `just test-zsh` and
-  `just test-module` (one pass), `just lint` (`zsh -n`), `just build-module`, `just version`.
+  `just test-module` (one pass), `just test-zsh VERSION...` (old zsh versions, in docker), `just lint` (`zsh -n`), `just build-module`, `just version`.
 - `cd test && zsh -f ./runtests.zsh fzftab.ztst`: the test suite run directly (zpty-driven completion tests;
   fzf is replaced by `test/select`, or `test/select-once` for one round of an expect key; tmux by
   `test/popup-tmux`, which logs `display-popup`'s arguments). With the C module built it runs
@@ -46,7 +46,9 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
   `ftb-zstyles` (the zstyle checker: `data/zstyles.tsv` and, for `:completion:`, `data/compstyles.tsv`).
 - `man/`: `fzf-tab.7` is written by `just man` from `fzf-tab.7.in` and `data/zstyles.tsv`. A new zstyle
   needs a `@NAME` line in the `.in`; a test fails when the page is out of date.
-- `modules/`: the optional C module (`build-fzf-tab-module`).
+- `modules/`: the optional C module (`build-fzf-tab-module`); `modules/patches/VERSION/`: what a zsh source needs
+  to build. `lib/helpers/-ftb-module-rebuild` builds it in the background when `fzftab.c` is newer or zsh
+  changed: after an edit to `fzftab.c`, the next new shell does it.
 - `README` (not tracked, `.gitignore`): the man page zinit's z-a-man annex generates from
   `README.md`. The fork's zstyles are documented in README.md's "Fork additions".
 - In fzf-tab's own code, call `ftb-fzf` and `ftb-tmux-popup` by name, never by path, or

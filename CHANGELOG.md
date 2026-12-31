@@ -7,6 +7,35 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.107] - 2026-12-30
+
+### Added
+
+- The C module, once built, keeps itself up to date: a new shell that finds it older than its source, or
+  built for another zsh, builds it in the background for the next shell. zstyle `module-rebuild`: `auto`
+  (default), `ask` (the question it asked until now) or `no`.
+- `just test-zsh VERSION...`: the test suite on old zsh versions, in docker.
+
+### Changed
+
+- Building the module again takes seconds, not a full configure and build of zsh, and needs no network: the
+  two zsh 5.9 patches are in the repository. The new module replaces the old one only once it loads.
+- list-colors patterns are matched against a file's name, as in zsh's own list, not its path (`disk*` now
+  colors `sub/disk1`); one with a `/` is still matched against the path.
+
+### Fixed
+
+- A C module that cannot be loaded (after a zsh upgrade) printed errors and asked to rebuild in every new
+  shell. One built for another zsh version is no longer tried.
+- Words of a group that show the same text (`compadd -d`) were one row, and only the first could be picked.
+- Directories get list-colors' `st`, `ow` or `tw`, and files only their group or others can run `ex`, with and
+  without the C module, as in zsh's own list.
+- `dircolors`' `*~` and `*#` in list-colors: the first colored every file, the second was an error without the
+  C module.
+- `bright-default` gave an escape code that is no color; it is an unknown word now, for `ftb-zstyles` too.
+- With `setopt posix_strings` a pick inserted nothing.
+- The test suite can no longer reach the tmux server it is started from.
+
 ## [1.3.0+nj.106] - 2026-12-30
 
 ### Added
