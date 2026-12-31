@@ -54,6 +54,7 @@ static char* fzf_tab_module_version;
 struct pattern {
     Patprog pat;
     char* color; /* (fork) as long as it is: two truecolors are 40 characters */
+    int path; /* (fork) the pattern has a /: matched against the path */
 };
 
 /* The name patterns that are a plain "*.EXT" (fork): looked up by the file's extensions, sorted by
@@ -162,7 +163,14 @@ int compile_patterns(char* nam, char** list_colors)
             continue;
         }
         *color = '\0';
+        // (fork) dircolors' "*~" and "*#", backup files: the characters, as zsh's own list takes them
+        bool literal = pat[0] == '*' && pat[1] && strchr("#~", color[-1]) && !strpbrk(pat + 1, "*?[]<>()|^\\/");
         tokenize(pat);
+        if (literal) {
+            for (char* s = pat; *s; s++) {
+                *s = *s == Pound ? '#' : *s == Tilde ? '~' : *s;
+            }
+        }
         remnulargs(pat);
 
         // mode=color
@@ -190,6 +198,7 @@ int compile_patterns(char* nam, char** list_colors)
                 ext_colors[ext_cnt].ext = ztrdup(raw + 2);
                 ext_colors[ext_cnt++].idx = i;
             } else {
+                name_color[i].path = strchr(raw, '/') != NULL;
                 other_idx[other_cnt++] = i;
             }
             zsfree(raw);
@@ -254,6 +263,8 @@ const char* get_color(char* file, const struct stat* sb)
 const char* colorize_from_name(char* file)
 {
     int i, best = pat_cnt;
+    char* name = strrchr(file, '/');
+    name = name && name[1] ? name + 1 : file;
     if (!name_color) {
         return NULL;
     }
@@ -270,9 +281,10 @@ const char* colorize_from_name(char* file)
             }
         }
     }
-    // the other patterns, in list order, before it
+    // the other patterns, in list order, before it: against the name, as zsh's own list has it,
+    // one with a / against the path
     for (i = 0; i < other_cnt && other_idx[i] < best; i++) {
-        if (pattry(name_color[other_idx[i]].pat, file)) {
+        if (pattry(name_color[other_idx[i]].pat, name_color[other_idx[i]].path ? file : name)) {
             best = other_idx[i];
             break;
         }
@@ -285,8 +297,11 @@ const char* colorize_from_mode(char* file, const struct stat* sb)
     struct stat sb2;
 
     switch (sb->st_mode & S_IFMT) {
-    case S_IFDIR:
-        return mode_color[COL_DI];
+    case S_IFDIR: // (fork) by its permissions, as zsh's own list
+        if (sb->st_mode & S_IWOTH) {
+            return mode_color[(sb->st_mode & S_ISVTX) ? COL_TW : COL_OW];
+        }
+        return mode_color[(sb->st_mode & S_ISVTX) ? COL_ST : COL_DI];
     case S_IFLNK: {
         if (strpfx(mode_color[COL_LN], "target")) {
             if (stat(file, &sb2) == -1) {
@@ -317,8 +332,7 @@ const char* colorize_from_mode(char* file, const struct stat* sb)
         return mode_color[COL_SU];
     } else if (sb->st_mode & S_ISGID) {
         return mode_color[COL_SG];
-        // tw ow st ??
-    } else if (sb->st_mode & S_IXUSR) {
+    } else if (sb->st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)) { // (fork) any of them
         return mode_color[COL_EX];
     }
 

@@ -24,6 +24,9 @@ patcolors=("${(@)lc_vals}") otherpats=() otheridx=()
 extrank=() otherrank=()
 local -i pat_i
 for (( pat_i = 1; pat_i <= $#lc_keys; pat_i++ )); do
+  # (dircolors' `*~` and `*#`, backup files: the characters, as zsh's own list takes them. As patterns
+  # the first matches every name, and the second is an error)
+  [[ $lc_keys[pat_i] == '*'[^\*\?\[\]\<\>\(\)\|\^\\/]#[\#\~] ]] && lc_keys[pat_i]=${lc_keys[pat_i]//(#m)[\#\~]/\\$MATCH}
   if [[ $lc_keys[pat_i] == '*.'[^\*\?\[\]\<\>\(\)\|\#\~\^\\/]## ]]; then
     (( $+extrank[${lc_keys[pat_i]#\*.}] )) || extrank[${lc_keys[pat_i]#\*.}]=$pat_i
   else
@@ -40,7 +43,8 @@ modecolors=()
 # with complist's defaults (a directory 1;31 when there is no di=)
 if (( $#list_colors )); then
   local mkey mval
-  for mkey mval in di '1;31' ln '1;36' pi 33 so '1;35' bd '1;33' cd '1;33' su '37;41' sg '30;43' ex '1;32'; do
+  for mkey mval in di '1;31' ln '1;36' pi 33 so '1;35' bd '1;33' cd '1;33' su '37;41' sg '30;43' \
+      tw '30;42' ow '34;42' st '37;44' ex '1;32'; do
     (( $+modecolors[$mkey] )) || modecolors[$mkey]=$mval
   done
   # a broken symlink: or, else ln's color (complist's default; ln=target: ln's default)

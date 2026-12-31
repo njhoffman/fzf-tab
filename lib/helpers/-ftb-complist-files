@@ -92,28 +92,40 @@ local -i have_fmode=0
         frank=("${(@)frank/(#m)*/$(( erank[++_i] < MATCH ? erank[_i] : MATCH ))}")
       fi
     done
-    # then the other patterns: the earliest place of those that match the path, if it comes
-    # before the extensions' best. Trying them all on every path costs (5,000 files, LS_COLORS'
-    # 39: 230 ms), so the paths any of them matches are found first: a literal suffix (*README)
-    # can only match in the base name, so those go in one union over the base names, the
-    # others one by one over the paths; (K) then gives a found path's every match at once
+    # then the other patterns: the earliest place of those that match the name (as zsh's own list has
+    # it; the path, for a pattern with a /), if it comes before the extensions' best. Trying them all
+    # on every name costs (5,000 files, LS_COLORS' 39: 230 ms), so the names any of them matches are
+    # found first: the literal suffixes (*README) in one union, the others one by one; (K) then gives
+    # a found name's every match at once
     if (( $#otherrank )); then
-      local lit_pat='\*[^\*\?\[\]\<\>\(\)\|\#\~\^\\/]##' p
-      local -a olit=(${(Mk)otherrank:#${~lit_pat}}) orest=(${(k)otherrank:#${~lit_pat}}) ofound=()
-      local -A ohit=()
+      local lit_pat='\*[^\*\?\[\]\<\>\(\)\|\#\~\^\\/]##' p n
+      local -a olit=(${(Mk)otherrank:#${~lit_pat}}) orest=(${(k)otherrank:#${~lit_pat}}) nfound=() pfound=()
+      local -A ohit=() nhit=() nrank=() prank=()
+      for p in "${(@k)otherrank}"; do
+        if [[ $p == */* ]]; then prank[$p]=$otherrank[$p]; else nrank[$p]=$otherrank[$p]; fi
+      done
+      fext=("${(@)fpaths:t}")
       if (( $#olit )); then
         local ulit="*(${(j:|:)${(@b)${(@)olit#\*}}})"
-        fext=("${(@)fpaths:t}")
-        _i=0
-        ofound=("${(@)fext/(#m)*/${fpaths[++_i]:+}${${(M)MATCH:#${~ulit}}:+${fpaths[_i]}}}")
-        ofound=("${(@)ofound:#}")
+        nfound=("${(@M)fext:#${~ulit}}")
       fi
       # ((#s): before 5.9 a pattern starting with = would be expanded as =COMMAND)
       for p in "${(@)orest}"; do
-        ofound+=("${(@M)fpaths:#(#s)${~p}}")
+        if [[ $p == */* ]]; then
+          pfound+=("${(@M)fpaths:#(#s)${~p}}")
+        else
+          nfound+=("${(@M)fext:#(#s)${~p}}")
+        fi
       done
-      for p in "${(@u)ofound}"; do
-        ohit[$p]=${${(@On)otherrank[(K)$p]}[-1]}
+      for n in "${(@u)nfound}"; do
+        nhit[$n]=${${(@On)nrank[(K)$n]}[-1]}
+      done
+      if (( $#nhit )); then
+        _i=0
+        pfound+=("${(@)${(@)fext/(#m)*/${fpaths[++_i]:+}${nhit[$MATCH]+${fpaths[_i]}}}:#}")
+      fi
+      for p in "${(@u)pfound}"; do
+        ohit[$p]=${${(@On)${:-${nhit[${p:t}]-} ${prank[(K)$p]}}}[-1]}
       done
       if (( $#ohit )); then
         _i=0

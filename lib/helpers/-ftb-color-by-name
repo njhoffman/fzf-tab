@@ -13,7 +13,8 @@ while [[ $ext == *.* ]]; do
   (( ${extrank[$ext]:-$best} < best )) && best=$extrank[$ext]
 done
 for (( i = 1; i <= $#otherpats && otheridx[i] < best; i++ )); do
-  if [[ $1 == (#s)${~otherpats[i]} ]]; then
+  # (against the name, as zsh's own list has it; a pattern with a / against the path)
+  if [[ ${${${(M)otherpats[i]:#*/*}:+$1}:-${1:t}} == (#s)${~otherpats[i]} ]]; then
     best=$otheridx[i]
     break
   fi
