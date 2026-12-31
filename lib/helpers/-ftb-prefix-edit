@@ -1,0 +1,60 @@
+#!/hint/zsh
+# -ftb-prefix-edit: for -ftb-fzf with prefix-edit: what fzf needs to edit the prefix. Fills its caller's edit_keys
+# (the keys that close the list, which would be --expect's) and edit_binds, and writes what lib/ftb-prefix-edit
+# reads: prefix-edit.PID, and prefix-editing.PID when the list opens in edit mode (its text: the query to go back to).
+#
+# --expect cannot be turned off while the prefix is typed (a space or a / would close the list), so each of its
+# keys is a binding that prints ftb-key:NUMBER and accepts; the caller reads that back.
+
+local key delay ekey run hook=ctrl-alt-shift-delete name enter_key=0
+local -a names=()
+local -i i
+run="${(q)commands[zsh]} -f ${(q)FZF_TAB_HOME}/lib/ftb-prefix-edit $$ ${(q)tmp_dir}"
+
+edit_keys=(${(u)${(@)argv:#}}) edit_binds=()
+for (( i = 1; i <= $#edit_keys; i++ )); do
+  name=$edit_keys[i]
+  case $name in
+    (' ') name=space ;;
+    (//) name=/ ;;
+    (enter|return|ctrl-m) enter_key=$i; continue ;;
+  esac
+  names+=("$name")
+  edit_binds+=(--bind="${name}:print(ftb-key:$i)+accept")
+done
+names+=(${placement_toggle:+"$placement_toggle"} ${placement_cycle:+"$placement_cycle"})
+edit_binds+=(--bind="enter:transform($run enter)" --bind="esc:transform($run esc)")
+
+# the key: Backspace is fzf's backward-eof event (a query that is empty already), which costs nothing at the
+# other presses; any other key asks the script
+-ftb-zstyle -s prefix-edit-key ekey || ekey=backspace
+case $ekey in
+  (backspace|bspace|bs|ctrl-h)
+    # (fzf-tab's own bindings close the list there)
+    binds=${binds//(#b)(bspace|backspace|bs|ctrl-h):backward-delete-char\/eof/$match[1]:backward-delete-char}
+    edit_binds+=(--bind="backward-eof:transform($run key)") ;;
+  (*) edit_binds+=(--bind="${ekey}:transform($run key ${(q)ekey})") ;;
+esac
+
+# prefix-edit-delay: a key nobody has, bound to the timer. Each change triggers it, which does nothing while it is
+# unbound (when not editing). fzf 0.65's trigger
+-ftb-zstyle -s prefix-edit-delay delay || delay=2000
+if [[ $delay == <-> ]] && -ftb-fzf-version 0.65; then
+  edit_binds+=(--bind="${hook}:bg-cancel+bg-transform(sleep $(( delay / 1000 )).${(l:3::0:)$(( delay % 1000 ))}; $run timer)"
+    --bind="change:+trigger($hook)")
+else
+  hook=
+fi
+edit_binds+=(--bind="start:+transform($run start)")
+
+# the prefix in the prompt: the command without the word that is the query. A query from elsewhere (query-string
+# first, a word spelled otherwise): the whole command
+local shown=$_ftb_line_cmd
+[[ -n $_ftb_line_rest && ${(L)_ftb_query} == ${(L)${(Q)_ftb_line_rest}}* ]] && shown=${shown[1,$#shown-$#_ftb_line_rest]}
+print -r -- "pe_shown=${(qq)shown} pe_cmd=${(qq)_ftb_line_cmd} pe_from=${(qq)_ftb_line_from} pe_query=${(qq)_ftb_query}
+pe_names=${(qq)${(j:,:)names}} pe_hook=$hook pe_enter=$enter_key pe_columns=$COLUMNS" > $tmp_dir/prefix-edit.$$
+if [[ $_ftb_edit == edit ]]; then
+  print -r -- $_ftb_query > $tmp_dir/prefix-editing.$$
+  query=$_ftb_edit_text
+fi
+return 0

@@ -465,3 +465,12 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   user's shell. Read from the code, not reproduced (a narrow race). Upstream's code too. Suggested:
   an `ssize_t`, `PATH_MAX - 1` as the size, and an empty target on -1.
   Done (nj.97): `ssize_t`, one byte kept for the terminator, an empty target on -1. No test: the race is not reproducible.
+
+## Widgets and options
+
+- [x] **`prefix-mode word`: complete the line without the word being typed, which becomes the query.** (p2) [feature]
+  (added 2026-12-31) (done 2026-12-31 10:31) Paths lose their last segment only, a switch keeps its dash, command names stay as they are; a
+  lone candidate that starts with the word is inserted.
+- [x] **`prefix-edit`, `prefix-edit-delay`, `prefix-edit-key`: change the prefix inside the list.** (p2) [feature]
+  (added 2026-12-31) (done 2026-12-31 10:31) The prompt shows the prefix; the key at an empty query edits it, enter or the delay completes it again,
+  Esc cancels, and closing the list puts the first line back.

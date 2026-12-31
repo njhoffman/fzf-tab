@@ -15,6 +15,10 @@ for i in $back_triggers; do own+=("$i" "back a word, and list there"); done
 own+=("$print_query" "insert the query as it is")
 own+=("$switch_group[1]" "the group before" "$switch_group[2]" "the next group")
 (( $#switch_group >= 3 )) && own+=("$switch_group[3]" "the row's group alone, or all")
+if -ftb-zstyle -t prefix-edit; then
+  -ftb-zstyle -s prefix-edit-key v || v=backspace
+  own+=("$v" "with an empty query: edit the prefix (enter lists its completions, esc goes back)")
+fi
 [[ -n $placement_toggle ]] && own+=("$placement_toggle" "the list inline, or in a popup")
 [[ -n $placement_cycle ]] && own+=("$placement_cycle" "the list in the next place: ${(j:, :)placements}")
 [[ -n $help_key ]] && own+=("$help_key" "these keys, or the row's preview")

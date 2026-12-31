@@ -3718,6 +3718,137 @@
 >status 1
 >cleaned
 
+  # prefix-mode word: the line without the word is completed, the word is the query
+  comptesteval '_tst() { compadd commit config clone add }; _pth() { _arguments "--amend[x]" "--all[y]" "*:file:_files" }; compdef _pth pth'
+  comptesteval "zstyle ':fzf-tab:*' prefix-mode word"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptest $'tst co\t'
+  comptest $'tst comm\t'
+  comptest $'tst zz\t'
+  comptest $'pth --a\t'
+0:prefix-mode word lists every match with the word as the query; one that alone starts with it goes in
+>line: {tst add }{}
+>QUERY:{co}
+>C0:{add}
+>C0:{clone}
+>C0:{commit}
+>C0:{config}
+>line: {tst commit }{}
+>line: {tst add }{}
+>QUERY:{zz}
+>C0:{add}
+>C0:{clone}
+>C0:{commit}
+>C0:{config}
+>line: {pth --all }{}
+>QUERY:{--a}
+>C0:{--all    -- y}
+>C0:{--amend  -- x}
+
+  comptesteval '_tst() { compadd lonely }'
+  comptest $'tst zz\t'
+  comptesteval "zstyle -d ':fzf-tab:*' prefix-mode; zstyle ':fzf-tab:complete:pth:*' prefix-mode word"
+  comptesteval '_tst() { compadd commit config clone }'
+  comptest $'tst clo\t'
+  comptest $'pth --al\t'
+  comptesteval "zstyle -d ':fzf-tab:complete:pth:*' prefix-mode"
+0:prefix-mode word: a lone match the word does not start opens the list; the style for one command
+>line: {tst lonely }{}
+>QUERY:{zz}
+>C0:{lonely}
+>line: {tst clone }{}
+>line: {pth --all }{}
+
+  # the parts of the command being typed (-ftb-line-parts)
+  (
+    fpath=($ZTST_srcdir/../lib/helpers $fpath); autoload -Uz -- -ftb-line-parts
+    for LBUFFER PREFIX in 'git com' com 'cd x && ls src/co' src/co 'git commit --am' --am 'a; dd if=fi' if=fi 'x --f=js' --f=js \
+        'ls ~ni' '~ni' 'ls a*b' 'a*b' 'ls ' '' $'one\ntwo th' th 'if true; then git c' c 'x "a b' 'a b'; do
+      -ftb-line-parts
+      print -r -- "[$_ftb_line_cmd] [$_ftb_line_rest] [$_ftb_line_keep]"
+    done
+  )
+0:the command, its last word and what is left of the word without it
+>[git com] [com] []
+>[ls src/co] [co] [src/]
+>[git commit --am] [--am] [-]
+>[dd if=fi] [fi] [if=]
+>[x --f=js] [js] [--f=]
+>[ls ~ni] [ni] [~]
+>[ls a*b] [] [a*b]
+>[ls ] [] []
+>[two th] [th] []
+>[git c] [c] []
+>[x "a b] [a b] []
+
+  # lib/ftb-prefix-edit: the fzf actions of prefix-edit's keys
+  (
+    local dir=$ZTST_srcdir/pe.tmp e=$'\e'
+    command mkdir -p $dir
+    print -r -- "pe_shown='git ' pe_cmd='git com' pe_from='git ' pe_query=com pe_names=space,/ pe_hook=f12 pe_enter=2 pe_columns=80" > $dir/prefix-edit.7
+    ev() { print -r -- "$1: ${${"$(FZF_PROMPT='> ' FZF_QUERY=$2 zsh -f $ZTST_srcdir/../lib/ftb-prefix-edit 7 $dir $1 $3)"}//$e/E}" }
+    ev start ''; ev enter com; ev esc com; ev key com ctrl-w; ev timer 'x'
+    ev key ''; ev enter 'git com'; ev key ''; ev enter 'git '; ev key ''; ev timer 'git '; ev timer 'git x'; ev enter 'git x'; ev esc 'git x'
+    command rm -r $dir
+  )
+0:prefix-edit's actions: opening, editing, enter with the prefix the same or changed, esc, the timer
+>start: change-prompt~> E[2mgit E[0m~+unbind(f12)
+>enter: print(ftb-key:2)+accept
+>esc: abort
+>key: unix-word-rubout
+>timer: 
+>key: disable-search+change-prompt~E[1;7;33m edit prefix E[0m ~+unbind(space,/)+rebind(f12)+change-query:git 
+>enter: bg-cancel+unbind(f12)+enable-search+change-prompt~> E[2mgit E[0m~+rebind(space,/)+change-query:com
+>key: disable-search+change-prompt~E[1;7;33m edit prefix E[0m ~+unbind(space,/)+rebind(f12)+change-query:git 
+>enter: bg-cancel+unbind(f12)+enable-search+change-prompt~> E[2mgit E[0m~+rebind(space,/)+change-query:
+>key: disable-search+change-prompt~E[1;7;33m edit prefix E[0m ~+unbind(space,/)+rebind(f12)+change-query:git 
+>timer: 
+>timer: print(ftb-prefix:edit)+accept
+>enter: print(ftb-prefix:filter)+accept
+>esc: bg-cancel+unbind(f12)+enable-search+change-prompt~> E[2mgit E[0m~+rebind(space,/)+change-query:
+
+  # prefix-edit's bindings (-ftb-prefix-edit): the keys that close the list, prefix-edit-key, prefix-edit-delay
+  (
+    fpath=($ZTST_srcdir/../lib/helpers $fpath); autoload -Uz -- -ftb-prefix-edit
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:" ${@:2} }
+    -ftb-fzf-version() { [[ $1 != 0.65 || -z $old ]] }
+    local tmp_dir=$ZTST_srcdir/pb.tmp FZF_TAB_HOME=/H old= placement_toggle= placement_cycle=alt-p binds query
+    local _ftb_line_cmd='git com' _ftb_line_rest=com _ftb_line_from='git com' _ftb_query=com _ftb_edit= _ftb_edit_text=
+    local -a edit_keys edit_binds
+    command mkdir -p $tmp_dir
+    show() {
+      binds=tab:down,bspace:backward-delete-char/eof
+      -ftb-prefix-edit ' ' / '' alt-c enter
+      print -r -- "$1: $binds"
+      print -rl -- ${${${edit_binds//$$/PID}//$tmp_dir/DIR}//${(q)commands[zsh]} -f/zsh}
+    }
+    show default
+    print -r -- "${(j:|:)edit_keys}"; command head -n 1 $tmp_dir/prefix-edit.$$
+    zstyle ':fzf-tab:' prefix-edit-key ctrl-w; zstyle ':fzf-tab:' prefix-edit-delay 250; show ctrl-w | command grep -E 'ctrl-w|sleep'
+    zstyle ':fzf-tab:' prefix-edit-delay no; show no | command grep -c sleep
+    zstyle -d ':fzf-tab:' prefix-edit-delay; old=1; show old | command grep -c sleep
+    zstyle -d ':fzf-tab:' prefix-edit-key
+    command rm -r $tmp_dir
+  )
+0:prefix-edit's bindings, with prefix-edit-key and prefix-edit-delay
+>default: tab:down,bspace:backward-delete-char
+>--bind=space:print(ftb-key:1)+accept
+>--bind=/:print(ftb-key:2)+accept
+>--bind=alt-c:print(ftb-key:3)+accept
+>--bind=enter:transform(zsh /H/lib/ftb-prefix-edit PID DIR enter)
+>--bind=esc:transform(zsh /H/lib/ftb-prefix-edit PID DIR esc)
+>--bind=backward-eof:transform(zsh /H/lib/ftb-prefix-edit PID DIR key)
+>--bind=ctrl-alt-shift-delete:bg-cancel+bg-transform(sleep 2.000; zsh /H/lib/ftb-prefix-edit PID DIR timer)
+>--bind=change:+trigger(ctrl-alt-shift-delete)
+>--bind=start:+transform(zsh /H/lib/ftb-prefix-edit PID DIR start)
+> |/|alt-c|enter
+>pe_shown='git ' pe_cmd='git com' pe_from='git com' pe_query='com'
+>ctrl-w: tab:down,bspace:backward-delete-char/eof
+>--bind=ctrl-w:transform(zsh /H/lib/ftb-prefix-edit PID DIR key ctrl-w)
+>--bind=ctrl-alt-shift-delete:bg-cancel+bg-transform(sleep 0.250; zsh /H/lib/ftb-prefix-edit PID DIR timer)
+>0
+>0
+
 %clean
 
   zmodload -ui zsh/zpty

@@ -7,6 +7,15 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.118] - 2026-12-31
+
+### Added
+
+- `prefix-mode word`: completes the line without the word being typed, which is only the query. `git com` lists all of
+  git's subcommands, filtered by `com`.
+- `prefix-edit`: the prefix is shown after the prompt, and Backspace with an empty query edits it in the list, for
+  other completions without starting over. `prefix-edit-delay` and `prefix-edit-key` set when it completes and the key.
+
 ## [1.3.0+nj.117] - 2026-12-31
 
 ### Fixed

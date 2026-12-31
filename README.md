@@ -197,6 +197,28 @@ zstyle ':fzf-tab:*' show-after-unambiguous yes
 zstyle ':fzf-tab:*' back-trigger ctrl-bspace alt-u
 ```
 
+The prefix (the part of the command line whose completions are listed):
+
+```zsh
+# word: complete the line without the word being typed, which is only the query: `git com` lists all of
+# git's subcommands with the query com, and taking com out shows them. A path loses its last segment only
+# (`src/co` lists src/), a switch keeps its dash, and a match that alone starts with the word is
+# inserted as before. Looked up by the command (':fzf-tab:complete:git:*'). Default: default
+zstyle ':fzf-tab:*' prefix-mode word
+# show the prefix after the prompt, and change it there: Backspace with an empty query turns the prompt into
+# `edit prefix`, where typing changes the command and filters nothing. Enter lists its completions, Esc goes
+# back to the list; closing the list with nothing picked leaves the command line as it was. Default: no
+# (fzf 0.53 or newer. Backspace with an empty query closes the list otherwise)
+# The list closes and opens again for each new prefix; in the popup, keys typed in that moment go to the shell.
+zstyle ':fzf-tab:*' prefix-edit yes
+# milliseconds without a key after which the edited prefix is completed, still editing; no: only by enter.
+# Default: 2000 (fzf 0.65 or newer; an older one waits for enter)
+zstyle ':fzf-tab:*' prefix-edit-delay 2000
+# the key that edits the prefix. fzf does not tell where the cursor is in the query, so it is when the query is
+# empty; a key with no use in a text (alt-e) does it with a query too. Default: backspace
+zstyle ':fzf-tab:*' prefix-edit-key backspace
+```
+
 Group headers:
 
 ```zsh

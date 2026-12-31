@@ -1,0 +1,84 @@
+#!/hint/zsh
+# ftb-prefix-edit PID DIR EVENT [KEY]: for prefix-edit's bindings (-ftb-prefix-edit): prints the fzf actions for
+#   start   the list opened: the prefix after the prompt, or edit mode
+#   key     prefix-edit-key: edit mode, when the query is empty. A key that edits text (KEY) does that otherwise
+#   enter   editing: back to filtering, or, when the prefix changed, closes for new completions. Else picks
+#   esc     editing: back to filtering, the prefix as it was. Else closes
+#   timer   editing: closes for new completions when the prefix changed, which open in edit mode again
+# prefix-editing.PID is there in edit mode; it has the query to go back to.
+
+setopt extended_glob
+zmodload -F zsh/files b:zf_rm
+local pid=$1 dir=$2 event=$3 key=${4-} state=$2/prefix-editing.$1 e=$'\e'
+local pe_shown pe_cmd pe_from pe_query pe_names pe_hook pe_enter pe_columns
+. $dir/prefix-edit.$pid || return
+
+# act NAME TEXT: NAME with TEXT as its argument, between two characters TEXT does not have
+act() {
+  local c
+  for c in '~' '!' '@' '#' '%' '^' '&' '*' ';' '|' '$'; do
+    [[ $2 == *"$c"* ]] || { REPLY="$1$c$2$c"; return }
+  done
+  # (all of them: the closing characters are the text's)
+  REPLY="$1~${2//\~/ }~"
+}
+prompt() {
+  local base=$(<$dir/prefix-prompt.$pid) shown=$pe_shown
+  local -i most=$(( ${FZF_COLUMNS:-$pe_columns} / 3 ))
+  (( most > 10 && $#shown > most )) && shown="…${shown[-most,-1]}"
+  shown=${shown//[[:cntrl:]]/ }
+  print -rn -- $shown > $dir/prefix-shown.$pid
+  act change-prompt "${base%x}${e}[2m$shown${e}[0m"
+}
+edit_mode() {
+  act change-prompt "${e}[1;7;33m edit prefix ${e}[0m "
+  REPLY="disable-search+$REPLY${pe_names:++unbind($pe_names)}${pe_hook:++rebind($pe_hook)}"
+}
+# filter_mode QUERY (its argument last, to the end of the line)
+filter_mode() {
+  zf_rm -f $state
+  prompt
+  print -r -- "${pe_hook:+bg-cancel+unbind($pe_hook)+}enable-search+$REPLY${pe_names:++rebind($pe_names)}+change-query:$1"
+}
+local REPLY
+case $event in
+  (start)
+    # (the x keeps the prompt's last spaces and newlines)
+    print -rn -- "${FZF_PROMPT}x" > $dir/prefix-prompt.$pid
+    if [[ -e $state ]]; then
+      edit_mode
+      print -r -- $REPLY
+    else
+      prompt
+      print -r -- "$REPLY${pe_hook:++unbind($pe_hook)}"
+    fi ;;
+  (key)
+    [[ -e $state ]] && return
+    if [[ -n $FZF_QUERY ]]; then
+      case $key in
+        (ctrl-w) print unix-word-rubout; return ;;
+        (ctrl-u) print unix-line-discard; return ;;
+        (alt-bspace|alt-backspace|alt-bs) print backward-kill-word; return ;;
+        (left|ctrl-b) print backward-char; return ;;
+        (home|ctrl-a) print beginning-of-line; return ;;
+      esac
+    fi
+    print -r -- "$FZF_QUERY" > $state
+    edit_mode
+    print -r -- "$REPLY+change-query:$pe_shown" ;;
+  (enter)
+    if [[ ! -e $state ]]; then
+      (( pe_enter )) && print "print(ftb-key:$pe_enter)+accept" || print accept
+    elif [[ $FZF_QUERY == "$pe_cmd" ]]; then
+      filter_mode "$pe_query"
+    elif [[ $FZF_QUERY == "$pe_from" ]]; then
+      filter_mode ''
+    else
+      print "print(ftb-prefix:filter)+accept"
+    fi ;;
+  (esc)
+    [[ -e $state ]] && filter_mode "$(<$state)" || print abort ;;
+  (timer)
+    [[ -e $state && $FZF_QUERY != ("$pe_cmd"|"$pe_from") ]] && print "print(ftb-prefix:edit)+accept" ;;
+esac
+return 0

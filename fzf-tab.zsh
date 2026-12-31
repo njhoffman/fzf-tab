@@ -235,6 +235,25 @@ builtin unalias -m '[^+]*'
   [[ -n $_ftb_list_cache ]] && (( ! $+functions[$_ftb_list_cache] )) && _ftb_list_cache=
   [[ -n $_ftb_list_cache ]] && $_ftb_list_cache get && _ftb_list_cached=1
 
+  # prefix-mode word: the word being typed is the query, and the line without it is completed. Looked up before the
+  # completers run, so with the command alone (:fzf-tab:complete:git:); not for a command's name (all of them)
+  # (PREFIX and words are set here: zsh puts them back when a function that changed them returns)
+  local prefix_mode= saved_prefix=$PREFIX saved_word=${words[CURRENT]-}
+  local -i word_mode=0
+  [[ $compstate[context] == command ]] && _ftb_curcontext="complete:${words[1]:t}:" || _ftb_curcontext="complete:-$compstate[context]-:"
+  (( $+functions[-ftb-line-parts] )) || autoload -Uz -- -ftb-line-parts
+  -ftb-line-parts
+  -ftb-zstyle -s prefix-mode prefix_mode
+  if [[ $prefix_mode == word && -n $_ftb_line_rest && -z $SUFFIX && $PREFIX != "$_ftb_line_keep" ]] &&
+     [[ $compstate[context] != command || $CURRENT -gt 1 ]] && (( ! _ftb_list_cached )); then
+    word_mode=1
+    [[ $saved_word == *"$PREFIX" ]] && words[CURRENT]=${saved_word[1,$#saved_word-$#PREFIX]}$_ftb_line_keep
+    PREFIX=$_ftb_line_keep
+  fi
+  # (the command as the completers saw it)
+  _ftb_line_from=$_ftb_line_cmd
+  (( word_mode )) && _ftb_line_from=${_ftb_line_cmd[1,$#_ftb_line_cmd-$#saved_prefix]}$_ftb_line_keep
+
   if (( ! _ftb_list_cached )); then
   # must run with user options; don't move `emulate -L zsh` above this line
   (( $+builtins[fzf-tab-compcap-generate] )) && fzf-tab-compcap-generate -i
@@ -250,6 +269,14 @@ builtin unalias -m '[^+]*'
 
   emulate -L zsh -o extended_glob
 
+  if (( word_mode )); then
+    PREFIX=$saved_prefix words[CURRENT]=$saved_word
+    # one match that starts with the word: inserted, as when only its matches are completed
+    local -a lone=("${(@M)_ftb_compcap:#*${nul}word${nul}(${(b)_ftb_line_rest}|${(b)${(Q)_ftb_line_rest}})[^$nul]#}")
+    lone=("${(@u)lone}")
+    (( $#lone == 1 )) && [[ -z $_ftb_edit ]] && _ftb_compcap=("$lone[1]") word_mode=2
+  fi
+
   local _ftb_query _ftb_headers=() command opts
   (( _ftb_list_cached )) || _ftb_complist=()
 
@@ -260,7 +287,7 @@ builtin unalias -m '[^+]*'
   # _approximate sets compstate[list] to "force" when showing corrections.
   # If we don't check for this, fzf-tab sees an "unambiguous" prefix and exits early,
   # which falls back to the standard Zsh menu.
-  if (( ! _ftb_list_cached && ! _ftb_continue_last && $#_ftb_compcap > 1 )) \
+  if (( ! _ftb_list_cached && ! _ftb_continue_last && ! word_mode && $#_ftb_compcap > 1 )) \
     && [[ $compstate[insert] == *"unambiguous" ]] \
     && [[ -n $compstate[unambiguous] ]] \
     && [[ "$compstate[unambiguous]" != "$compstate[quote]$IPREFIX$PREFIX$SUFFIX$ISUFFIX$compstate[quote]" ]] \
@@ -305,7 +332,12 @@ builtin unalias -m '[^+]*'
   # back-trigger: keys that close the list, take the command line back one word and complete there
   -ftb-zstyle -a back-trigger back_triggers || back_triggers=()
 
-  case $#_ftb_complist in
+  # a prefix that was edited: its list opens with one row too, or with none, to edit it again. And with
+  # prefix-mode word a lone row the word does not start is not what was typed
+  local -i rows=$#_ftb_complist
+  [[ -n $_ftb_edit ]] && rows=2
+  (( word_mode == 1 && rows == 1 )) && rows=2
+  case $rows in
     0)
       # No candidates: keep the original widget's list, which holds the
       # explanations from _message and compadd -x; _fzf-tab-apply would clear
@@ -331,7 +363,13 @@ builtin unalias -m '[^+]*'
       fi
       ;;
     *)
-      -ftb-generate-query      # sets `_ftb_query`
+      if (( word_mode )); then
+        _ftb_query=${(Q)_ftb_line_rest}
+      elif (( $#_ftb_compcap )); then
+        -ftb-generate-query      # sets `_ftb_query`
+      else
+        _ftb_query=${(Q)_ftb_line_rest}
+      fi
       -ftb-generate-header     # sets `_ftb_headers`
       -ftb-zstyle -s print-query print_query || print_query=alt-enter
       -ftb-zstyle -s accept-line accept_line
@@ -342,12 +380,30 @@ builtin unalias -m '[^+]*'
       # prints once and the list does not open (as -ftb-fzf failing in the subshell left it)
       -ftb-fzf-version 0
       if () { local REPLY; -ftb-tmp-dir }; then
-        choices=("${(@f)"$(builtin print -rl -- $_ftb_headers $_ftb_complist | -ftb-fzf)"}")
+        choices=("${(@f)"$({ (( $#_ftb_headers + $#_ftb_complist )) && builtin print -rl -- $_ftb_headers $_ftb_complist; } | -ftb-fzf)"}")
         ret=$?
       else
         choices=('') ret=1
       fi
       # choices=(query_string expect_key returned_word)
+
+      # the prefix was edited (prefix-edit): fzf-tab-complete puts it in the line and completes again, and the list
+      # opens still editing it (after prefix-edit-delay) or filtering (after enter)
+      if [[ $choices[2] == ftb-prefix:(edit|filter) ]]; then
+        typeset -gi _ftb_continue=1 _ftb_continue_last=1
+        typeset -g _ftb_continue_key=prefix _ftb_edit=${choices[2]#*:} _ftb_edit_text=$choices[1]
+        _ftb_choices=()
+        compstate[list]=
+        compstate[insert]=
+        return 0
+      fi
+      # (nothing to pick and no word to put a query in place of)
+      if (( ! $#_ftb_compcap )) && [[ -z $choices[2] || ${back_triggers[(Ie)$choices[2]]} -eq 0 ]]; then
+        compstate[list]=
+        compstate[insert]=
+        _ftb_finish=1
+        return 1
+      fi
 
       # Handle the "print-query" action (e.g., Alt-Enter)
       # or what the user manually typed in the fzf search bar, for which there is no match
@@ -524,6 +580,12 @@ fzf-tab-complete() {
   # this name must be ugly to avoid clashes
   local -i _ftb_continue=1 _ftb_continue_last=0 _ftb_accept=0 ret=0
   local _ftb_continue_key=
+  # prefix-mode, prefix-edit: the command being typed in parts (-ftb-line-parts), what the completers saw of it, and
+  # once the prefix was edited how the next list opens (edit, filter), the new text and the line as it was
+  local _ftb_line_cmd= _ftb_line_rest= _ftb_line_keep= _ftb_line_from= _ftb_edit= _ftb_edit_text=
+  local -i _ftb_edited=0 _ftb_first_cursor=0
+  local _ftb_first_line=
+  local -a _ftb_first_highlight=()
   # Without fzf, Tab is zsh's own completion menu, with a notice once per
   # shell: when fzf-command is fzf or ftb-tmux-popup (as set for every
   # completion, ':fzf-tab:*'), and no debug-command stands in for fzf
@@ -576,7 +638,21 @@ fzf-tab-complete() {
     # zsh takes the word out and puts it back, which leaves its region_highlight entries empty; a syntax
     # highlighter sees the line it colored last and does not do it again
     [[ $BUFFER == "$_ftb_line" ]] && region_highlight=("${(@)_ftb_highlight}")
+    # closed with nothing picked after the prefix was edited: the line as it was before
+    if (( _ftb_edited && ! _ftb_continue && ! _ftb_accept && ! $#_ftb_choices )) && [[ $BUFFER == "$_ftb_line" ]]; then
+      BUFFER=$_ftb_first_line CURSOR=$_ftb_first_cursor
+      region_highlight=("${(@)_ftb_first_highlight}")
+    fi
     if (( _ftb_continue )); then
+      if [[ $_ftb_continue_key == prefix ]]; then
+        if (( ! _ftb_edited )); then
+          _ftb_edited=1 _ftb_first_line=$BUFFER _ftb_first_cursor=$CURSOR
+          _ftb_first_highlight=("${(@)region_highlight}")
+        fi
+        LBUFFER=${LBUFFER[1,$#LBUFFER-$#_ftb_line_cmd]}$_ftb_edit_text
+      else
+        _ftb_edit= _ftb_edited=0
+      fi
       # A space accepts the selection as an argument: after a directory (which
       # zsh leaves as `dir/` to go on into), move on to the next argument.
       # Other suffixes stay zsh's: a space after a word, none after `--opt=`.

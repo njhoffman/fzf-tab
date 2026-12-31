@@ -161,6 +161,28 @@ and completes the next one.
 Keys that close the list, take the line back a word and list there.
 In a path it goes back two segments. Never past the command word.
 .TP
+\fBprefix\-mode\fR \fR(one of default, word; default: default; fork)
+What is completed: the line as typed, or the line without the word being typed, which is only the query.
+\fBgit com\fR with \fBword\fR lists all of git's subcommands with the query \fBcom\fR; without it only those that start
+with it. A path loses its last segment only (\fBsrc/co\fR lists \fBsrc/\fR), and a switch keeps its dash. One
+match alone that starts with the word is inserted, as without it. The command's own name is completed as typed.
+.TP
+\fBprefix\-edit\fR \fR(yes or no; default: no; fork)
+The prefix after the prompt, and prefix\-edit\-key to change it in the list and complete that.
+Backspace with an empty query puts the prefix in the prompt, marked as edited: what is typed there changes
+the command and filters nothing. Enter lists the completions of the new prefix, Esc goes back to the list. A
+list closed with nothing picked leaves the command line as it was before. Needs fzf 0.53.
+.TP
+\fBprefix\-edit\-delay\fR \fR(text; default: 2000; fork)
+Milliseconds without a key after which an edited prefix is completed (no: only by enter).
+The list then opens with the prefix still being edited. In the popup, keys typed while it closes and opens go to the
+shell: \fBno\fR avoids that. Needs fzf 0.65; an older one waits for enter.
+.TP
+\fBprefix\-edit\-key\fR \fR(a key; default: backspace; fork)
+The key that edits the prefix when the query is empty.
+A key that edits text (ctrl\-w, ctrl\-u, alt\-bspace, left, home) does that while there is a query; any other
+edits the prefix at once.
+.TP
 \fBprint\-query\fR \fR(a key; default: alt\-enter)
 The key that inserts the query instead of a pick.
 .TP

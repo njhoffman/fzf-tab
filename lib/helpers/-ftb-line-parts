@@ -1,0 +1,43 @@
+#!/hint/zsh
+# -ftb-line-parts: for prefix-mode and prefix-edit, from inside a completion widget. Splits the command being
+# typed, for its caller:
+#   _ftb_line_cmd   the command up to the cursor, from after the last ;, &&, | and the like
+#   _ftb_line_rest  the end of it that is the word being typed: a path's last segment, the value after a = : , or @,
+#                   a switch with its dashes
+#   _ftb_line_keep  $PREFIX without that word, which prefix-mode word completes instead. A switch leaves its dash
+#                   (completers offer switches only after one), and so does a leading ~ + % ! ^
+# A word with a glob, a parameter or a command substitution in it is not taken apart: rest is empty.
+
+emulate -L zsh -o extended_glob
+
+local -a toks seps=(';' '&&' '||' '|' '|&' '&' '&!' '&|' '(' ')' '{' '}' ';;' ';&' ';|' $'\n'
+  '!' 'then' 'do' 'else' 'elif' 'if' 'while' 'until' 'time' 'nocorrect' 'noglob')
+local line=$LBUFFER
+local -i j start=$#LBUFFER
+# (the x keeps an unclosed quote's word whole, and makes an empty word after a space)
+toks=("${(@z):-${LBUFFER}x}")
+toks[-1]=${toks[-1]%x}
+for (( j = $#toks; j >= 1; j-- )); do
+  (( j < $#toks && ${seps[(Ie)$toks[j]]} )) && break
+  [[ $line == *"$toks[j]" ]] || { start=0; break }
+  line=${line[1,$#line-$#toks[j]]}
+  start=$#line
+  line=${line%%[[:space:]]##}
+done
+_ftb_line_cmd=${LBUFFER[start+1,-1]}
+# (fzf's query is one line)
+_ftb_line_cmd=${_ftb_line_cmd##*$'\n'}
+
+_ftb_line_keep=$PREFIX _ftb_line_rest=
+local rest=${PREFIX##*[/=:,@]}
+[[ -n $rest && $rest != *[\$\`\*\?\(\[\{\<]* && $_ftb_line_cmd == *"$rest" ]] || return 0
+local keep=${PREFIX[1,$#PREFIX-$#rest]}
+_ftb_line_rest=$rest
+if [[ -z $keep ]]; then
+  case $rest in
+    (-*) keep=- ;;
+    ([~+%!^]*) keep=$rest[1] _ftb_line_rest=${rest[2,-1]} ;;
+  esac
+fi
+_ftb_line_keep=$keep
+return 0

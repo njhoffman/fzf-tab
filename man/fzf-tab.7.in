@@ -122,6 +122,20 @@ Several keys can be given (fork): with a space among them, a space accepts the p
 and completes the next one.
 @back-trigger
 In a path it goes back two segments. Never past the command word.
+@prefix-mode
+`git com` with `word` lists all of git's subcommands with the query `com`; without it only those that start
+with it. A path loses its last segment only (`src/co` lists `src/`), and a switch keeps its dash. One
+match alone that starts with the word is inserted, as without it. The command's own name is completed as typed.
+@prefix-edit
+Backspace with an empty query puts the prefix in the prompt, marked as edited: what is typed there changes
+the command and filters nothing. Enter lists the completions of the new prefix, Esc goes back to the list. A
+list closed with nothing picked leaves the command line as it was before. Needs fzf 0.53.
+@prefix-edit-delay
+The list then opens with the prefix still being edited. In the popup, keys typed while it closes and opens go to the
+shell: `no` avoids that. Needs fzf 0.65; an older one waits for enter.
+@prefix-edit-key
+A key that edits text (ctrl-w, ctrl-u, alt-bspace, left, home) does that while there is a query; any other
+edits the prefix at once.
 @print-query
 @switch-group
 @query-string

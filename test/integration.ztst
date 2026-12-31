@@ -235,6 +235,39 @@
 >30 again
 >a preview below: all of it
 
+  # prefix-edit: in place, then in the popup
+  set_style "':fzf-tab:*' prefix-edit yes"; set_style "':fzf-tab:*' prefix-edit-delay no"; set_style "':fzf-tab:*' continuous-trigger / ' '"
+  keys 'tst ap' Tab; shows '*> tst ap*apricot*' && gone '*blue*' && print the prefix in the prompt
+  keys BSpace BSpace BSpace; shows '* edit prefix  tst*' && print editing
+  keys Escape; gone '*edit prefix*' && shows '*> tst*apricot*' && print back to the list
+  keys BSpace; shows '* edit prefix  tst*' && keys C-u 'ls dir1/f'; shows '*prefix  ls dir1/f*apple*' && print 'typed, nothing filtered'
+  keys Enter; shows '*> ls dir1/file1*1/1*' && print its completions
+  keys Escape; gone '*file1*' && line
+  keys 'tst ap' Tab; shows '*> tst ap*apricot*' && keys BSpace BSpace BSpace && shows '*edit prefix*' && keys Enter && shows '*> tst*fruit*color*blue*' && keys blu && gone '*apple*' && keys Enter && gone '*fruit*' && line
+0:prefix-edit: the prefix is typed over in the list, enter completes it, escape puts the line back
+>the prefix in the prompt
+>editing
+>back to the list
+>typed, nothing filtered
+>its completions
+>LINE:tst ap:
+>LINE:tst blue::
+
+  set_style "':fzf-tab:*' prefix-edit-delay 300"; set_style "':fzf-tab:*' prefix-edit-key ctrl-e"
+  keys 'tst ' Tab; shows '*fruit*color*' && keys C-e && shows '*edit prefix*' && keys 'zz' && shows '*prefix  tst zz*0/0*' && print 'none, still editing'
+  keys BSpace BSpace 'bl'; shows '*prefix  tst bl*blackberry*blue*' && gone '*apple*' && keys Enter && gone '*edit prefix*' && print filtering
+  keys Escape; gone '*blackberry*' && line
+  # (keys typed while the popup is closed to open again go to the shell: wait for it)
+  set_style "':fzf-tab:*' prefix-edit-delay no"; set_style "':fzf-tab:*' fzf-command ftb-tmux-popup"
+  keys 'tst ap' Tab; shows '*apricot*' && keys C-e && shows '*edit prefix*' && keys C-u 'tst bl' && shows '*edit prefix  tst bl*apricot*' && keys Enter && shows '*> tst bl*3/3*blue*' && keys ue && gone '*blackberry*' && keys Enter && gone '*color*' && line
+  set_style "-d ':fzf-tab:*' fzf-command"; set_style "-d ':fzf-tab:*' prefix-edit"; set_style "-d ':fzf-tab:*' prefix-edit-delay"
+  set_style "-d ':fzf-tab:*' prefix-edit-key"; set_style "-d ':fzf-tab:*' continuous-trigger"
+0:prefix-edit-delay completes while the prefix is still edited, prefix-edit-key; in the popup
+>none, still editing
+>filtering
+>LINE:tst :
+>LINE:tst blue::
+
 %clean
 
   if [[ -n ${itmp-} ]]; then

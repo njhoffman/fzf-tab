@@ -125,6 +125,10 @@ zstyle -a ":fzf-tab:$_ftb_curcontext" popup-border-style popup_border_style || p
 zstyle -a ":fzf-tab:$_ftb_curcontext" popup-border-color popup_border_color || popup_border_color="fg=black"
 zstyle -a ":fzf-tab:$_ftb_curcontext" popup-pad popup_pad || popup_pad=(0 0)
 zstyle -a ":fzf-tab:$_ftb_curcontext" popup-min-size popup_min_size || popup_min_size=(0 0)
+# prefix-edit: room to type a prefix, and some lines for a list that has none
+if (( ${prefix_edit:-0} )); then
+  popup_min_size=($(( max(popup_min_size[1], $#_ftb_line_cmd + 40) )) $(( max(popup_min_size[2], 8) )))
+fi
 zstyle -s ":fzf-tab:$_ftb_curcontext" popup-max-height popup_max_height || popup_max_height=$window_height
 zstyle -s ":fzf-tab:$_ftb_curcontext" popup-max-width popup_max_width || popup_max_width=$window_width
 zstyle -a ":fzf-tab:$_ftb_curcontext" popup-smart-tab-bindings smart_tab_bindings || smart_tab_bindings=(tab:up btab:down)
