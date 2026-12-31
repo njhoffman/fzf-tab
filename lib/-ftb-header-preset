@@ -15,7 +15,8 @@
 emulate -L zsh -o extended_glob
 
 local preset word
-local -a words=() styles=()
+# (not "words": in a completion that is the command line)
+local -a active=() styles=()
 header_brackets='' header_active=()
 if -ftb-zstyle -s group-header-preset preset; then
   # focus-brackets and no-brackets are one word each
@@ -39,5 +40,5 @@ if -ftb-zstyle -s group-header-brackets word; then
   esac
   header_brackets=$word
 fi
--ftb-zstyle -a active-group-style words && header_active=($words)
+-ftb-zstyle -a active-group-style active && header_active=($active)
 return 0

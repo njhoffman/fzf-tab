@@ -30,6 +30,7 @@ fzf-min-height	number	-	0	the list's smallest height	upstream
 fzf-pad	number	-	2	lines added to the list's height for fzf's own	upstream
 fzf-preview	command	-	-	the preview, run for the highlighted row	upstream
 fzf-tmux-width-factor	number	-	5	the old name of popup-width-pad	fork
+group-all	bool	-	yes	the name all in the header, a stop of its own for switch-group: every group's rows, as the list opens	fork
 group-color-map	map	-	-	PATTERN STYLE pairs: the groups whose plain name matches PATTERN in STYLE	fork
 group-colors	styles	-	-	the group colors, in turn, for groups no map row names	upstream
 group-colors-secondary	styles	-	-	each group's second color, from a name's second word on	fork

@@ -117,6 +117,18 @@ if (( have_row_display )); then
 else
   -ftb-complist-display
 fi
+# fzf hides one character before a backspace: a group's number of two digits has one after each, and
+# the shorter ones zeros before them, so that all are as long (ftb-switch-group matches rows by them)
+if (( $#_ftb_groups > 9 )); then
+  local -i digits=${#${:-$#_ftb_groups}}
+  local -a prefixes=()
+  local number
+  for number in {1..$#_ftb_groups}; do
+    number=${(l:digits::0:)number}
+    prefixes+=("${number//(#m)[0-9]/$MATCH$bs}")
+  done
+  indexed_candidates=("${(@)indexed_candidates/(#b)(#s)(<1->)$bs/$prefixes[$match[1]]}")
+fi
 typeset -gUa _ftb_complist=("${(@)indexed_candidates}")
 if (( $#rm_keys )); then
   (( ${+_ftb_row_map} )) || typeset -gA _ftb_row_map

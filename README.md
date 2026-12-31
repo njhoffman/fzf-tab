@@ -95,9 +95,9 @@ Available keybindings:
 
 - <kbd>Ctrl</kdb>+<kdb>Space</kbd>: select multiple results, can be configured by `fzf-bindings` tag
 
-- <kbd>F1</kbd>/<kbd>F2</kbd>: switch between groups, can be configured by `switch-group` tag (fork: all
-  groups, as the list opens, is a stop between the last group and the first; the list's first switch,
-  by the next key, goes to the second group, since all already shows the first group's rows first)
+- <kbd>F1</kbd>/<kbd>F2</kbd>: switch between groups, can be configured by `switch-group` tag (fork: `all`,
+  the first name in the header, is every group's rows, as the list opens, and a stop between the last
+  group and the first; `group-all no` takes it out)
 
 - <kbd>/</kbd>: trigger continuous completion (useful when completing a deep path), can be configured by `continuous-trigger` tag (one key or several; a space accepts the selection as an argument and completes the next one)
 
@@ -205,6 +205,10 @@ Group headers:
 # per-style combining, with italic), as separate words (bold italic, upstream's form) or
 # comma-separated (bold,italic); none wins over the others
 zstyle ':fzf-tab:*' active-group-style bold,italic
+# the name all, first in the header and active as the list opens: every group's rows, a stop of its own
+# for switch-group (default: yes). no: no such name, and the keys go around the groups only; the list
+# still opens with every row, so its first switch by the next key goes to the second group
+zstyle ':fzf-tab:*' group-all no
 # the header line's layout: columns (default), each name in a column as wide as the longest,
 # or compact, one space on each side of each name
 zstyle ':fzf-tab:*' group-header-layout compact

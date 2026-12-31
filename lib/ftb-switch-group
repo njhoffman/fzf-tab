@@ -12,131 +12,77 @@ local -a list=(${(f)mapfile[$tmp_dir/completions.$pid]})
 local -a groups=(${(f)mapfile[$tmp_dir/groups.$pid]})
 local bs=$'\b'
 
-# Each grouped entry starts with its numeric group id and a backspace. This
-# field is hidden by fzf, but remains stable when group colors are identical.
-local -Ua group_ids
+# Each grouped entry starts with its group's number, a backspace after each digit (all the numbers of
+# a list have as many digits). This field is hidden by fzf, but remains stable when group colors are
+# identical. The markers go in the order of the header's names, which is by number.
+local -Ua markers
 if (( $#list > 10000 && $+commands[grep] )); then
-  group_ids=(${(f)"$(print -rl -- ${list:$header_lines} | command grep -a -o $'^[0-9][0-9]*\b')"})
-  group_ids=("${(@)group_ids%$bs}")
+  markers=(${(f)"$(print -rl -- ${list:$header_lines} | command grep -a -o $'^[0-9]\b\\([0-9]\b\\)*')"})
 else
   local item
   for item in "${(@)list:$header_lines}"; do
-    [[ $item == (#b)(<->)$bs* ]] && group_ids+=$match[1]
+    [[ $item == (#b)(([0-9]$bs)##)* ]] && markers+=$match[1]
   done
 fi
+markers=(${(o)markers})
 
-# calculate and persist current group index. No current-group file is "all": every group's rows,
-# no group active, as when the list opens. The groups and all form one ring: from all the next key
-# goes to the first group and the previous key to the last; past either end is all again. The
-# list's first switch, by the next key, goes to the second group: all lists the first group's rows
-# first, already in view (group-switched.PID marks that a switch happened)
+# group-all.PID (-ftb-fzf): "off" with group-all no; else, when the header has the name all, its line
+# without and with all active
+local -a all_lines=()
+[[ -f $tmp_dir/group-all.$pid ]] && all_lines=("${(@f)mapfile[$tmp_dir/group-all.$pid]%$'\n'}")
+
+# calculate and persist current group index. No current-group file is "all": every group's rows, as
+# when the list opens. The groups and all form one ring: from all the next key goes to the first group
+# and the previous key to the last; past either end is all again, or with group-all no the other end.
+# Where all has no name in the header, the list's first switch, by the next key, goes to the second
+# group: the first group's rows are in view already (group-switched.PID marks that a switch happened)
 local current=0
 if [[ $offset == jump ]]; then
   # the highlighted row's group; in a group already (its rows are all that is listed), back to all.
   # {n} is the row's place in the list fzf was given, header lines counted
   offset=0
   if [[ ! -f $tmp_dir/current-group.$pid && $row_index == <-> ]] &&
-     [[ ${list[row_index+1]-} == (#b)(<->)$bs* ]]; then
-    current=${group_ids[(ie)$match[1]]}
+     [[ ${list[row_index+1]-} == (#b)(([0-9]$bs)##)* ]]; then
+    current=${markers[(ie)$match[1]]}
   fi
   : >| $tmp_dir/group-switched.$pid
 elif [[ -f $tmp_dir/current-group.$pid ]]; then
   current=$(( $(<$tmp_dir/current-group.$pid) + offset ))
 elif (( offset < 0 )); then
-  current=$#group_ids
+  current=$#markers
 elif (( offset > 0 )); then
   current=1
-  [[ ! -f $tmp_dir/group-switched.$pid ]] && (( $#group_ids > 1 )) && current=2
+  [[ ! -f $tmp_dir/group-switched.$pid ]] && (( $#markers > 1 && $#all_lines < 2 )) && current=2
 fi
 (( offset )) && : >| $tmp_dir/group-switched.$pid
-if (( current < 1 || current > $#group_ids )); then
+if (( offset && $#markers )) && [[ ${all_lines[1]-} == off ]]; then
+  (( current < 1 )) && current=$#markers
+  (( current > $#markers )) && current=1
+fi
+if (( current < 1 || current > $#markers )); then
   current=0
   command rm -f $tmp_dir/current-group.$pid
 else
   echo $current > $tmp_dir/current-group.$pid
 fi
 
-# configure style of active header: any comma-separated combination of bold,
-# italic, underline and reverse (none wins over the others), as in upstream
-# PR #582 (which has no italic)
-local sgr_on='' sgr_off='' style brackets=''
-local -a active_style_tokens sgr_on_codes sgr_off_codes
-active_style_tokens=(${(s:,:)active_group_style})
-
-if (( ${active_style_tokens[(I)none]} )); then
-  # none wins over the styles; the bracket mode is no style and stays
-  active_style_tokens=(none ${(M)active_style_tokens:#brackets-*})
-fi
-
-for style in $active_style_tokens; do
-  case $style in
-    (bold)
-      sgr_on_codes+=(1)
-      sgr_off_codes+=(22)
-      ;;
-    (italic)
-      sgr_on_codes+=(3)
-      sgr_off_codes+=(23)
-      ;;
-    (underline)
-      sgr_on_codes+=(4)
-      sgr_off_codes+=(24)
-      ;;
-    (reverse)
-      sgr_on_codes+=(7)
-      sgr_off_codes+=(27)
-      ;;
-    (none)
-      ;;
-    (brackets-*)
-      brackets=${style#brackets-}
-      ;;
-  esac
-done
-
-# 22 (normal intensity) first: a group color that dims its names (SGR 2) would
-# dim the active one too, and bold does not undo dim; the others stay dim
-if (( $#sgr_on_codes )); then
-  sgr_on=$'\x1b[22;'${(j:;:)sgr_on_codes}$'m'
-  sgr_off=$'\x1b['${(j:;:)sgr_off_codes}$'m'
-fi
-
 # The hidden marker on every line in the selected group, and its label.
 local current_marker='' current_group=''
 if (( current )); then
-  current_marker=$group_ids[current]$bs
-  current_group=$groups[$group_ids[current]]
-  # with a bracket mode (group-header-preset) the header shows the name without the format's [ ]
-  if [[ -n $brackets && $current_group == \[*\] ]]; then
-    current_group=${${current_group#\[}%\]}
-  fi
-  [[ $brackets == always ]] && current_group="[$current_group]"
+  current_marker=$markers[current]
+  current_group=$groups[$(( 10#${current_marker//$bs} ))]
 fi
 
-# print headers
+# print headers (all's name is active in the list as it opened)
 if (( header_lines != 0 )); then
-  # Apply style only to the exact group label, excluding its padding (on either
-  # side: group-header-align center pads before it too). The label is matched
-  # as it is: a substituted parameter is no pattern here (no GLOB_SUBST), so
-  # (b)'s backslashes would be matched literally and a label with [ ] or *,
-  # such as a '[%d]' descriptions format makes, never matched.
-  # the name as a pattern, each word quoted: a second color (group-colors-secondary) puts an escape
-  # after the space before the second word, which the class after each space takes (no group, so
-  # the match numbers stay)
-  local header name_pat= name_word sep=' ['$'\x1b''\[0-9;m]#'
-  for name_word in ${(s: :)current_group}; do
-    name_pat+=${name_pat:+$sep}${(b)name_word}
-  done
-  # (group-header-count puts a dim count after the name: kept as it is)
-  local count_pat='('$'\x1b''\[2m [0-9]##'$'\x1b''\[22m|)'
+  local header REPLY
+  fpath=(${0:A:h} $fpath)
+  autoload -Uz -- -ftb-activate-name
   for header in "${(@)list[1,header_lines]}"; do
     if [[ -n $current_group ]]; then
-      if [[ $brackets == focus ]]; then
-        # the spaces kept on each side of the name take the brackets, in the active style
-        header=${header/(#b)($'\x1b['[0-9;]#m)( #) (${~name_pat}) ${~count_pat}( #)($'\x1b[00m')/${match[1]}${match[2]}${sgr_on}[${match[3]}]${sgr_off}${match[4]}${match[5]}${match[6]}}
-      else
-        header=${header/(#b)($'\x1b['[0-9;]#m)( #)(${~name_pat})${~count_pat}( #)($'\x1b[00m')/$match[1]$match[2]$sgr_on$match[3]$sgr_off$match[4]$match[5]$match[6]}
-      fi
+      (( $#all_lines > 1 )) && [[ $header == "$all_lines[2]" ]] && header=$all_lines[1]
+      -ftb-activate-name "$header" "$current_group" "$active_group_style"
+      header=$REPLY
     fi
     print -r -- $header
   done

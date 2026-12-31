@@ -1,6 +1,6 @@
 #!/hint/zsh
 # -ftb-popup-list-width LINES FILE: REPLY = the cells the widest row of FILE takes as fzf shows it: no
-# colors, no NUL field separators, no hidden N\b group prefix. Over 500 LINES perl reads them, when
+# colors, no NUL field separators, no hidden group number (a \b after each digit). Over 500 LINES perl reads them, when
 # there is one.
 
 local line
@@ -8,14 +8,14 @@ local -i length widest=0
 if (( $1 <= 500 )) || (( ! $+commands[perl] )); then
   widest=0
   for line in ${(f)mapfile[$2]-}; do
-    line=${${line//$'\0'}#<->$'\b'}
+    line=${${line//$'\0'}##([0-9]$'\b')#}
     length=${(m)#${(S)line//$'\x1b['[0-9]#*m}}
     (( length >= widest )) && widest=$length
   done
 else
   # columns, as the loop's (m) counts them: wide and fullwidth characters (CJK, emoji) 2, combining
   # marks 0. A row that is not valid UTF-8 counts its bytes
-  widest=$( command perl -ne 'chomp;s/\x1b\[[0-9;]*m//g;s/\x00//g;s/^\d+\x08//;
+  widest=$( command perl -ne 'chomp;s/\x1b\[[0-9;]*m//g;s/\x00//g;s/^(?:\d\x08)+//;
     if (/[^\x00-\x7f]/ && utf8::decode($_)) {
       s/[\p{Mn}\p{Me}]//g;
       $l = length() + (() = /[\p{East_Asian_Width=W}\p{East_Asian_Width=F}]/g);

@@ -1,0 +1,55 @@
+#!/hint/zsh
+# -ftb-list-width COLUMNS [FZF OPTION ...]: REPLY = how many of COLUMNS the list gets with these
+# options: all, or what a preview beside it leaves. --preview-window is read as fzf reads it: each one
+# adds to those before (default: right,50%), and its <N(...) alternative goes when the preview would
+# be narrower than N.
+
+emulate -L zsh -o extended_glob
+local -i total=$1 preview=0 hidden=0 width=0 alt_below=0
+local side=right size=50% spec alt= tok
+local -a specs=()
+shift
+while (( $# )); do
+  case $1 in
+    (--preview=?*) preview=1 ;;
+    (--preview) preview=1; (( $# > 1 )) && shift ;;
+    (--no-preview|--preview=) preview=0 ;;
+    (--preview-window=*) specs+=("${1#*=}") ;;
+    (--preview-window) specs+=("${2-}"); (( $# > 1 )) && shift ;;
+  esac
+  shift
+done
+REPLY=$total
+(( preview )) || return 0
+
+_width() { # the preview's columns, 0 when it is not beside the list
+  width=0
+  [[ $side == (left|right) ]] && (( ! hidden )) || return 0
+  [[ $size == *% ]] && width=$(( total * ${size%\%} / 100 )) || width=$size
+}
+_read() {
+  for tok in ${(s:,:)${1//:/,}}; do
+    case $tok in
+      (up|top|down|bottom|left|right) side=$tok ;;
+      (hidden) hidden=1 ;;
+      (nohidden) hidden=0 ;;
+      (<->(|%)) size=$tok ;;
+      (default) side=right size=50% hidden=0 alt= ;;
+    esac
+  done
+}
+{
+  for spec in "${(@)specs}"; do
+    if [[ $spec == (#b)(*)\<(<->)\(([^\)]#)\)(*) ]]; then
+      _read "$match[1]$match[4]"
+      alt_below=$match[2] alt=$match[3]
+    else
+      _read "$spec"
+    fi
+  done
+  _width
+  (( width && width < alt_below )) && [[ -n $alt ]] && { _read "$alt"; _width }
+  (( width < total )) && REPLY=$(( total - width ))
+} always {
+  unfunction _width _read
+}

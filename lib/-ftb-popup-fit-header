@@ -1,0 +1,22 @@
+#!/hint/zsh
+# -ftb-popup-fit-header N FILE MAX: widens ftb-tmux-popup's popup_width, up to MAX, until the list's
+# header (FILE's first N lines) fits beside the preview: fzf cuts a header line, and with it the names
+# of the groups past the cut.
+
+local line
+local -i need=0 length
+for line in "${(@)${(@f)mapfile[$2]}[1,$1]}"; do
+  length=${(m)#${line//$'\e'\[[0-9;]#m}}
+  (( length > need )) && need=$length
+done
+# (the pointer's columns before a line, the scrollbar's after it)
+(( need += 4 ))
+local -a reply
+-ftb-fzf-default-words
+while (( popup_width < $3 )); do
+  -ftb-list-width $(( popup_width - 2 )) "${(@)reply}" "${(@)fzf_opts}"
+  (( REPLY >= need )) && break
+  (( popup_width += 2 ))
+done
+(( popup_width > $3 )) && popup_width=$3
+return 0

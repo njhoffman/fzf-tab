@@ -15,9 +15,10 @@ if [[ $ZSH_EVAL_CONTEXT == toplevel ]]; then
   fpath=($FZF_TAB_HOME/lib $FZF_TAB_HOME/scripts $fpath)
 fi
 # its helpers, when nothing has them yet (run on its own, or a shell from before they were split off)
-(( $+functions[-ftb-popup-layout] )) ||
+(( $+functions[-ftb-popup-fit-header] )) ||
   autoload -Uz -- ftb-fzf -ftb-tmp-dir -ftb-fzf-version -ftb-float-geometry -ftb-fzf-defaults \
-    -ftb-popup-layout -ftb-popup-list-width -ftb-popup-flip-binds
+    -ftb-popup-layout -ftb-popup-list-width -ftb-popup-flip-binds -ftb-fzf-default-words \
+    -ftb-list-width -ftb-popup-fit-header -ftb-popup-flip-header
 
 if (( ! $+IN_FZF_TAB )) && [[ $# == 1 && $1 == --help ]]; then
   print -r -- "ftb-tmux-popup - Show piped rows or the directory's files with fzf in a tmux popup
@@ -179,8 +180,17 @@ else
   fzf_opts+=(--layout=reverse)
 fi
 
+# fzf's defaults, with use-fzf-default-opts (unset: no for fzf-tab's lists; on its own the popup
+# stands in for fzf, whose defaults it takes)
+local fzf_default_opts fzf_default_opts_file
+(( $+IN_FZF_TAB )) && -ftb-fzf-defaults no || -ftb-fzf-defaults yes
+
 # calculate the popup width and x position
+local -i header_lines=${${${(M)fzf_opts:#--header-lines=<->}[-1]-}#*=}
 popup_width=$(( min(min(max(comp_length + fzf_tmux_width_factor, popup_min_size[1]), window_width), popup_max_width) ))
+if (( header_lines && ! own_list )); then
+  -ftb-popup-fit-header $header_lines $input_file $(( min(window_width, popup_max_width) ))
+fi
 popup_x=$(( cursor_x + popup_width > window_width ? window_width - popup_width : cursor_x ))
 # no rows to size it for: 80% by 70% in the middle, with fzf's own layout and keys
 if (( own_list )); then
@@ -190,11 +200,13 @@ if (( own_list )); then
   fzf_opts=(${@:#--height(|=*)})
 fi
 
-# fzf's defaults, with use-fzf-default-opts (unset: no for fzf-tab's lists; on its own the popup
-# stands in for fzf, whose defaults it takes)
-local fzf_default_opts fzf_default_opts_file
-(( $+IN_FZF_TAB )) && -ftb-fzf-defaults no || -ftb-fzf-defaults yes
 (( bottom_up )) && -ftb-popup-flip-binds
+# (undone below)
+local -i flipped=0
+if (( bottom_up && header_lines > 1 && $+IN_FZF_TAB )); then
+  -ftb-popup-flip-header $header_lines $input_file
+  flipped=1
+fi
 
 # fzf inside the popup must not open a popup of its own (upstream #587): turn
 # off a --tmux/--popup from the defaults. Only when they have one, which also
@@ -286,6 +298,7 @@ echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_op
 } always {
   [[ -n $hook ]] && command tmux set-hook -u -w -t $TMUX_PANE $hook 2>/dev/null
   command rm -f $tmp_dir/*-$$ $sock
+  (( flipped )) && -ftb-popup-flip-header $header_lines $input_file
   (( $+IN_FZF_TAB )) || command rm -f $tmp_dir/completions.$$
 }
 

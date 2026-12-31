@@ -48,7 +48,7 @@ ftb_preview_init=${ftb_preview_init//__FTB_WORDS_DUMP__/$(typeset -p words)$'\n'
 ftb_preview_init+=$'\n'
 
 local default_binds=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof
-local fzf_command fzf_flags fzf_preview debug_command tmp switch_group active_group_style fzf_pad fzf_min_height binds
+local fzf_command fzf_flags fzf_preview debug_command tmp switch_group fzf_pad fzf_min_height binds
 local ret=0
 
 -ftb-zstyle -s fzf-command fzf_command || fzf_command=fzf
@@ -59,7 +59,6 @@ local ret=0
 -ftb-zstyle -a switch-group switch_group || switch_group=(F1 F2)
 -ftb-zstyle -s fzf-pad fzf_pad || fzf_pad=2
 -ftb-zstyle -s fzf-min-height fzf_min_height || fzf_min_height=0
--ftb-zstyle -a active-group-style active_group_style || active_group_style=(bold)
 local focus_reporting
 -ftb-zstyle -s focus-reporting focus_reporting || focus_reporting=off
 
@@ -76,20 +75,13 @@ if [[ -n $fzf_preview ]] && -ftb-zstyle -a preview-dump preview_dump; then
   -ftb-preview-dump $tmp_dir $preview_dump && ftb_preview_init+=$REPLY
 fi
 
-# styles as separate words (bold underline, upstream's form) or comma-separated
-# (bold,underline): a whole comma-separated word matched no style name and was
-# dropped, which left the active group with none
-# group-header-preset (-ftb-header-preset) gives the active style and the bracket mode when
-# active-group-style is not set; the mode goes to ftb-switch-group as one more word
 local header_brackets
 local -a header_active
--ftb-header-preset
-(( $#header_active )) && active_group_style=($header_active)
-local -a _active_style_lower=(${(L)${(s:,:)${(j:,:)active_group_style}}})
-local -a _active_style_valid=(${(M)_active_style_lower:#(bold|italic|underline|reverse|none)})
-local -a _active_style_sorted=(${(ou)_active_style_valid})
-[[ -n $header_brackets ]] && _active_style_sorted+=(brackets-$header_brackets)
-local normalized_active_group_style=${${(j:,:)_active_style_sorted}:-none}
+# (a shell from before these were added does not have them yet)
+(( $+functions[-ftb-active-style] )) ||
+  autoload -Uz -- -ftb-active-style -ftb-activate-name -ftb-fzf-default-words -ftb-list-width -ftb-fzf-defaults
+-ftb-active-style
+local normalized_active_group_style=$REPLY
 
 # group-color-map and description-style for the preview, which runs without this shell's
 # zstyles: NAME<TAB>STYLE lines, and the style as written
@@ -170,13 +162,16 @@ if (( pgc || pgl )); then
   (( pgc )) || group_colors=()
   # each row's group, the number before its \b (0 for a row without one): whole-array steps, not a
   # loop over the rows (12k rows: 9 ms, the loop 111)
-  row_groups=("${(@)_ftb_complist:/(^*$'\b'*)/0}")
-  row_groups=("${(@)row_groups%%$'\b'*}")
-  row_groups=("${(@)row_groups:/(^<->)/0}")
+  # (a backspace after each digit, and zeros before a number shorter than the others)
+  row_groups=("${(@M)_ftb_complist##([0-9]$'\b')##}")
+  row_groups=("${(@)${(@)row_groups//$'\b'}##0#}")
+  row_groups=("${(@)row_groups:/(#s)(#e)/0}")
+  # (the groups by number, as ftb-switch-group counts them for current-group)
+  local -aU listed_groups=(${(on)row_groups:#0})
   if (( pgl )); then
     for _entry in "${(@)_ftb_groups}"; do -ftb-group-name $_entry; names+=("$REPLY"); done
   fi
-  print -r -- "local -a c=(${(@qq)group_colors}) n=(${(@qq)names}) r=($row_groups); local -aU u=(\$r); local g=\${r[\$1+1-$#_ftb_headers]}
+  print -r -- "local -a c=(${(@qq)group_colors}) n=(${(@qq)names}) r=($row_groups) u=($listed_groups); local g=\${r[\$1+1-$#_ftb_headers]}
 [[ -r ${(qq)tmp_dir}/current-group.$$ ]] && g=\${u[\$(<${(qq)tmp_dir}/current-group.$$)]}
 local p=\${FZF_PROMPT//\$'\\e'\\[[0-9;]#m} x
 # (FZF_PROMPT is the prompt now shown: the label of the last focus comes off first)
@@ -224,6 +219,12 @@ local use_tmux_popup=0
 # those, so every popup option fell back to its default.
 
 command cat > $tmp_dir/completions.$$
+# for ftb-switch-group: whether all is a stop between the groups, and its line in the header
+if -ftb-zstyle -T group-all; then
+  (( $#_ftb_header_all )) && print -rl -- "${(@)_ftb_header_all}" > $tmp_dir/group-all.$$
+else
+  print -r -- off > $tmp_dir/group-all.$$
+fi
 
 # fzf's defaults, only with use-fzf-default-opts. Two of their options cannot work on fzf-tab's rows, so the
 # command line turns them off (fzf-flags can turn them on again): --history

@@ -1487,6 +1487,7 @@
 >C1:{one        [0m[32m· [0m[34mthird[0m}
 
   zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-all no
     zstyle ':fzf-tab:*' group-color-map '*command*' 'red | yellow'
     zstyle ':fzf-tab:*' group-colors '<2>'
     zstyle ':fzf-tab:*' group-header-layout compact
@@ -1512,6 +1513,7 @@
 >$'\C-[[31m \C-[[22;1m[docker \C-[[33mcommand]\C-[[22m \C-[[00m\C-[[32m [switches] \C-[[00m'
 
   zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-all no
     zstyle ':fzf-tab:*' group-colors '<1>' '<2>'
     zstyle ':fzf-tab:*' group-header-count yes
     _ftb_compcap=(\$'a\2<\0>\0group\x001\0word\0a' \$'b\2<\0>\0group\x001\0word\0b' \$'c\2<\0>\0group\x002\0word\0c')
@@ -2231,7 +2233,7 @@
   rm -rf 'sp ace' keepfzf keep.out
 0:paths in the commands fzf runs are quoted: a temporary directory with a space
 >quoted
->beta
+>alpha
 
   mkdir -p own-tmp other-tmp && ln -s $PWD/other-tmp link-zsh-fzf-tab-$USER
   comptesteval "export FZF_TEST_VERSION_LOG=$PWD/versions.log; hash fzf=$ZTST_srcdir/select; _ftb_fzf_versions=(); unset _ftb_tmp_dir_notice"
@@ -2508,6 +2510,7 @@
 >$'\C-[[0m  [ab]   \C-[[00m\C-[[0m\C-[[22;1;4m[abcdef]\C-[[22;24m \C-[[00m'
 
   zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-all no
     zstyle ':fzf-tab:*' group-colors '<1>' '<2>' '<3>'
     COLUMNS=80 _ftb_groups=('[ab]' '[abcdef]' '[abc]')
     -ftb-generate-header; print -r -- \"\$_ftb_headers\"
@@ -2521,6 +2524,7 @@
 ><3>  [abc]  |
 
   zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-all no
     zstyle ':fzf-tab:*' group-colors '<1>' '<2>' '<3>'
     zstyle ':fzf-tab:*' group-header-layout compact
     zstyle ':fzf-tab:*' group-header-align center
@@ -2533,6 +2537,7 @@
 ><3> [abc] |
 
   zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-all no
     zstyle ':fzf-tab:*' group-colors '<1>' '<2>'
     zstyle ':fzf-tab:*' group-header-layout compact
     COLUMNS=80 _ftb_groups=('[ab]' '[abcdef]')
@@ -2589,6 +2594,7 @@
 >$'\C-[[0m  ab  \C-[[00m\C-[[0m [abcdef] \C-[[00m'
 
   zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-all no
     zstyle ':fzf-tab:*' group-colors '<1>' '<2>'
     zstyle ':fzf-tab:*' group-header-layout compact
     COLUMNS=80 _ftb_groups=('[ab]' '[cd]')
@@ -2665,6 +2671,108 @@
 >-1:2 1:all 1:1 1:2 
 >one group: 1
 
+  zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-colors '<1>' '<2>' '<3>'
+    zstyle ':fzf-tab:*' group-header-layout compact
+    COLUMNS=80 _ftb_groups=('[ab]' '[abcdef]' '[abc]')
+    -ftb-generate-header; print -r -- \"\$_ftb_headers\"
+    zstyle ':fzf-tab:*' group-header-preset focus-brackets-bold
+    -ftb-generate-header; print -r -- \"\$_ftb_headers\"
+    _ftb_groups=('-- ab --' '-- cd --')
+    -ftb-generate-header; print -r -- \"\$_ftb_headers\"
+    zstyle ':fzf-tab:*' group-all no
+    -ftb-generate-header; print -r -- \"\$_ftb_headers\" \$#_ftb_header_all
+    _ftb_groups=(); -ftb-generate-header; print -r -- none: \$#_ftb_headers" | command sed $'s/\e\\[00m/|/g; s/\e/^[/g'
+0:group-all: the header starts with all, in the format of the other names and active; no takes it out
+>^[[39m ^[[22;1m[all]^[[22m |<1> [ab] |<2> [abcdef] |<3> [abc] |
+>^[[39m ^[[22;1m[all]^[[22m |<1>  ab  |<2>  abcdef  |<3>  abc  |
+>^[[39m ^[[22;1m[-- all --]^[[22m |<1>  -- ab --  |<2>  -- cd --  |
+><1>  -- ab --  |<2>  -- cd --  | 0
+>none: 0
+
+  zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh
+    zstyle ':fzf-tab:*' group-colors '<1>'
+    zstyle ':fzf-tab:*' group-header-layout compact
+    zstyle ':fzf-tab:*' group-all no
+    COLUMNS=20 _ftb_groups=('[a group with a long name]' '[ab]' '[cd]')
+    -ftb-generate-header; print -rl -- \"\${(@)_ftb_headers}\"
+    COLUMNS=60 _ftb_groups=('[abcdefgh]' '[ijklmnop]' '[qrstuvwx]')
+    -ftb-generate-header; print -r -- \$#_ftb_headers
+    zstyle ':fzf-tab:*' fzf-preview 'print x'
+    -ftb-generate-header; print -r -- \$#_ftb_headers
+    zstyle ':fzf-tab:*' fzf-flags --preview-window=down
+    -ftb-generate-header; print -r -- \$#_ftb_headers" | command sed $'s/\e\\[00m/|/g'
+0:a wrapped header has no empty line, and wraps at the list's width beside a preview
+><1> [a group with a long name]|
+><1> [ab] |<1> [cd] |
+>1
+>2
+>1
+
+  () {
+    emulate -L zsh
+    local tmp_dir=$ZTST_tmp/group-all-ring
+    local pid=$$ bs=$'\b' key mode line
+    local -a out words
+    mkdir -p $tmp_dir
+    # (a header of two lines; eleven groups, so their numbers have two digits)
+    print -rl -- $'\e[39m \e[22;1m[all]\e[22m \e[00m\e[31m [one] \e[00m' $'\e[32m [ten] \e[00m\e[33m [eleven] \e[00m' \
+      1${bs}0${bs}$'\e[0mt\0t\0' 0${bs}1${bs}$'\e[0mo\0o\0' 1${bs}1${bs}$'\e[0me\0e\0' > $tmp_dir/completions.$pid
+    print -rl -- '[one]' x2 x3 x4 x5 x6 x7 x8 x9 '[ten]' '[eleven]' > $tmp_dir/groups.$pid
+    for mode in named off; do
+      rm -f $tmp_dir/current-group.$pid $tmp_dir/group-switched.$pid
+      if [[ $mode == named ]]; then
+        print -rl -- $'\e[39m [all] \e[00m\e[31m [one] \e[00m' $'\e[39m \e[22;1m[all]\e[22m \e[00m\e[31m [one] \e[00m' > $tmp_dir/group-all.$pid
+      else
+        print -r -- off > $tmp_dir/group-all.$pid
+      fi
+      for key in 1 1 1 1 -1; do
+        out=("${(@f)$($commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 2 bold $tmp_dir $key)}")
+        line=${(j::)out[1,2]}
+        line=${line//$'\e[22;1m'/|>}
+        words=("${(@s:|:)${line//$'\e[22m'/|}}")
+        print -r -- "$mode $key:" ${(M)words:#>*} $(( $#out - 2 ))
+      done
+    done
+  }
+0:group switching over a wrapped header: in the order of its names, all active at its stop; group-all no leaves it out
+>named 1: >[one] 1
+>named 1: >[ten] 1
+>named 1: >[eleven] 1
+>named 1: >[all] 3
+>named -1: >[eleven] 1
+>off 1: >[all] >[ten] 1
+>off 1: >[all] >[eleven] 1
+>off 1: >[all] >[one] 1
+>off 1: >[all] >[ten] 1
+>off -1: >[all] >[one] 1
+
+  (
+    fpath=($ZTST_srcdir/../lib $fpath)
+    autoload -Uz -- -ftb-list-width
+    local a
+    for a in '' '--preview=x' '--preview=x --preview-window=down' '--preview=x --preview-window=left,30' \
+        '--preview=x --preview-window=right,50%,<60(up,40%)' '--preview=x --preview-window hidden' '--preview=x --no-preview'; do
+      -ftb-list-width 100 ${=a}; print -n -- "$REPLY "
+    done
+    print
+  )
+0:the list's width with fzf's preview options
+>100 50 100 70 100 100 100 
+
+  () {
+    local f=$ZTST_tmp/flip-header
+    fpath=($ZTST_srcdir/../lib $fpath)
+    zmodload zsh/mapfile
+    autoload -Uz -- -ftb-popup-flip-header
+    print -rl -- h1 h2 h3 row1 row2 > $f
+    -ftb-popup-flip-header 3 $f; print -r -- ${(f)"$(<$f)"}
+    -ftb-popup-flip-header 3 $f; print -r -- ${(f)"$(<$f)"}
+  }
+0:a bottom-up popup's header lines are turned around, and back
+>h3 h2 h1 row1 row2
+>h1 h2 h3 row1 row2
+
   () {
     emulate -L zsh
     local tmp_dir=$ZTST_tmp/jump-group
@@ -2727,13 +2835,18 @@
     comptest $'tst \t' >/dev/null
     print -r -- "$style -> $(command grep -o 'ftb-switch-group [0-9]* [0-9]* [^ ]*' argsfzf.log | head -1 | cut -d' ' -f4)"
   done
+  comptesteval "zstyle ':fzf-tab:*' active-group-style underline; zstyle ':fzf-tab:*' group-header-preset focus-brackets-bold"
+  comptest $'tst \t' >/dev/null
+  print -r -- "preset -> $(command grep -o 'ftb-switch-group [0-9]* [0-9]* [^ ]*' argsfzf.log | head -1 | cut -d' ' -f4)"
+  comptesteval "zstyle -d ':fzf-tab:*' group-header-preset"
   comptesteval "zstyle -d ':fzf-tab:*' active-group-style; zstyle -d ':fzf-tab:*' fzf-command; zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   rm -f argsfzf.log
-0:active-group-style as one comma-separated word or as separate words, any case; unknown styles dropped
+0:active-group-style as one comma-separated word or as separate words, any case; unknown styles dropped; it wins over the preset's
 >bold,underline -> bold,underline
 >bold underline -> bold,underline
 >Underline,BOLD -> bold,underline
 >bold,blink -> bold
+>preset -> underline,brackets-focus
 
   zsh -f -c "source $ZTST_srcdir/../fzf-tab.zsh; v=\$FZF_TAB_MODULE_VERSION; source $ZTST_srcdir/../fzf-tab.zsh; [[ \$v == \$FZF_TAB_MODULE_VERSION ]] && print same-version" </dev/null 2>&1
 0:sourcing fzf-tab again keeps the C module's version and asks for no rebuild

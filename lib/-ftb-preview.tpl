@@ -15,10 +15,14 @@ if [[ -r __FTB_ROWMAP__ ]]; then
   (( $+_ftb_row_map[$desc] )) && desc=$_ftb_row_map[$desc]
 fi
 # get ctxt for current completion: the entry of this row's group (its id leads
-# the row, N\b), since a description can be in several groups (an alias and a
+# the row, a \b after each digit), since a description can be in several groups (an alias and a
 # command of the same name; upstream #263), else the first with the description
 # (a NUL in a subscript pattern only matches through a parameter, not as $'\0')
-local _ftb_gid=${${(M)_ftb_row#<->$'\b'}%$'\b'} _ftb_cap= _ftb_nul=$'\0'
+local _ftb_gid= _ftb_cap= _ftb_nul=$'\0' _ftb_rest=$_ftb_row
+while [[ $_ftb_rest == [0-9]$'\b'* ]]; do
+  _ftb_gid+=$_ftb_rest[1] _ftb_rest=$_ftb_rest[3,-1]
+done
+(( 10#0$_ftb_gid )) && _ftb_gid=$(( 10#$_ftb_gid ))
 [[ -n $_ftb_gid ]] &&
   _ftb_cap=${_ftb_compcap[(r)${(b)desc}$bs(|*$_ftb_nul)group$_ftb_nul$_ftb_gid(|$_ftb_nul*)]}
 [[ -n $_ftb_cap ]] || _ftb_cap=${_ftb_compcap[(r)${(b)desc}$bs*]}

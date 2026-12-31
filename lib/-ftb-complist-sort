@@ -6,6 +6,9 @@
 # as group identity. The first field is hidden by fzf's --nth setting.
 zstyle -T ":completion::$_ftb_curcontext:" sort
 if (( $? != 1 )); then
+  # (as text 10 comes before 2: with ten groups or more, zeros before the shorter numbers)
+  local -i digits=${#${:-$#_ftb_groups}}
+  (( digits > 1 )) && tcandidates=("${(@)tcandidates//(#b)((#s)|$nul)(<->)$bs/$match[1]${(l:digits::0:)match[2]}$bs}")
   if (( colorful )); then
     # if enable list_colors, we should skip the first field
     # `sort -u` resolves equality via the host locale collation, and under
@@ -29,4 +32,5 @@ if (( $? != 1 )); then
   else
     tcandidates=("${(@o)tcandidates}")
   fi
+  (( digits > 1 )) && tcandidates=("${(@)tcandidates//(#b)((#s)|$nul)0##(<->)$bs/$match[1]$match[2]$bs}")
 fi

@@ -3,7 +3,10 @@
 
 setopt localoptions extended_glob
 typeset -ga _ftb_headers=()
-local i tmp group_colors group_colors2
+# the header's line with the name all, without and with all active (for ftb-switch-group)
+typeset -ga _ftb_header_all=()
+local i tmp REPLY
+local -a group_colors group_colors2
 local -i mlen=0 len=0
 
 
@@ -18,6 +21,8 @@ if (( $#_ftb_groups == 1 )) && [[ -n ${_ftb_row_headers[1]-} ]]; then
   return
 fi
 
+(( $#_ftb_groups )) || return 0
+
 if (( $#_ftb_groups == 1 )) && { ! -ftb-zstyle -m single-group "header" }; then
   return
 fi
@@ -25,11 +30,33 @@ fi
 # group-header-preset (-ftb-header-preset): the names as the header line shows them. With a
 # bracket mode, the descriptions format's own [ ] come off: always puts them back on every name,
 # focus leaves a space on each side for ftb-switch-group to put them on the active one
-local header_brackets bare
-local -a header_active labels=()
--ftb-header-preset
-for i in $_ftb_groups; do
-  bare=$i
+local header_brackets bare active_style
+local -a header_active
+# (a shell from before these were added does not have them yet)
+(( $+functions[-ftb-active-style] )) ||
+  autoload -Uz -- -ftb-active-style -ftb-activate-name -ftb-fzf-default-words -ftb-list-width -ftb-fzf-defaults
+-ftb-active-style
+active_style=$REPLY
+
+# the names in the header, with each one's group number, 0 for all: every group's rows, as the list
+# opens (group-all), named in the format of the others (`[command]` -> `[all]`)
+local -a numbers=({1..$#_ftb_groups}) names=() labels=()
+numbers=(${numbers:|_ftb_hidden_groups})
+if (( $#_ftb_groups > 1 && $#numbers )) && -ftb-zstyle -T group-all; then
+  numbers=(0 $numbers)
+fi
+for i in $numbers; do
+  if (( i )); then
+    bare=$_ftb_groups[i]
+  else
+    bare=$_ftb_groups[1]
+    if [[ $bare == *$'\e'* ]]; then
+      bare=all
+    else
+      bare=${(M)bare##[[:space:][:punct:]]#}all${(M)bare%%[[:space:][:punct:]]#}
+    fi
+  fi
+  names+=("$bare")
   [[ -n $header_brackets && $bare == \[*\] ]] && bare=${${bare#\[}%\]}
   case $header_brackets in
     always) labels+=("[$bare]") ;;
@@ -45,18 +72,29 @@ if -ftb-zstyle -t group-header-count; then
   local nul=$'\0'
   local -a gids=("${(@)${(@)_ftb_compcap##*${nul}group${nul}}%%${nul}*}")
   local -a ofg
-  for (( i = 1; i <= $#_ftb_groups; i++ )); do
-    ofg=("${(@M)gids:#$i}")
-    counts[i]=" $#ofg"
+  for i in $numbers; do
+    (( i )) && ofg=("${(@M)gids:#$i}") || ofg=("${(@)gids}")
+    counts+=(" $#ofg")
   done
 fi
 
 # calculate the max column width (of the names the header shows, with their counts)
 for (( i = 1; i <= $#labels; i++ )); do
-  (( ${_ftb_hidden_groups[(Ie)$i]} )) && continue
   (( $#labels[i] + ${#counts[i]-} > mlen )) && mlen=$(( $#labels[i] + ${#counts[i]-} ))
 done
 mlen+=1
+
+# the columns a line can take: the list's, less what fzf puts around it (its pointer, the scrollbar).
+# A preview beside the list leaves it only a part of the terminal
+local fzf_preview fzf_default_opts fzf_default_opts_file
+local -a fzf_flags reply
+-ftb-zstyle -s fzf-preview fzf_preview
+-ftb-zstyle -a fzf-flags fzf_flags
+-ftb-fzf-defaults no
+-ftb-fzf-default-words
+if [[ -n $fzf_preview ]]; then reply+=(--preview=x); else reply+=(--no-preview); fi
+-ftb-list-width $COLUMNS "${(@)reply}" "${(@)fzf_flags}"
+local -i room=$(( REPLY - 5 ))
 
 -ftb-group-colors     # sets group_colors (group-colors, group-color-map)
 # group-header-layout: columns (default), every name in a column as wide as the
@@ -85,13 +123,16 @@ for style in ${(L)${(s:,:)${(j:,:)header_style}}}; do
 done
 (( $#style_codes )) && hstyle=$'\033['${(j:;:)style_codes}m
 
-for (( i=1; i<=$#_ftb_groups; i++ )); do
-  (( ${_ftb_hidden_groups[(Ie)$i]} )) && continue
-
-  local count=${counts[i]-}
+local -i g
+local color color2 count
+for (( i = 1; i <= $#labels; i++ )); do
+  g=$numbers[i]
+  # (all in the terminal's own color)
+  if (( g )); then color=${group_colors[g]-} color2=${group_colors2[g]-}; else color=$'\033[39m' color2=; fi
+  count=${counts[i]-}
   local -i shown=$(( $#labels[i] + $#count ))
-  if (( len + shown > COLUMNS - 5 )); then
-    _ftb_headers+=$tmp
+  if (( len && len + shown > room )); then
+    _ftb_headers+=("$tmp")
     tmp='' && len=0
   fi
   # the name, after the spaces that center it in its column
@@ -103,10 +144,10 @@ for (( i=1; i<=$#_ftb_groups; i++ )); do
   fi
   cell=${(l:pad_left:)${:-}}$labels[i]
   local last=0
-  (( len + width > COLUMNS - 5 )) && last=1
+  (( len + width > room )) && last=1
   # a name of several words: from the second word on in the group's second color
-  if [[ -n ${group_colors2[i]-} && $cell == (#b)([[:space:]]#[^[:space:]]##[[:space:]]##)([^[:space:]]*) && ${${match[1]%%[[:space:]]#}} != *, ]]; then
-    cell=$match[1]$group_colors2[i]$match[2]
+  if [[ -n $color2 && $cell == (#b)([[:space:]]#[^[:space:]]##[[:space:]]##)([^[:space:]]*) && ${${match[1]%%[[:space:]]#}} != *, ]]; then
+    cell=$match[1]$color2$match[2]
   fi
   # the count after the label (with focus brackets, after the space kept for the closing one), dim
   [[ -n $count ]] && cell+=$'\e[2m'$count$'\e[22m'
@@ -114,11 +155,18 @@ for (( i=1; i<=$#_ftb_groups; i++ )); do
   (( last )) || cell+=${(l:$(( width - pad_left - shown )):)${:-}}
   if (( last )); then
     # the last column doesn't need padding after the name
-    _ftb_headers+=$tmp$group_colors[i]$hstyle$cell$'\033[00m'
+    _ftb_headers+=("$tmp$color$hstyle$cell"$'\033[00m')
     tmp='' && len=0
   else
-    tmp+=$group_colors[i]$hstyle$cell$'\033[00m'
+    tmp+=$color$hstyle$cell$'\033[00m'
     len+=$width
   fi
 done
-(( $#tmp )) && _ftb_headers+=$tmp
+(( $#tmp )) && _ftb_headers+=("$tmp")
+
+# the list opens on all
+if (( ${numbers[1]:-1} == 0 )); then
+  -ftb-activate-name "$_ftb_headers[1]" "$names[1]" "$active_style"
+  _ftb_header_all=("$_ftb_headers[1]" "$REPLY")
+  _ftb_headers[1]=$REPLY
+fi

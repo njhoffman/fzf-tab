@@ -7,10 +7,9 @@
 
 local -i k
 local -a bind_specs=() words
-local opt_text=$fzf_default_opts
-[[ -n $fzf_default_opts_file && -r $fzf_default_opts_file ]] &&
-  opt_text+=$'\n'${(F)${(@)${(f)"$(<$fzf_default_opts_file)"}:#[[:space:]]#\#*}}
-words=("${(@Q)${(z)opt_text}}" "${(@)fzf_opts}")
+local -a reply
+-ftb-fzf-default-words
+words=("${(@)reply}" "${(@)fzf_opts}")
 for (( k = 1; k <= $#words; k++ )); do
   case $words[k] in
     (--bind=*) bind_specs+=("${words[k]#--bind=}") ;;

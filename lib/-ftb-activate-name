@@ -1,0 +1,59 @@
+#!/hint/zsh
+# -ftb-activate-name HEADER NAME STYLE: REPLY = the header line HEADER with the group NAME in the active
+# style: a comma-separated combination of bold, italic, underline and reverse (none wins over the
+# others), as in upstream PR #582 (which has no italic), and brackets-MODE (-ftb-header-preset).
+# A line without NAME comes back as it is.
+
+emulate -L zsh -o extended_glob
+local header=$1 current_group=$2 sgr_on='' sgr_off='' style brackets=''
+local -a active_style_tokens=(${(s:,:)3}) sgr_on_codes sgr_off_codes
+
+if (( ${active_style_tokens[(I)none]} )); then
+  # none wins over the styles; the bracket mode is no style and stays
+  active_style_tokens=(none ${(M)active_style_tokens:#brackets-*})
+fi
+
+for style in $active_style_tokens; do
+  case $style in
+    (bold) sgr_on_codes+=(1) sgr_off_codes+=(22) ;;
+    (italic) sgr_on_codes+=(3) sgr_off_codes+=(23) ;;
+    (underline) sgr_on_codes+=(4) sgr_off_codes+=(24) ;;
+    (reverse) sgr_on_codes+=(7) sgr_off_codes+=(27) ;;
+    (brackets-*) brackets=${style#brackets-} ;;
+  esac
+done
+
+# 22 (normal intensity) first: a group color that dims its names (SGR 2) would
+# dim the active one too, and bold does not undo dim; the others stay dim
+if (( $#sgr_on_codes )); then
+  sgr_on=$'\x1b[22;'${(j:;:)sgr_on_codes}$'m'
+  sgr_off=$'\x1b['${(j:;:)sgr_off_codes}$'m'
+fi
+
+# with a bracket mode (group-header-preset) the header shows the name without the format's [ ]
+if [[ -n $brackets && $current_group == \[*\] ]]; then
+  current_group=${${current_group#\[}%\]}
+fi
+[[ $brackets == always ]] && current_group="[$current_group]"
+
+# Apply style only to the exact group label, excluding its padding (on either
+# side: group-header-align center pads before it too). The label is matched
+# as it is: a substituted parameter is no pattern here (no GLOB_SUBST), so
+# (b)'s backslashes would be matched literally and a label with [ ] or *,
+# such as a '[%d]' descriptions format makes, never matched.
+# the name as a pattern, each word quoted: a second color (group-colors-secondary) puts an escape
+# after the space before the second word, which the class after each space takes (no group, so
+# the match numbers stay)
+local name_pat= name_word sep=' ['$'\x1b''\[0-9;m]#'
+for name_word in ${(s: :)current_group}; do
+  name_pat+=${name_pat:+$sep}${(b)name_word}
+done
+# (group-header-count puts a dim count after the name: kept as it is)
+local count_pat='('$'\x1b''\[2m [0-9]##'$'\x1b''\[22m|)'
+if [[ $brackets == focus ]]; then
+  # the spaces kept on each side of the name take the brackets, in the active style
+  header=${header/(#b)($'\x1b['[0-9;]#m)( #) (${~name_pat}) ${~count_pat}( #)($'\x1b[00m')/${match[1]}${match[2]}${sgr_on}[${match[3]}]${sgr_off}${match[4]}${match[5]}${match[6]}}
+else
+  header=${header/(#b)($'\x1b['[0-9;]#m)( #)(${~name_pat})${~count_pat}( #)($'\x1b[00m')/$match[1]$match[2]$sgr_on$match[3]$sgr_off$match[4]$match[5]$match[6]}
+fi
+REPLY=$header

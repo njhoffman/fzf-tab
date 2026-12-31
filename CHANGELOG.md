@@ -7,6 +7,24 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.101] - 2026-12-30
+
+### Added
+
+- The group header starts with `all`, active as the list opens: every group's rows. The next key goes
+  from it to the first group, the previous key to the last. zstyle `group-all no` turns it off; the
+  keys then go around the groups only.
+
+### Fixed
+
+- Switching groups with ten groups or more goes through them in the order of the header; it followed
+  the group numbers as text (1, 10, 11, 2).
+- A header of several lines wraps at the list's width when a preview is beside it, where names past
+  the preview's edge were cut off. A tmux popup widens to fit the header, up to its maximum width.
+- In a tmux popup that opens upward, the header's lines are in order, not bottom line first.
+- `active-group-style` wins over `group-header-preset`, as documented; the preset's style was used.
+- A first group name too long for the terminal no longer puts an empty line in the header.
+
 ## [1.3.0+nj.100] - 2026-12-30
 
 ### Fixed

@@ -1,0 +1,16 @@
+#!/hint/zsh
+# -ftb-active-style: REPLY = the active group's style as -ftb-activate-name takes it, from
+# group-header-preset, active-group-style and group-header-brackets (default: bold). Sets the caller's
+# header_brackets and header_active (-ftb-header-preset).
+
+-ftb-header-preset
+# styles as separate words (bold underline, upstream's form) or comma-separated
+# (bold,underline): a whole comma-separated word matched no style name and was
+# dropped, which left the active group with none
+local -a style=($header_active)
+(( $#style )) || style=(bold)
+style=(${(L)${(s:,:)${(j:,:)style}}})
+style=(${(M)style:#(bold|italic|underline|reverse|none)})
+style=(${(ou)style})
+[[ -n $header_brackets ]] && style+=(brackets-$header_brackets)
+REPLY=${${(j:,:)style}:-none}

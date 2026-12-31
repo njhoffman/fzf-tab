@@ -1,0 +1,12 @@
+#!/hint/zsh
+# -ftb-popup-flip-header N FILE: FILE's first N lines, the list's header, in the opposite order. A
+# bottom-up fzf draws them upward from the prompt, which put a wrapped group line's second line over
+# its first. Run again, it puts them back (-ftb-fzf can open the same list in another place).
+
+local text=${mapfile[$2]} nl=$'\n'
+local -a head=()
+repeat $1; do
+  head=("${text%%$nl*}" "${(@)head}")
+  text=${text#*$nl}
+done
+{ print -rl -- "${(@)head}"; print -rn -- "$text" } >| $2

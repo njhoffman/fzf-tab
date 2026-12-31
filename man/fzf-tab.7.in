@@ -136,6 +136,7 @@ A preview's `$group` is `__hide__` where a header is not shown, except with `qui
 The first pattern a group's name matches places it; a lone `*` places the groups no other does.
 @split-switches
 @active-group-style
+@group-all
 @group-header-layout
 @group-header-align
 @group-header-style

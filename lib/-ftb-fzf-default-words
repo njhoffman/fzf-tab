@@ -1,0 +1,8 @@
+#!/hint/zsh
+# -ftb-fzf-default-words: reply = the options of the caller's $fzf_default_opts and of the file
+# $fzf_default_opts_file names (-ftb-fzf-defaults), one per word, as fzf reads them.
+
+local text=$fzf_default_opts
+[[ -n $fzf_default_opts_file && -r $fzf_default_opts_file ]] &&
+  text+=$'\n'${(F)${(@)${(f)"$(<$fzf_default_opts_file)"}:#[[:space:]]#\#*}}
+reply=("${(@Q)${(z)text}}")
