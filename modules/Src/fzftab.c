@@ -53,7 +53,7 @@ static char* fzf_tab_module_version;
 
 struct pattern {
     Patprog pat;
-    char color[50];
+    char* color; /* (fork) as long as it is: two truecolors are 40 characters */
 };
 
 /* The name patterns that are a plain "*.EXT" (fork): looked up by the file's extensions, sorted by
@@ -97,7 +97,14 @@ static int is_ext_pattern(const char* pat)
 static int opt_list_type = OPT_INVALID;
 static int pat_cnt = 0;
 static struct pattern* name_color = NULL;
-static char mode_color[NUM_COLS][20];
+static char* mode_color[NUM_COLS]; /* (fork) allocated, as pattern.color */
+
+static void set_color(char** dst, const char* color)
+{
+    char* dup = ztrdup(color);
+    zsfree(*dst);
+    *dst = dup;
+}
 
 // TODO: use ZLS_COLORS ?
 int compile_patterns(char* nam, char** list_colors)
@@ -114,18 +121,24 @@ int compile_patterns(char* nam, char** list_colors)
     ext_cnt = other_cnt = 0;
     // clean old name_color and set pat_cnt = 0
     if (pat_cnt != 0) {
-        while (--pat_cnt) {
-            freepatprog(name_color[pat_cnt].pat);
+        while (pat_cnt--) {
+            // (fork) the first one too, and the colors
+            if (name_color[pat_cnt].pat) {
+                freepatprog(name_color[pat_cnt].pat);
+            }
+            zsfree(name_color[pat_cnt].color);
         }
+        pat_cnt = 0;
         free(name_color);
+        name_color = NULL;
     }
     // initialize mode_color with default value
     for (i = 0; i < NUM_COLS; i++) {
         if (defcols[i]) {
-            strcpy(mode_color[i], defcols[i]);
+            set_color(&mode_color[i], defcols[i]);
         } else {
             // (fork) no default: nothing from an earlier list-colors
-            mode_color[i][0] = '\0';
+            set_color(&mode_color[i], "");
         }
     }
     // empty array, just return
@@ -144,8 +157,10 @@ int compile_patterns(char* nam, char** list_colors)
     for (i = 0; i < pat_cnt; i++) {
         char* pat = ztrdup(list_colors[i]);
         char* color = strrchr(pat, '=');
-        if (color == NULL)
+        if (color == NULL) {
+            zsfree(pat);
             continue;
+        }
         *color = '\0';
         tokenize(pat);
         remnulargs(pat);
@@ -153,19 +168,21 @@ int compile_patterns(char* nam, char** list_colors)
         // mode=color
         bool skip = false;
         for (j = 0; j < NUM_COLS; j++) {
-            if (strpfx(colnames[j], list_colors[i])) {
-                strcpy(mode_color[j], color + 1);
+            // (fork) the whole name: node_modules*=31 is no "no", dist=33 no "di"
+            if (strpfx(colnames[j], list_colors[i]) && list_colors[i][2] == '=') {
+                set_color(&mode_color[j], color + 1);
                 name_color[i].pat = NULL;
                 skip = true;
             }
         }
         if (skip) {
+            zsfree(pat);
             continue;
         }
 
         // name=color
         if ((name_color[i].pat = patcompile(pat, PAT_ZDUP, NULL))) {
-            strcpy(name_color[i].color, color + 1);
+            name_color[i].color = ztrdup(color + 1);
             // the extension index (fork): the pattern as written, before its '='
             char* raw = ztrdup(list_colors[i]);
             *strrchr(raw, '=') = '\0';
@@ -194,7 +211,8 @@ int compile_patterns(char* nam, char** list_colors)
     }
     // a broken symlink with no or: ln's color, as zsh's own list (complist) (fork)
     if (mode_color[COL_OR][0] == '\0') {
-        strcpy(mode_color[COL_OR], strpfx(mode_color[COL_LN], "target") ? defcols[COL_LN] : mode_color[COL_LN]);
+        set_color(&mode_color[COL_OR],
+            strpfx(mode_color[COL_LN], "target") ? defcols[COL_LN] : mode_color[COL_LN]);
     }
     return 0;
 }
@@ -429,14 +447,13 @@ struct file_color {
 // accept an
 static struct file_color* fzf_tab_colorize(char* file)
 {
-    struct file_color *fc = zalloc(sizeof(struct file_color));
-
     file = unmeta(file);
 
     struct stat sb;
     if (lstat(file, &sb) == -1) {
         return NULL;
     }
+    struct file_color *fc = zalloc(sizeof(struct file_color));
 
     char suffix[2] = {0};
     if (isset(opt_list_type)) {
@@ -567,6 +584,10 @@ static int bin_fzf_tab_candidates_generate(char* nam, char** args, Options ops, 
                 if (dpre[0] != '\0') {
                     setiparam("colorful", 1);
                 }
+                zsfree(fc->fc_begin);
+                zsfree(fc->fc_end);
+                zsfree(fc->sc);
+                zsfree(fc->suffix);
                 free(fc);
             }
         }
