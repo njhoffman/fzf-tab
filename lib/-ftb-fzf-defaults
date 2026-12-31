@@ -1,0 +1,14 @@
+#!/hint/zsh
+# -ftb-fzf-defaults yes|no: sets the caller's fzf_default_opts and fzf_default_opts_file: fzf's own
+# defaults, $FZF_DEFAULT_OPTS and the file $FZF_DEFAULT_OPTS_FILE names (fzf reads both), when
+# use-fzf-default-opts is on, else empty (upstream #505 cleared only the variable). The argument is
+# what an unset style means.
+
+fzf_default_opts= fzf_default_opts_file=
+if [[ $1 == yes ]]; then
+  zstyle -T ":fzf-tab:$_ftb_curcontext" use-fzf-default-opts || return 0
+else
+  zstyle -t ":fzf-tab:$_ftb_curcontext" use-fzf-default-opts || return 0
+fi
+fzf_default_opts=${FZF_DEFAULT_OPTS-}
+fzf_default_opts_file=${FZF_DEFAULT_OPTS_FILE-}

@@ -59,7 +59,6 @@ local ret=0
 -ftb-zstyle -a switch-group switch_group || switch_group=(F1 F2)
 -ftb-zstyle -s fzf-pad fzf_pad || fzf_pad=2
 -ftb-zstyle -s fzf-min-height fzf_min_height || fzf_min_height=0
--ftb-zstyle -b use-fzf-default-opts use_fzf_default_opts || use_fzf_default_opts="no"
 -ftb-zstyle -a active-group-style active_group_style || active_group_style=(bold)
 local focus_reporting
 -ftb-zstyle -s focus-reporting focus_reporting || focus_reporting=off
@@ -226,21 +225,18 @@ local use_tmux_popup=0
 
 command cat > $tmp_dir/completions.$$
 
-# fzf's defaults: $FZF_DEFAULT_OPTS and the file $FZF_DEFAULT_OPTS_FILE names
-# (fzf reads both), only with use-fzf-default-opts (upstream #505 cleared only
-# the variable). Two of their options cannot work on fzf-tab's rows, so the
+# fzf's defaults, only with use-fzf-default-opts. Two of their options cannot work on fzf-tab's rows, so the
 # command line turns them off (fzf-flags can turn them on again): --history
 # (completion queries would fill fzf's search history) and --preview, unless
 # fzf-preview gives one ({} is fzf-tab's NUL-separated row, not a path).
-local fzf_default_opts='' fzf_default_opts_file=''
+local fzf_default_opts fzf_default_opts_file
+# (a shell from before this function was split off does not have it yet)
+(( $+functions[-ftb-fzf-defaults] )) || autoload -Uz -- -ftb-fzf-defaults
+-ftb-fzf-defaults no
 # --no-preview only without a preview of fzf-tab's own (not ${fzf_preview:-...},
 # which is the preview command itself when there is one)
 local -a no_preview=()
 [[ -n $fzf_preview ]] || no_preview=(--no-preview)
-if [[ "$use_fzf_default_opts" == "yes" ]]; then
-  fzf_default_opts=$FZF_DEFAULT_OPTS
-  fzf_default_opts_file=${FZF_DEFAULT_OPTS_FILE-}
-fi
 
 # Focus reporting (\e[?1004h) that a shell turned on for its prompt would send
 # \e[I and \e[O on every tmux pane switch while fzf is open: into fzf's query,
