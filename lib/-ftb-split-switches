@@ -5,7 +5,8 @@
 # *switch* or *flag*, holding no other words), else a new switches group named in the source
 # group's format ("[docker command]" -> "[switches]"). A group with no switches, or with nothing
 # else, stays as it is, and so does a group of examples (its plain name *example*: command lines,
-# some starting with a switch). Runs before -ftb-order-groups, which puts the group in its place.
+# some starting with a switch). A row added at the command word (its context *:-command-:*) is a
+# command, whatever it starts with. Runs before -ftb-order-groups, which puts the group in its place.
 
 emulate -L zsh -o extended_glob
 
@@ -17,8 +18,9 @@ local -i g i target=0
 local -A dashes=() others=()
 # (whole-list expansions, no per-row loop until something splits: a command word's list has
 # thousands of rows; a NUL in a pattern matches only through a parameter)
-local isdash="*[$stx$nul]word$nul-*"
+local isdash="*[$stx$nul]word$nul-*" iscmd="*${nul}context${nul}[^$nul]#:-command-:*"
 local -a dashrows=("${(@M)_ftb_compcap:#${~isdash}}")
+(( $#dashrows )) && dashrows=("${(@)dashrows:#${~iscmd}}")
 (( $#dashrows )) || return 0
 # each row's group: the value after its last \0group\0 (the group key comes before context, args
 # and word, so a value "group" ahead of it is passed over); a row with none, 0
@@ -68,7 +70,7 @@ local -a keyed=()
 for (( i = 1; i <= $#_ftb_compcap; i++ )); do
   entry=$_ftb_compcap[i] g=0
   [[ $gids[i] == <1-> ]] && g=$gids[i]
-  if (( g && ${split[(Ie)$g]} )) && [[ $entry == ${~isdash} ]]; then
+  if (( g && ${split[(Ie)$g]} )) && [[ $entry == ${~isdash} && $entry != ${~iscmd} ]]; then
     entry=${entry/(#b)([$stx$nul])group${nul}<->(${nul}|(#e))/${match[1]}group${nul}${target}${match[2]}}
     g=$target
   fi

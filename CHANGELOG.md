@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.100] - 2026-12-30
+
+### Fixed
+
+- `split-switches` no longer takes commands whose names start with `-` for switches, as Tab at an
+  empty prompt showed them.
+
 ## [1.3.0+nj.99] - 2026-12-30
 
 ### Changed

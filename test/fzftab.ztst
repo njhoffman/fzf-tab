@@ -1369,6 +1369,15 @@
     _ftb_groups=('[examples]')
     _ftb_compcap=($'a\2<\x00>\x00group\x001\x00word\x00list' $'-x\2<\x00>\x00group\x001\x00word\x00-n')
     -ftb-split-switches; show
+    # commands whose names start with - are no switches; a real one beside them still moves
+    _ftb_groups=('[external command]')
+    _ftb_compcap=(
+      $'-odd\2<\x00>\x00group\x001\x00context\x00complete:-command-:\x00word\x00-odd'
+      $'ls\2<\x00>\x00group\x001\x00context\x00complete:-command-:\x00word\x00ls'
+    )
+    -ftb-split-switches; show
+    _ftb_compcap+=($'-u\2<\x00>\x00group\x001\x00context\x00complete:sudo:\x00word\x00-u')
+    -ftb-split-switches; show
     zstyle -d ':fzf-tab:split' split-switches
   )
 0:split-switches: a group's switches go to a group of their own (an options group already there), placed by group-order
@@ -1382,6 +1391,10 @@
 >a=1 -x=2 
 >[examples]
 >list=1 -n=1 
+>[external command]
+>-odd=1 ls=1 
+>[external command] [switches]
+>-odd=1 ls=1 -u=2 
 
   (
     fpath=($ZTST_srcdir/../lib $fpath)
