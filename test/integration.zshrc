@@ -14,6 +14,8 @@ _tst() {
 }
 _sw() { _arguments '(-h --help)'{-h,--help}'[show help]' '-z[zap]' }
 _twin() { local -a d=(both both); compadd -d d -- one two }
+_wide() { local expl g; for g in 'first group' 'second group' 'third group' 'fourth group'; do _wanted ${g%% *} expl $g compadd ${g%% *}-{a,b}; done }
+compdef _wide wide
 compdef _twin twin
 compdef _tst tst
 compdef _sw sw

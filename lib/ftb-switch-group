@@ -7,6 +7,9 @@ zmodload zsh/mapfile
 # receive arguments (offset: -1, 1, or jump and the highlighted row's {n}, switch-group's third key)
 local pid=$1 header_lines=$2 active_group_style=$3 tmp_dir=$4 offset=$5 row_index=${6-}
 
+# (a resize can have wrapped the header in more lines, or fewer: -ftb-rewrap-header)
+[[ -r $tmp_dir/header-lines.$pid ]] && header_lines=$(<$tmp_dir/header-lines.$pid)
+
 # read completion list
 local -a list=(${(f)mapfile[$tmp_dir/completions.$pid]})
 local -a groups=(${(f)mapfile[$tmp_dir/groups.$pid]})

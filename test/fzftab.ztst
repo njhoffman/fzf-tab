@@ -1143,6 +1143,8 @@
 >completions
 >ftb_preview_init
 >groups
+>header
+>header-lines
 >words
 >aliases=1 parameters=0
 >ftbal=echo hi
@@ -2805,6 +2807,73 @@
   )
 0:the list's width with fzf's preview options
 >100 50 100 70 100 100 100 
+
+  (
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
+    autoload -Uz -- -ftb-fit-preview
+    local need
+    local -a fzf_flags words
+    fit() { need=$1; fzf_flags=("${(@)argv[2,-1]}"); -ftb-fit-preview $need $words; print -r -- $fzf_flags }
+    fit 70 -x '--preview-window=right,50%,<40(down,30%)' -y
+    fit 30 '--preview-window=right,50%,<40(down,30%)'
+    fit 70 '--preview-window=right,50%,<40(down,30%)' --preview-window=left,75%,hidden
+    fit 70 --preview-window 'right,30%,<40(down)'
+    print unchanged:
+    fit 70 '--preview-window=right,50%'
+    fit 70 '--preview-window=right,60,<40(down)'
+    fit 70 '--preview-window=down,50%,<40(right)'
+    fit 70
+    words=('--preview-window=right,50%,<40(down)')
+    fit 70 --preview-window=nohidden
+  )
+0:preview-fit-header: the <N of the preview's alternative layout, for the columns the group line needs
+>-x --preview-window=right,50%,<70(down,30%) -y
+>--preview-window=right,50%,<40(down,30%)
+>--preview-window=right,50%,<210(down,30%) --preview-window=left,75%,hidden
+>--preview-window right,30%,<40(down)
+>unchanged:
+>--preview-window=right,50%
+>--preview-window=right,60,<40(down)
+>--preview-window=down,50%,<40(right)
+>
+>--preview-window=nohidden
+
+  (
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
+    autoload -Uz -- -ftb-rewrap-header -ftb-wrap-header -ftb-list-width -ftb-activate-name
+    local tmp_dir=$ZTST_tmp/rewrap pid=7 REPLY nul=$'\0' w
+    mkdir -p $tmp_dir
+    print -r -- "_ftb_header_cells=('[all]' '[one]' '[two]' '[ten]') _ftb_header_widths=('6 5' '6 5' '6 5' '6 5')
+      room_opts=(--preview=x '--preview-window=right,50%,<20(down)') active=('[all]' bold)" > $tmp_dir/header.$pid
+    print -rl -- old "1"$'\b'"a${nul}x${nul}" "2"$'\b'"b" "" > $tmp_dir/completions.$pid
+    print 1 > $tmp_dir/header-lines.$pid
+    print one > $tmp_dir/groups.$pid
+    show() { print -r -- $1: $(<$tmp_dir/header-lines.$pid) ${(qqqq)${${(f)"$(<$tmp_dir/completions.$pid)"}//$'\e'\[[0-9;]#m}} }
+    setopt extended_glob
+    for w in 100 58 58 39 16 100 0; do
+      -ftb-rewrap-header $pid $tmp_dir $w && show $w || print $w: the same
+    done
+    # what fzf runs on a resize
+    FZF_COLUMNS=16 $commands[zsh] -f $ZTST_srcdir/../lib/ftb-resize-header $pid $tmp_dir resize 'list 0'
+    FZF_COLUMNS=100 $commands[zsh] -f $ZTST_srcdir/../lib/ftb-resize-header $pid $tmp_dir start 'list 0'
+    FZF_COLUMNS=100 $commands[zsh] -f $ZTST_srcdir/../lib/ftb-resize-header $pid $tmp_dir resize 'list 0'
+    print -l $tmp_dir/*(:t)
+  )
+0:a resize wraps the group line again for the list's width, and the scripts fzf runs get how many lines it has
+>100: 1 $'[all] [one] [two] [ten] ' $'1\ba\0x\0' $'2\bb'
+>58: the same
+>58: the same
+>39: the same
+>16: 2 $'[all] [one]' $'[two] [ten]' $'1\ba\0x\0' $'2\bb'
+>100: 1 $'[all] [one] [two] [ten] ' $'1\ba\0x\0' $'2\bb'
+>0: the same
+>track-current+change-header-lines(2)+reload-sync:list 0
+>change-header-lines(1)+reload-sync:list 0
+>completions.7
+>group-all.7
+>groups.7
+>header-lines.7
+>header.7
 
   () {
     local f=$ZTST_tmp/flip-header

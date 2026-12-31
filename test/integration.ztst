@@ -95,6 +95,36 @@
 0:two words with the same shown text are two rows, and the second can be picked
 >LINE:twin two :
 
+  # the preview beside the list (its rows end in the border) or below; the group line on one line or two
+  size() { outer resize-window -x $1 -y 31; inner resize-window -x $1 -y 30 2>/dev/null; }
+  set_style "':fzf-tab:*' fzf-flags --border=none '--preview-window=right,50%,border-line,<40(down,30%,border-line)'"
+  set_style "':fzf-tab:complete:wide:*' fzf-preview 'print see:\$word'"
+  set_style "':fzf-tab:*' preview-fit-header yes"
+  keys 'wide ' Tab
+  one='*all*first*second*third*fourth group\]*' beside='*see:first-a*all*first-b*' below='*first-b*see:first-a*'
+  shows $below && [[ "$(outer capture-pane -p | command grep 'first group')" == ${~one} ]] && print 90 below, one line
+  size 170; shows $beside && [[ "$(outer capture-pane -p | command grep 'first group')" == ${~one} ]] && print 170 beside, one line
+  keys Down Down C-Space && shows '*\(1\)*'
+  if [[ $(command fzf --version) == (0.<71->|<1->.<->)* ]]; then
+    size 45; shows '*first group\]*'$'\n''*fourth group\]*' && print 45 below, two lines
+    # the third row is marked, the cursor after it
+    size 170; shows "*\(1\)*$one" && print 170 one line again
+  else
+    print -l '45 below, two lines' '170 one line again'
+  fi
+  # (fzf takes no keys while it looks for the row in the reloaded list)
+  command sleep 0.5; keys Enter && gone '*first group*' && line
+  size 90
+  set_style "-d ':fzf-tab:*' fzf-flags"
+  set_style "-d ':fzf-tab:*' preview-fit-header"
+  set_style "-d ':fzf-tab:complete:wide:*' fzf-preview"
+0:preview-fit-header: the preview goes below where the group line does not fit beside it, and a resize wraps the line again with the marks kept
+>90 below, one line
+>170 beside, one line
+>45 below, two lines
+>170 one line again
+>LINE:wide second-a :
+
 %clean
 
   if [[ -n ${itmp-} ]]; then

@@ -56,6 +56,8 @@ local ret=0
 -ftb-zstyle -a fzf-bindings tmp && binds+=,${(j:,:)tmp}
 -ftb-zstyle -a fzf-flags fzf_flags
 -ftb-zstyle -s fzf-preview fzf_preview
+# (a shell from before these were split off does not have them yet)
+(( $+functions[-ftb-rewrap-header] )) || autoload -Uz -- -ftb-rewrap-header -ftb-wrap-header -ftb-fit-preview
 -ftb-zstyle -a switch-group switch_group || switch_group=(F1 F2)
 -ftb-zstyle -s fzf-pad fzf_pad || fzf_pad=2
 -ftb-zstyle -s fzf-min-height fzf_min_height || fzf_min_height=0
@@ -171,7 +173,9 @@ if (( pgc || pgl )); then
   if (( pgl )); then
     for _entry in "${(@)_ftb_groups}"; do -ftb-group-name $_entry; names+=("$REPLY"); done
   fi
-  print -r -- "local -a c=(${(@qq)group_colors}) n=(${(@qq)names}) r=($row_groups) u=($listed_groups); local g=\${r[\$1+1-$#_ftb_headers]}
+  print -r -- "local -a c=(${(@qq)group_colors}) n=(${(@qq)names}) r=($row_groups) u=($listed_groups); local h=$#_ftb_headers
+[[ -r ${(qq)tmp_dir}/header-lines.$$ ]] && h=\$(<${(qq)tmp_dir}/header-lines.$$)
+local g=\${r[\$1+1-h]}
 [[ -r ${(qq)tmp_dir}/current-group.$$ ]] && g=\${u[\$(<${(qq)tmp_dir}/current-group.$$)]}
 local p=\${FZF_PROMPT//\$'\\e'\\[[0-9;]#m} x
 # (FZF_PROMPT is the prompt now shown: the label of the last focus comes off first)
@@ -181,13 +185,15 @@ print -rn -- \${c[g]}\$p\$'\\e[0m'" > $tmp_dir/prompt.$$
   binds+=",focus:transform-prompt(${(q)commands[zsh]} -fo extendedglob ${(q)tmp_dir}/prompt.$$ {n})"
 fi
 
+# (how many header lines there are, for the scripts fzf runs: a resize can change it)
 local -i header_lines=$#_ftb_headers
+print -r -- $header_lines > $tmp_dir/header-lines.$$
 local -i lines=$(( $#_ftb_compcap + fzf_pad + header_lines ))
 # (paths quoted for the shell fzf runs it with; a ")" in one would still end fzf's reload(...))
 local reload_command="${(q)commands[zsh]} -f ${(q)FZF_TAB_HOME}/lib/ftb-switch-group $$ $header_lines $normalized_active_group_style ${(q)tmp_dir}"
 # switch-group's third key: the highlighted row's group ({n}, its place in the list), or back to all
 local jump_bind=
-(( $#switch_group >= 3 )) && jump_bind=",${switch_group[3]}:reload($reload_command jump {n})"
+(( $#switch_group >= 3 )) && jump_bind=",${switch_group[3]}:{UNTRACK}reload($reload_command jump {n})"
 
 # Placement: $FZF_TAB_PLACEMENT (popup or inline) picks the tmux popup or fzf in the
 # terminal for this completion over fzf-command (a widget sets it for one key); the
@@ -225,6 +231,11 @@ if -ftb-zstyle -T group-all; then
 else
   print -r -- off > $tmp_dir/group-all.$$
 fi
+# for -ftb-rewrap-header: the header's names, not yet in lines
+if (( ${#_ftb_header_cells} )); then
+  print -r -- "_ftb_header_cells=(${(@qq)_ftb_header_cells}) _ftb_header_widths=(${(@qq)_ftb_header_widths})
+room_opts=(${(@qq)_ftb_header_room}) active=(${(@qq)_ftb_header_active})" > $tmp_dir/header.$$
+fi
 
 # fzf's defaults, only with use-fzf-default-opts. Two of their options cannot work on fzf-tab's rows, so the
 # command line turns them off (fzf-flags can turn them on again): --history
@@ -234,6 +245,12 @@ local fzf_default_opts fzf_default_opts_file
 # (a shell from before this function was split off does not have it yet)
 (( $+functions[-ftb-fzf-defaults] )) || autoload -Uz -- -ftb-fzf-defaults
 -ftb-fzf-defaults no
+# preview-fit-header: the preview's <N(...) alternative where the group names would wrap beside it
+if (( ${_ftb_header_need:-0} )) && -ftb-zstyle -t preview-fit-header; then
+  local -a reply
+  -ftb-fzf-default-words
+  -ftb-fit-preview $_ftb_header_need "${(@)reply}"
+fi
 # --no-preview only without a preview of fzf-tab's own (not ${fzf_preview:-...},
 # which is the preview command itself when there is one)
 local -a no_preview=()
@@ -248,7 +265,8 @@ local -a no_preview=()
 # ($_ftb_focus_held): an event that comes while the list is built would wait for fzf to read it.
 
 local out query=$_ftb_query relaunch=$tmp_dir/relaunch.$$
-local -a out_lines restore_pos=() reopen=()
+local -a out_lines restore_pos=() reopen=() rewrap=() tty_size
+local untrack
 local -i pass=0
 # fzf's version, read now so ftb-tmux-popup's subshell finds it cached; and no relaunch file left
 # by a list an interrupt orphaned
@@ -266,6 +284,9 @@ while true; do
   if (( pass++ )); then
     reopen=(--no-select-1 --no-exit-0)
     command rm -f $tmp_dir/current-group.$$ $tmp_dir/group-switched.$$
+    # and its header in lines for the terminal as it is now
+    tty_size=($(command stty size 2>/dev/null </dev/tty))
+    -ftb-rewrap-header $$ $tmp_dir ${tty_size[2]:-0} && header_lines=$(<$tmp_dir/header-lines.$$)
   fi
   if [[ $fzf_command == ftb-tmux-popup ]]; then
     use_tmux_popup=1
@@ -276,12 +297,23 @@ while true; do
     # reset cursor before call fzf
     echoti cnorm >/dev/tty 2>/dev/null
   fi
+  # the header in lines again when fzf's width changes, and at the start in a split or a float, which can be
+  # narrower than the terminal. Not in a popup: a resize opens that again
+  # (a resize has fzf follow the row under the cursor into the reloaded list; a group switch must not)
+  rewrap=() untrack=
+  if [[ -r $tmp_dir/header.$$ && $fzf_command == (ftb-fzf|ftb-tmux-popup) && $_ftb_placement != popup ]] &&
+     -ftb-fzf-version 0.71; then
+    tmp="${(q)commands[zsh]} -f ${(q)FZF_TAB_HOME}/lib/ftb-resize-header $$ ${(q)tmp_dir}"
+    rewrap=(--id-nth=.. --bind="resize:+transform:$tmp resize ${(q)reload_command}\ 0")
+    untrack=untrack-current+
+    (( use_tmux_popup )) && rewrap+=(--bind="start:+transform:$tmp start ${(q)reload_command}\ 0")
+  fi
   ret=0
   { print -n -- '\e[?1004l' >/dev/tty } 2>/dev/null
   out=$(FZF_DEFAULT_OPTS=$fzf_default_opts FZF_DEFAULT_OPTS_FILE=$fzf_default_opts_file SHELL=$ZSH_NAME ${(z)fzf_command} \
     --ansi \
     --bind=$binds \
-    --bind="${switch_group[1]}:reload($reload_command -1),${switch_group[2]}:reload($reload_command 1)$jump_bind" \
+    --bind="${switch_group[1]}:${untrack}reload($reload_command -1),${switch_group[2]}:${untrack}reload($reload_command 1)${jump_bind/\{UNTRACK\}/$untrack}" \
     --cycle \
     --delimiter='\x00' \
     --expect=${(j:,:)continuous_triggers},${back_triggers:+${(j:,:)back_triggers},}$print_query,$accept_line${placement_toggle:+,$placement_toggle}${placement_cycle:+,$placement_cycle} \
@@ -296,6 +328,7 @@ while true; do
     --no-history \
     ${fzf_preview:+--preview=. ${(q)tmp_dir}/ftb_preview_init.$$ {f}$'\n'$fzf_preview} \
     $no_preview \
+    $rewrap \
     $fzf_flags $reopen $restore_pos < $tmp_dir/completions.$$)
   ret=$?
 

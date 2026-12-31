@@ -1,0 +1,35 @@
+#!/hint/zsh
+# -ftb-fit-preview NEED [FZF OPTION ...]: preview-fit-header, for the caller's fzf_flags (the OPTIONs are
+# fzf's own defaults, which come before them). The list needs NEED columns for the group names on one
+# line: the last --preview-window in fzf_flags with a <N(...) alternative gets the N at which fzf leaves
+# the preview beside the list only while NEED columns are left. fzf reads the rule again on every resize.
+# Only for a size in percent: N is the preview's own width, which says nothing about the list with a
+# fixed one.
+
+emulate -L zsh -o extended_glob
+local -i need=$1 k at=0 pct below
+local side=right size=50% tok word
+shift
+local -a words=("$@" "${(@)fzf_flags}")
+for (( k = 1; k <= $#words; k++ )); do
+  case $words[k] in
+    (--preview-window=*) word=${words[k]#*=} ;;
+    (--preview-window) word=${words[k+1]-} ;;
+    (*) continue ;;
+  esac
+  [[ $word == *\<<->\([^\)]#\)* ]] && (( k > $# )) && at=$(( k - $# ))
+  for tok in ${(s:,:)${${word//\<<->\([^\)]#\)}//:/,}}; do
+    case $tok in
+      (up|top|down|bottom|left|right) side=$tok ;;
+      (<->(|%)) size=$tok ;;
+      (default) side=right size=50% ;;
+    esac
+  done
+done
+pct=${size%\%}
+(( at )) && [[ $side == (left|right) && $size == *% ]] && (( pct > 0 && pct < 100 )) || return 0
+[[ $fzf_flags[at] == --preview-window ]] && (( at++ ))
+below=$(( (need * pct + 99 - pct) / (100 - pct) ))
+[[ $fzf_flags[at] == (#b)(*\<)(<->)(\(*) ]] && (( match[2] < below )) &&
+  fzf_flags[at]=$match[1]$below$match[3]
+return 0

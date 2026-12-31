@@ -298,6 +298,17 @@ It reads paths, one per line. ICON<TAB>NAME lines color the name too.
 The preview, run for the highlighted row.
 See PREVIEW below.
 .TP
+\fBpreview\-fit\-header\fR \fR(yes or no; default: no; fork)
+fzf\-flags' <N(...) preview layout also where the group names would not fit on one line beside the preview.
+For a preview sized in percent. fzf reads the rule again on every resize.
+.PP
+.RS 4
+.EX
+zstyle ':fzf\-tab:*' fzf\-flags '\-\-preview\-window=right,50%,<40(down,30%)'
+zstyle ':fzf\-tab:*' preview\-fit\-header yes
+.EE
+.RE
+.TP
 \fBpreview\-dump\fR \fR(words; fork)
 What the preview gets dumped from the shell.
 The files are in \fB$ftb_dump_aliases\fR, \fB$ftb_dump_functions\fR and \fB$ftb_dump_parameters\fR,

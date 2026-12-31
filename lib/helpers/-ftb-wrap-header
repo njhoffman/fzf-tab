@@ -1,0 +1,26 @@
+#!/hint/zsh
+# -ftb-wrap-header ROOM: reply = the header's lines, from _ftb_header_cells (the names as they are shown,
+# with their colors) and _ftb_header_widths (each one's columns: with its padding, then without it), as
+# many names on a line as ROOM columns take.
+
+emulate -L zsh
+local -i room=$1 i len=0 full shown
+local line='' end=$'\033[00m'
+reply=()
+for (( i = 1; i <= $#_ftb_header_cells; i++ )); do
+  full=${_ftb_header_widths[i]% *} shown=${_ftb_header_widths[i]#* }
+  if (( len && len + shown > room )); then
+    reply+=("$line")
+    line='' len=0
+  fi
+  if (( len + full > room )); then
+    # the last name of a line needs no padding after it
+    reply+=("$line$_ftb_header_cells[i]$end")
+    line='' len=0
+  else
+    line+=$_ftb_header_cells[i]${(l:$(( full - shown )):)${:-}}$end
+    len+=$full
+  fi
+done
+[[ -n $line ]] && reply+=("$line")
+return 0

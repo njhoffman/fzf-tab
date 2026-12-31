@@ -1,0 +1,34 @@
+#!/hint/zsh
+# -ftb-rewrap-header PID DIR COLUMNS: wraps the header of the list in DIR's files (-ftb-fzf's, for PID)
+# again, for an fzf COLUMNS wide. Its lines go in completions.PID, group-all.PID and header-lines.PID (how
+# many there are). Returns 1 when they stay as they are.
+
+emulate -L zsh -o extended_glob
+zmodload zsh/mapfile
+local pid=$1 dir=$2 REPLY nl=$'\n' text
+local -i total=$3 n
+local -a reply old=() _ftb_header_cells _ftb_header_widths _ftb_header_all=() room_opts active
+[[ -r $dir/header.$pid && -r $dir/header-lines.$pid ]] && (( total > 0 )) || return 1
+source $dir/header.$pid
+n=$(<$dir/header-lines.$pid)
+
+-ftb-list-width $total "${(@)room_opts}"
+-ftb-wrap-header $(( REPLY - 5 ))
+if (( $#active )); then
+  -ftb-activate-name "$reply[1]" "$active[1]" "$active[2]"
+  _ftb_header_all=("$reply[1]" "$REPLY")
+  reply[1]=$REPLY
+fi
+
+text=${mapfile[$dir/completions.$pid]}
+repeat $n; do
+  old+=("${text%%$nl*}")
+  text=${text#*$nl}
+done
+[[ "${(pj:\n:)old}" == "${(pj:\n:)reply}" ]] && return 1
+# (moved into place: a reload can be reading the old one)
+{ print -rl -- "${(@)reply}"; print -rn -- "$text" } >| $dir/rewrap.$pid &&
+  command mv -f -- $dir/rewrap.$pid $dir/completions.$pid || return 1
+(( $#active )) && print -rl -- "${(@)_ftb_header_all}" >| $dir/group-all.$pid
+print -r -- $#reply >| $dir/header-lines.$pid
+return 0

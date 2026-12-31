@@ -63,6 +63,7 @@ popup-smart-tab-bindings	list	-	tab:up btab:down	the bindings popup-smart-tab us
 prefix	text	· 	· 	the text before every row (with a descriptions format)	upstream
 preview-colors	map	-	-	ROLE STYLE pairs for the preview's colors ($ftb_preview_colors)	fork
 preview-dump	list	aliases functions parameters	-	what the preview gets dumped from the shell	fork
+preview-fit-header	bool	-	no	fzf-flags' <N(...) preview layout also where the group names would not fit on one line beside the preview	fork
 print-query	key	-	alt-enter	the key that inserts the query instead of a pick	upstream
 prompt-group-color	bool	-	no	the prompt in the color of the highlighted row's group	fork
 prompt-group-label	bool	-	no	the highlighted row's group name before the prompt	fork

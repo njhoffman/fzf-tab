@@ -270,8 +270,8 @@ zstyle ':fzf-tab:*' group-colors-secondary '38;5;67' '#87afd7'
 zstyle ':fzf-tab:*' group-colors 'red' '#5fafff | yellow' $'\e[32m'
 # the description after a candidate's " -- " in its own style (default: the group's color)
 zstyle ':fzf-tab:*' description-style gray italic
-# the text that stands for zsh's "-- " before a description (default: "-- "), and its style
-# (default: description-style)
+# the text that stands for zsh's "-- " before a description (default: "-- "; '' for none), and its
+# style (default: description-style)
 zstyle ':fzf-tab:*' description-prefix '· '
 zstyle ':fzf-tab:*' description-prefix-style gray
 # the prompt (fzf's own symbol and text) in the color of the highlighted row's group
@@ -438,10 +438,19 @@ zstyle ':fzf-tab:*' placement-cycle ctrl-^
 zstyle ':fzf-tab:*' placements inline split:down,40% popup float
 ```
 
+```zsh
+# the preview's `<N(...)` alternative in fzf-flags also when the names in the group line would not
+# fit on one line beside the preview: here right, or below in a list under 80 columns or with a long
+# group line. For a preview sized in percent; fzf reads the rule again on every resize. Default: no
+zstyle ':fzf-tab:*' fzf-flags '--preview-window=right,50%,<40(down,30%)'
+zstyle ':fzf-tab:*' preview-fit-header yes
+```
+
 A popup or a float keeps its size when the tmux window changes, so while one is open a
 `window-resized` hook on the window waits until the size has held for 300 ms, then has fzf (over
 `--listen`, with curl) close and leave its query and cursor; the list opens again in the same
-place, sized for the window, with both. Inline fzf and splits follow a resize by themselves, and
+place, sized for the window, with both. Inline fzf and splits follow a resize by themselves (from fzf
+0.71 the group line too: its names wrap again for the new width, the query, cursor and marked rows kept), and
 fzf reads `--preview-window`'s `<N(...)` alternative again each time. This needs fzf 0.66 or later
 (`--listen` on a Unix socket; before it a popup just keeps its size), and puts the cursor back once
 every row is read from 0.74 (`result-final`; before it on the first result). A list reopened this

@@ -7,6 +7,21 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.111] - 2026-12-31
+
+### Added
+
+- `preview-fit-header`: the preview's `<N(...)` layout from `fzf-flags` is also used where the group names would
+  not fit on one line beside the preview (`'--preview-window=right,50%,<40(down,30%)'`: right, else below).
+- `description-prefix ''` shows descriptions with no separator (documented; it worked before).
+
+### Fixed
+
+- The group line wraps again when the terminal, a split or a float changes width, with the query, the cursor and
+  the marked rows kept (fzf 0.71 or later); a popup, which opens again on a resize, wraps it for its new size. Names
+  past the edge were cut before.
+- In a split or a float narrower than the terminal the group line fits it.
+
 ## [1.3.0+nj.110] - 2026-12-30
 
 ### Changed
