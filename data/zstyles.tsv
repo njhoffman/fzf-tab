@@ -10,6 +10,7 @@
 # list (words), map (PATTERN VALUE pairs), command (shell code), path. VALUES and DEFAULT: - for
 # none. ORIGIN: upstream (Aloxaf's) or fork.
 accept-line	key	-	-	the key that accepts the pick and runs the command line	upstream
+accept-suffix	bool	-	yes	a space after a match picked in the list (no: none; what a completer adds, a / or a =, stays)	fork
 active-group-style	any	bold italic underline reverse none	bold	the active group's name in the header after a group switch	upstream
 align-descriptions	text	yes no	no	the descriptions of all groups in one column (a number: at most that far right)	fork
 back-trigger	keys	-	-	keys that close the list, take the line back a word and list there	fork
@@ -50,6 +51,7 @@ group-row-source	map	-	-	PATTERN COMMAND pairs: a matching group shows the rows 
 group-row-source-timeout	number	-	2	seconds a group-row-source COMMAND may run	fork
 help-key	key	-	-	the key that shows the keys in force in the preview, and the row's preview again	fork
 list-cache	text	-	-	a function that can load a saved list instead of completing, and save a new one	fork
+min-candidates	number	-	-	fewer matches than this are listed by zsh itself, and the next Tab opens the list	fork
 module-rebuild	one	auto ask no	auto	a C module that is out of date: build it in the background for the next shell, ask, or leave it (set before fzf-tab loads)	fork
 placement-cycle	key	-	-	the key that reopens the list in the next placement	fork
 placement-toggle	key	-	-	the key that reopens the list inline or in the popup	fork
@@ -69,7 +71,9 @@ prefix-edit	bool	-	no	the prefix after the prompt, and prefix-edit-key to change
 prefix-edit-delay	text	no 2000	2000	milliseconds without a key after which an edited prefix is completed (no: only by enter, as when not set in the popup)	fork
 prefix-edit-key	key	-	backspace	the key that edits the prefix when the query is empty	fork
 prefix-mode	one	default word	default	what is completed: the line as typed, or the line without the word being typed, which is only the query	fork
+prefix-mode-key	key	-	-	the key that lists again in the other prefix-mode, with the query kept	fork
 preview-colors	map	-	-	ROLE STYLE pairs for the preview's colors ($ftb_preview_colors)	fork
+preview-disabled-tags	list	-	-	no preview when every match has one of these completion tags (patterns; untagged: none)	fork
 preview-dump	list	aliases functions parameters	-	what the preview gets dumped from the shell	fork
 preview-fit-header	bool	-	no	fzf-flags' <N(...) preview layout also where the group names would not fit on one line beside the preview	fork
 preview-plain	text	-	-	a function that puts the rows with a preview worth showing in reply; on the others it hides	fork
@@ -79,6 +83,7 @@ prompt-group-label	bool	-	no	the highlighted row's group name before the prompt	
 query-string	any	prefix input first longest	prefix input first	where the first query comes from	upstream
 show-after-unambiguous	bool	-	no	after inserting the matches' common prefix, open the list of them	fork
 show-group	one	full brief none quiet	full	the group headers: full (every group), brief (only with several), none, quiet	upstream
+show-single-after-trigger	bool	-	no	after a continuous-trigger, list a lone match too, not insert it and go on	fork
 single-group	any	color header prefix	-	with a single group: keep its color, its header, its prefix	upstream
 split-switches	bool	-	no	switches in a group with other words move to a group of their own	fork
 switch-group	keys	-	F1 F2	previous group, next group, and (fork) the highlighted row's group	upstream

@@ -7,6 +7,21 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.127] - 2026-12-31
+
+### Added
+
+- `min-candidates N`: zsh lists fewer matches than N itself, and the next Tab opens fzf-tab's list (upstream #96).
+- `accept-suffix no`: no space after a picked match, for one command or all (upstream #521).
+- `preview-disabled-tags`: no preview when every match has one of these completion tags.
+- `show-single-after-trigger yes`: a `/` stops at every directory, also at one with a single entry (upstream #304).
+- `prefix-mode-key`: lists again in the other `prefix-mode`, with the query kept.
+- `print-query`'s key (Alt-Enter) while the prefix is edited closes the list and keeps the edited prefix.
+
+### Fixed
+
+- `--select-1` in `fzf-flags` no longer picks a lone match that fzf-tab lists on purpose.
+
 ## [1.3.0+nj.126] - 2026-12-31
 
 ### Added

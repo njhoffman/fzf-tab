@@ -117,6 +117,9 @@ denylist.
 @debug-command
 .SS "Keys and the query"
 @accept-line
+@accept-suffix
+Picked with a space (`continuous-trigger`), a match keeps it.
+@min-candidates
 @continuous-trigger
 Several keys can be given (fork): with a space among them, a space accepts the pick as an argument
 and completes the next one.
@@ -126,10 +129,11 @@ In a path it goes back two segments. Never past the command word.
 `git com` with `word` lists all of git's subcommands with the query `com`; without it only those that start
 with it. A path loses its last segment only (`src/co` lists `src/`), and a switch keeps its dash. One
 match alone that starts with the word is inserted, as without it. The command's own name is completed as typed.
+@prefix-mode-key
 @prefix-edit
 Backspace with an empty query puts the prefix in the prompt, marked as edited: what is typed there changes
 the command and filters nothing. Enter lists the completions of the new prefix, Esc goes back to the list. A
-list closed with nothing picked leaves the command line as it was before. Needs fzf 0.53.
+list closed with nothing picked leaves the command line as it was before; `print-query`'s key keeps the edited one. Needs fzf 0.53.
 @prefix-edit-delay
 The list then opens with the prefix still being edited. In the popup, keys typed while it closes and opens go to the
 shell, so not set it is `no` there, in a split and in a float. Needs fzf 0.65; an older one waits for enter.
@@ -142,6 +146,8 @@ edits the prefix at once.
 `prefix`: the candidates' common prefix. `input`: what was typed. `first` takes the first that is
 not empty, `longest` the longest.
 @show-after-unambiguous
+@show-single-after-trigger
+Without it `/` goes through directories with one entry each at once. After a space a lone match is left alone.
 .SS "Groups"
 Groups need a descriptions format: `zstyle ':completion:*:descriptions' format '[%d]'`, without
 escape sequences.
@@ -202,6 +208,7 @@ It reads paths, one per line. ICON<TAB>NAME lines color the name too.
 .SS "Preview"
 @fzf-preview
 See PREVIEW below.
+@preview-disabled-tags
 @preview-plain
 The function sees the list in `$_ftb_compcap` (entries of TEXT, `\2`, then NUL-separated names and values:
 `group`, `tag`, `realdir` for a file, `word` last), `$_ftb_groups` and `$_ftb_curcontext`, and sets `reply` to the entries

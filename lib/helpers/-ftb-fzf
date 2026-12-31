@@ -56,6 +56,16 @@ local ret=0
 -ftb-zstyle -a fzf-bindings tmp && binds+=,${(j:,:)tmp}
 -ftb-zstyle -a fzf-flags fzf_flags
 -ftb-zstyle -s fzf-preview fzf_preview
+# preview-disabled-tags PATTERN ...: no preview when every match has one of these tags (untagged: none)
+local -a no_preview_tags
+if [[ -n $fzf_preview ]] && -ftb-zstyle -a preview-disabled-tags no_preview_tags && (( $#no_preview_tags )); then
+  () {
+    setopt localoptions extended_glob
+    local -aU tags=("${(@)${(@)_ftb_compcap##*$'\0'tag$'\0'}%%$'\0'*}")
+    tags=("${(@)tags/(#s)*$'\2'*(#e)/untagged}")
+    [[ -n ${tags:#(${(j:|:)~no_preview_tags})} ]] || fzf_preview=
+  }
+fi
 # (a shell from before these were split off does not have them yet)
 (( $+functions[-ftb-rewrap-header] )) || autoload -Uz -- -ftb-rewrap-header -ftb-wrap-header -ftb-fit-preview
 -ftb-zstyle -a switch-group switch_group || switch_group=(F1 F2)
@@ -354,9 +364,9 @@ if (( $+_ftb_line_cmd )) && [[ $inline_command == ftb-fzf ]] && -ftb-fzf-version
   prefix_edit=1
   (( $+functions[-ftb-prefix-edit] )) || autoload -Uz -- -ftb-prefix-edit
   -ftb-prefix-edit "${(@)continuous_triggers}" "${(@)back_triggers}" "$print_query" "$accept_line" \
-    ${place_keys:+"$placement_toggle"} ${place_keys:+"$placement_cycle"}
+    "${prefix_mode_key-}" ${place_keys:+"$placement_toggle"} ${place_keys:+"$placement_cycle"}
 else
-  expect=(--expect=${(j:,:)continuous_triggers},${back_triggers:+${(j:,:)back_triggers},}$print_query,$accept_line$place_keys)
+  expect=(--expect=${(j:,:)continuous_triggers},${back_triggers:+${(j:,:)back_triggers},}$print_query,$accept_line${prefix_mode_key:+,$prefix_mode_key}$place_keys)
 fi
 # preview_was STATE: v and the preview's columns, none when it was hidden: by the user, unless preview-plain hid it
 # (plain.$$); a page of ftb-info opened it only for itself when info-hidden.$$ is there
@@ -389,7 +399,8 @@ TRAPINT() { return $(( 128 + $1 )) }
 while true; do
   # a reopened list (resize, placement-toggle, placement-cycle): the user's --select-1 or --exit-0
   # must not pick its lone match or close it, and it shows every group again
-  (( pass )) || [[ -n ${_ftb_edit-} ]] && reopen=(--no-select-1 --no-exit-0)
+  # (nor when a lone match was to be listed)
+  (( pass || $#_ftb_complist == 1 )) || [[ -n ${_ftb_edit-} ]] && reopen=(--no-select-1 --no-exit-0)
   if (( pass++ )); then
     command rm -f $tmp_dir/{current-group,group-switched,info,info-hidden}.$$
     # and its header in lines for the terminal as it is now

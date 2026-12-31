@@ -633,9 +633,10 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   (added 2026-12-31) (done 2026-12-31 10:31) The prompt shows the prefix; the key at an empty query edits it, enter or the delay completes it again,
   Esc cancels, and closing the list puts the first line back.
 
-- [~] **`min-candidates`: zsh's own completion for a short list.** (p3) [feature] (added 2026-12-31) Below N matches, no fzf: zsh
+- [x] **`min-candidates`: zsh's own completion for a short list.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 15:13) Below N matches, no fzf: zsh
   lists or inserts them itself (upstream issue #96; the fork guille/fzf-tab has it in 8 lines, before the
   list is built into fzf). Default off. Decide what a second Tab does: zsh's menu, or fzf after all.
+  Done (nj.127): a second Tab right after zsh's list opens fzf. Not after a continuous trigger, nor with `prefix-mode word`.
 - [x] **Symbols do not count when a list is sorted.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:28) `fzx git<Tab>`, group `module[:mode`:
   `github:code` stands between `git:grep` and `git:log`, and `git` itself near the end. In `en_US.UTF-8` the
   collation skips `:` (and spaces), so `git:log` is compared as `gitlog`, and a name goes on into its description.
@@ -649,18 +650,19 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   with a match `aloxaf/fzf-tab`: the line stays, no list (verified; upstream issue #155). Look at how
   `_match` sets `compstate[pattern_match]` and at the prefix the capture restores.
   Done (nj.126): such a match is inserted with `-U`, as `_approximate`'s are.
-- [~] **No trailing space after an accepted match, by zstyle.** (p3) [feature] (added 2026-12-31) Upstream issue #521 (for
+- [x] **No trailing space after an accepted match, by zstyle.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 15:13) Upstream issue #521 (for
   zsh-abbr's abbreviations): `accept-suffix no`, by context, which would pass `-S ''` in the apply. A key for one
   pick may be the better form; decide first.
-- [~] **Turn the preview off by completion tag.** (p3) [feature] (added 2026-12-31) `_describe` and bashcompinit completions leave
+  Done (nj.127): `accept-suffix no`, by context. A space that picks the match, and a completer's own suffix, stay.
+- [x] **Turn the preview off by completion tag.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 15:13) `_describe` and bashcompinit completions leave
   the context's last field empty, so `:fzf-tab:complete:*:options` never matches them. The fork
   jeremysoftbeard/fzf-tab adds `fzf-preview-disabled-tags` (patterns, `untagged` for none), used only when
   every group's tag is in it. Compare with this fork's preview hiding, which already skips repeats of the row.
-- [~] **`/` on a lone directory completes on through it.** (p3) [feature] (added 2026-12-31) Upstream issue #304, and a comment on
+  Done (nj.127): `preview-disabled-tags`, only when every match's tag is one of them.
+- [x] **`/` on a lone directory completes on through it.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 15:13) Upstream issue #304, and a comment on
   #596: with one entry per level the continuous trigger inserts several levels and lands in a file. A
   zstyle to open the list for a lone match in a round the trigger started, so each level is seen.
-- [~] **zellij: a floating pane for the list.** (p3) [feature] (added 2026-12-31) Upstream issue #450; `scripts/ftb-tmux-popup`
-  would need a second backend. Only worth it if zellij is used here: drop it otherwise.
+  Done (nj.127): `show-single-after-trigger`.
 - [x] **`prefix-mode word` acts where fzf-tab does not, and the typed word is lost.** (p1) [bug] (added 2026-12-31) (done 2026-12-31 11:21)
   `fzf-tab.zsh:247` does not look at `IN_FZF_TAB` or `disabled-on`: with `disabled-on any`, `ls no<Tab>` leaves
   `ls ` in place of `notes.md`; without fzf in PATH, or with `complete-word` on a key, nothing is inserted;
@@ -692,7 +694,9 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   (`-ftb-prefix-edit:26`): with `fzf-bindings esc:clear-query` Esc closes the list (reproduced). Run the user's
   action when not editing, or document it.
   Done (nj.126): the user's action (from `fzf-bindings` or `fzf-flags`) runs when the prefix is not edited.
-- [~] **A key that keeps the edited prefix and closes.** (p3) [feature] (added 2026-12-31) Closing with nothing picked always puts the
+- [x] **A key that keeps the edited prefix and closes.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 15:13) Closing with nothing picked always puts the
   old line back; Alt-Enter while editing could leave the edited one.
-- [~] **A key that switches `prefix-mode` for the open list.** (p3) [feature] (added 2026-12-31) Between all of the command's
+  Done (nj.127): `print-query`'s key does it while the prefix is edited.
+- [x] **A key that switches `prefix-mode` for the open list.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 15:13) Between all of the command's
   candidates and those of the typed word.
+  Done (nj.127): `prefix-mode-key`.

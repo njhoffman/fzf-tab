@@ -152,6 +152,13 @@ A command run instead of fzf (tests).
 \fBaccept\-line\fR \fR(a key)
 The key that accepts the pick and runs the command line.
 .TP
+\fBaccept\-suffix\fR \fR(yes or no; default: yes; fork)
+A space after a match picked in the list (no: none; what a completer adds, a / or a =, stays).
+Picked with a space (\fBcontinuous\-trigger\fR), a match keeps it.
+.TP
+\fBmin\-candidates\fR \fR(a number; fork)
+Fewer matches than this are listed by zsh itself, and the next Tab opens the list.
+.TP
 \fBcontinuous\-trigger\fR \fR(keys; default: /)
 Keys that accept the pick and complete again.
 Several keys can be given (fork): with a space among them, a space accepts the pick as an argument
@@ -167,11 +174,14 @@ What is completed: the line as typed, or the line without the word being typed, 
 with it. A path loses its last segment only (\fBsrc/co\fR lists \fBsrc/\fR), and a switch keeps its dash. One
 match alone that starts with the word is inserted, as without it. The command's own name is completed as typed.
 .TP
+\fBprefix\-mode\-key\fR \fR(a key; fork)
+The key that lists again in the other prefix\-mode, with the query kept.
+.TP
 \fBprefix\-edit\fR \fR(yes or no; default: no; fork)
 The prefix after the prompt, and prefix\-edit\-key to change it in the list and complete that.
 Backspace with an empty query puts the prefix in the prompt, marked as edited: what is typed there changes
 the command and filters nothing. Enter lists the completions of the new prefix, Esc goes back to the list. A
-list closed with nothing picked leaves the command line as it was before. Needs fzf 0.53.
+list closed with nothing picked leaves the command line as it was before; \fBprint\-query\fR\&'s key keeps the edited one. Needs fzf 0.53.
 .TP
 \fBprefix\-edit\-delay\fR \fR(text; default: 2000; fork)
 Milliseconds without a key after which an edited prefix is completed (no: only by enter, as when not set in the popup).
@@ -196,6 +206,10 @@ not empty, \fBlongest\fR the longest.
 .TP
 \fBshow\-after\-unambiguous\fR \fR(yes or no; default: no; fork)
 After inserting the matches' common prefix, open the list of them.
+.TP
+\fBshow\-single\-after\-trigger\fR \fR(yes or no; default: no; fork)
+After a continuous\-trigger, list a lone match too, not insert it and go on.
+Without it \fB/\fR goes through directories with one entry each at once. After a space a lone match is left alone.
 .SS "Groups"
 Groups need a descriptions format: \fBzstyle ':completion:*:descriptions' format '[%d]'\fR, without
 escape sequences.
@@ -326,6 +340,9 @@ It reads paths, one per line. ICON<TAB>NAME lines color the name too.
 \fBfzf\-preview\fR \fR(shell code)
 The preview, run for the highlighted row.
 See PREVIEW below.
+.TP
+\fBpreview\-disabled\-tags\fR \fR(words; fork)
+No preview when every match has one of these completion tags (patterns; untagged: none).
 .TP
 \fBpreview\-plain\fR \fR(text; fork)
 A function that puts the rows with a preview worth showing in reply; on the others it hides.

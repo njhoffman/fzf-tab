@@ -279,6 +279,61 @@
 >in place
 >LINE:tst ap:
 
+  # min-candidates: zsh's list below the line, the next Tab opens fzf; not when the line changed in between
+  set_style "':fzf-tab:*' min-candidates 5"
+  keys 'tst ' Tab; shows '*5/5*' && print "five: fzf's"
+  keys Escape; gone '*5/5*' && line
+  set_style "':fzf-tab:*' min-candidates 6"
+  keys 'tst ' Tab; shows '*tst*fruit*apple*color*blue*' && gone '*[0-9]/[0-9]*' && print "zsh's list"
+  keys Tab; shows '*5/5*' && print "fzf's"
+  keys Escape; gone '*5/5*' && line
+  keys 'tst ' Tab; shows '*fruit*color*' && keys b Tab && shows '*tst bl*' && keys Tab && shows '*tst bl*blackberry*blue*' && gone '*apple*' && keys Tab && shows '*3/3*' && print "after a change zsh's again, then fzf's"
+  keys Escape; gone '*3/3*' && line
+  set_style "-d ':fzf-tab:*' min-candidates"
+0:min-candidates: a short list is zsh's own, the second Tab opens fzf
+>five: fzf's
+>LINE:tst :
+>zsh's list
+>fzf's
+>LINE:tst :
+>after a change zsh's again, then fzf's
+>LINE:tst bl:
+
+  # show-single-after-trigger: each level is listed
+  mkdir -p work/lone/one/two && : > work/lone/one/two/deep.txt
+  set_style "':fzf-tab:*' show-single-after-trigger yes"
+  keys 'ls ' Tab; shows '*lone*' && keys lone && gone '*dir1*' && keys / && shows '*1/1*' && shows '*lone/*one*' && print level one
+  keys /; shows '*lone/one/*two*' && print level two
+  keys Escape; gone '*1/1*' && line
+  set_style "-d ':fzf-tab:*' show-single-after-trigger"
+  rm -r work/lone
+0:show-single-after-trigger: / stops at each directory with one entry
+>level one
+>level two
+>LINE:ls lone/one/:
+
+  # prefix-mode-key: there and back, the query kept; Escape leaves the line
+  set_style "':fzf-tab:*' prefix-mode-key alt-w"
+  keys 'tst ap' Tab; shows '*2/2*apricot*' && gone '*blackberry*' && keys M-w && shows '*2/5*' && keys BSpace BSpace && shows '*5/5*blue*' && print all of them
+  keys blu; gone '*apple*' && keys M-w && shows '*0/2*' && print 'the word again, the query kept'
+  keys C-u; shows '*2/2*' && keys Escape && gone '*2/2*' && line
+  keys 'tst ap' Tab; shows '*2/2*' && keys M-w && shows '*2/5*' && keys C-u blue && gone '*apple*' && keys Enter && gone '*1/5*' && line
+  set_style "-d ':fzf-tab:*' prefix-mode-key"
+0:prefix-mode-key lists all of the command's matches, and those of the word again
+>all of them
+>the word again, the query kept
+>LINE:tst ap:
+>LINE:tst blue::
+
+  # prefix-edit: print-query's key keeps the edited prefix; in the list it is still print-query's
+  set_style "':fzf-tab:*' prefix-edit yes"; set_style "':fzf-tab:*' prefix-edit-delay no"
+  keys 'tst ap' Tab; shows '*> tst ap*apricot*' && keys BSpace BSpace BSpace && shows '*edit prefix*' && keys C-u 'ls dir1/zz' && shows '*prefix  ls dir1/zz*' && keys M-Enter && gone '*edit prefix*' && line
+  keys 'tst ' Tab; shows '*fruit*color*' && keys xyz && shows '*0/5*' && keys M-Enter && gone '*0/5*' && line
+  set_style "-d ':fzf-tab:*' prefix-edit"; set_style "-d ':fzf-tab:*' prefix-edit-delay"
+0:prefix-edit: Alt-Enter closes the list and keeps the edited prefix
+>LINE:ls dir1/zz:
+>LINE:tst xyz=:
+
   # the hook is the window's: a list whose shell is killed leaves one that takes itself off, once the shell's file
   # is gone (the next list of any shell removes it)
   hooks() { inner show-hooks -w -t $hookwin | command grep -c 'window-resized\[' }

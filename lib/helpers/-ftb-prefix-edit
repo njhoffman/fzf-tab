@@ -19,6 +19,11 @@ for (( i = 1; i <= $#edit_keys; i++ )); do
     (//) name=/ ;;
     (enter|return|ctrl-m) enter_key=$i; continue ;;
   esac
+  # (print-query's key stays: while the prefix is edited it keeps that and closes)
+  if [[ -n ${print_query-} && $edit_keys[i] == "$print_query" ]]; then
+    edit_binds+=(--bind="${name}:transform($run keep $i)")
+    continue
+  fi
   names+=("$name")
   edit_binds+=(--bind="${name}:print(ftb-key:$i)+accept")
 done

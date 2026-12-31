@@ -191,6 +191,15 @@ zstyle ':fzf-tab:*' continuous-trigger / ' '
 # does; with this it then opens the list of the matches (upstream #596). Esc keeps the prefix.
 # Default: no
 zstyle ':fzf-tab:*' show-after-unambiguous yes
+# list a lone match too after a / (not after a space): without it a / goes on through every directory with one
+# entry, and can end in a file (upstream #304). Default: no
+zstyle ':fzf-tab:*' show-single-after-trigger yes
+# fewer matches than this are listed by zsh itself, below the line; the next Tab opens fzf-tab's list (upstream #96).
+# Default: fzf-tab's list always
+zstyle ':fzf-tab:*' min-candidates 4
+# no space after a picked match, for a command or all (upstream #521). What a completer adds, a / or a =, stays,
+# and so does the space of a match picked with one. Default: yes
+zstyle ':fzf-tab:complete:abbr:*' accept-suffix no
 # keys that go back a word instead: the list closes with nothing inserted, the command line
 # loses the word being completed and the one before it, as the shell splits words (a quoted
 # word goes whole), or in a path its last two segments (`cmd sub arg` -> `cmd `, `a/b/c` ->
@@ -207,9 +216,12 @@ The prefix (the part of the command line whose completions are listed):
 # (`src/co` lists src/), a switch keeps its dash, and a match that alone starts with the word is
 # inserted as before. Looked up by the command (':fzf-tab:complete:git:*'). Default: default
 zstyle ':fzf-tab:*' prefix-mode word
+# a key that lists again in the other mode, with the query as it is. Default: none
+zstyle ':fzf-tab:*' prefix-mode-key alt-w
 # show the prefix after the prompt, and change it there: Backspace with an empty query turns the prompt into
 # `edit prefix`, where typing changes the command and filters nothing. Enter lists its completions, Esc goes
-# back to the list; closing the list with nothing picked leaves the command line as it was. Default: no
+# back to the list; closing the list with nothing picked leaves the command line as it was, and print-query's key
+# (Alt-Enter) closes it with the edited one. Default: no
 # (fzf 0.53 or newer. Backspace with an empty query closes the list otherwise)
 # The list closes and opens again for each new prefix; in the popup, keys typed in that moment go to the shell,
 # so there only enter does it unless prefix-edit-delay is set.
@@ -500,6 +512,8 @@ zstyle ':fzf-tab:*' preview-fit-header yes
 # the page's last line names the file)
 zstyle ':fzf-tab:*' help-key f1
 zstyle ':fzf-tab:*' debug-key f2
+# no preview when every match has one of these completion tags (patterns; untagged for matches without one). Default: none
+zstyle ':fzf-tab:*' preview-disabled-tags options '*-options' untagged
 # a function that says which rows have a preview worth showing: it puts their entries of _ftb_compcap in
 # reply. On the other rows the preview hides; the next row that has one shows it again, in the layout it
 # had, unless you hid it yourself. Needs fzf 0.53

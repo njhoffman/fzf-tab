@@ -4619,6 +4619,118 @@
 >1
 >0
 
+  # accept-suffix no: no space after a pick, one or several; a completer's own suffix stays
+  comptesteval "zstyle ':fzf-tab:complete:tst:*' accept-suffix no"
+  comptesteval '_tst() { compadd aa bb }'
+  comptest $'tst \t' | grep '^line'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1,2 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptest $'tst \t' | grep '^line'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n QUERY -h '\$#_ftb_headers' -q new -e alt-enter"
+  comptest $'tst \t' | grep '^line'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptesteval '_tst() { compadd -S= aa bb }'
+  comptest $'tst \t' | grep '^line'
+  comptesteval '_tst() { compadd lone }'
+  comptest $'tst \t' | grep '^line'
+  comptesteval "zstyle -d ':fzf-tab:complete:tst:*' accept-suffix"
+  comptest $'tst \t' | grep '^line'
+0:accept-suffix no: nothing after the match
+>line: {tst aa}{}
+>line: {tst aa bb}{}
+>line: {tst new}{}
+>line: {tst aa=}{}
+>line: {tst lone}{}
+>line: {tst lone }{}
+
+  # preview-disabled-tags: only when every match's tag is one of them
+  comptesteval "pvfzf() { print -r -- \"preview: \${\${(M@)argv:#--preview=*}:+yes}\" > $PWD/pv.out; cat >/dev/null }"
+  comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command pvfzf; zstyle ':fzf-tab:*' fzf-preview 'print x'"
+  comptesteval '_tst() { local curtag=values; compadd aa bb; curtag=; compadd cc }'
+  pv() { [[ $1 == -d ]] && comptesteval "zstyle -d ':fzf-tab:*' preview-disabled-tags" || comptesteval "zstyle ':fzf-tab:*' preview-disabled-tags $1"; comptest $'tst \t' >/dev/null; print -r -- "$1: $(<pv.out)" }
+  pv -d; pv values; pv "'val*' untagged"; pv "other untagged"
+  comptesteval "zstyle -d ':fzf-tab:*' preview-disabled-tags; zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:*' fzf-preview; unfunction pvfzf"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  rm -f pv.out
+0:preview-disabled-tags
+>-d: preview: yes
+>values: preview: yes
+>'val*' untagged: preview: 
+>other untagged: preview: yes
+
+  # min-candidates: fewer matches are zsh's, the next Tab is fzf-tab's; as many are fzf-tab's at once
+  comptesteval "zstyle ':fzf-tab:*' min-candidates 3"
+  comptesteval '_tst() { compadd xa yb }'
+  print one Tab; comptest $'tst \t' | grep '^line\|^QUERY\|^C0'
+  print two Tabs; comptest $'tst \t\t' | grep '^line: {tst xa\|^QUERY\|^C0' | sort
+  comptesteval '_tst() { compadd xa yb zc }'
+  print three matches; comptest $'tst \t' | grep '^line\|^QUERY\|^C0'
+  comptesteval "zstyle -d ':fzf-tab:*' min-candidates"
+0:min-candidates: zsh's list for fewer, fzf-tab's at the next Tab
+>one Tab
+>line: {tst }{}
+>two Tabs
+>C0:{xa}
+>C0:{yb}
+>QUERY:{}
+>line: {tst xa }{}
+>three matches
+>line: {tst xa }{}
+>QUERY:{}
+>C0:{xa}
+>C0:{yb}
+>C0:{zc}
+
+  # prefix-mode-key: the list again in the other mode, its query kept
+  # (the lists, then the line at the end: whether it is seen between two rounds depends on the time they take)
+  rounds() { local -a out=("${(@f)$(comptest "$1")}"); print -rl -- ${(M)out:#(QUERY|C[01])*} ${${(M)out:#line*}[-1]} | sed 's/^C1/C0/' }
+  comptesteval "zstyle ':fzf-tab:*' prefix-mode-key alt-w"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select-once $PWD/once.st alt-w -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptesteval '_tst() { compadd xa1 xa2 yb }'
+  rounds $'tst xa\t'
+  rm -f once.st; comptesteval "zstyle ':fzf-tab:*' prefix-mode word"
+  print from word; rounds $'tst xa\t'
+  rm -f once.st; comptesteval "zstyle -d ':fzf-tab:*' prefix-mode; zstyle -d ':fzf-tab:*' prefix-mode-key"
+0:prefix-mode-key
+>QUERY:{xa}
+>C0:{xa1}
+>C0:{xa2}
+>QUERY:{xa}
+>C0:{xa1}
+>C0:{xa2}
+>C0:{yb}
+>line: {tst xa1 }{}
+>from word
+>QUERY:{xa}
+>C0:{xa1}
+>C0:{xa2}
+>C0:{yb}
+>QUERY:{xa}
+>C0:{xa1}
+>C0:{xa2}
+>line: {tst xa1 }{}
+
+  # show-single-after-trigger: the lone entry of a directory is listed, not gone into; without it / goes on
+  mkdir -p lonedir/a/b lonedir/z; : > lonedir/a/b/deep
+  comptesteval '_tst() { _files }'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select-once $PWD/once.st / -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  rounds $'tst lonedir/\t' | sed -n -e '1,3p' -e 's/deep .*/deep/' -e '$p'
+  rm -f once.st; comptesteval "zstyle ':fzf-tab:*' show-single-after-trigger yes"
+  print with it; rounds $'tst lonedir/\t'
+  rm -rf once.st lonedir; comptesteval "zstyle -d ':fzf-tab:*' show-single-after-trigger"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+0:show-single-after-trigger
+>QUERY:{}
+>C0:{a/}
+>C0:{z/}
+>line: {tst lonedir/a/b/deep
+>with it
+>QUERY:{}
+>C0:{a/}
+>C0:{z/}
+>QUERY:{}
+>C0:{b/}
+>line: {tst lonedir/a/b/}{}
+
 %clean
 
   zmodload -ui zsh/zpty

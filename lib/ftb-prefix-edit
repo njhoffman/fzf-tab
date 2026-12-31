@@ -5,6 +5,7 @@
 #   enter   editing: back to filtering, or, when the prefix changed, closes for new completions. Else picks, or what
 #           fzf-bindings has it do
 #   esc     editing: back to filtering, the prefix as it was. Else closes, or what fzf-bindings has it do
+#   keep    editing: closes, and the prefix stays in the line. Else print-query's key (KEY: its number)
 #   timer   editing: closes for new completions when the prefix changed, which open in edit mode again
 # prefix-editing.PID is there in edit mode; it has the query to go back to.
 
@@ -79,6 +80,8 @@ case $event in
     fi ;;
   (esc)
     [[ -e $state ]] && filter_mode "$(<$state)" || print -r -- "${pe_do_esc:-abort}" ;;
+  (keep)
+    [[ -e $state ]] && print "print(ftb-prefix:keep)+accept" || print "print(ftb-key:$key)+accept" ;;
   (timer)
     [[ -e $state && $FZF_QUERY != ("$pe_cmd"|"$pe_from") ]] && print "print(ftb-prefix:edit)+accept" ;;
 esac

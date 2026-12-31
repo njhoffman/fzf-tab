@@ -300,7 +300,7 @@ builtin unalias -m '[^+]*'
   local -a _ftb_hidden_groups
   # each group's order, by its header, where compadd was given one (-ftb-complist-sort)
   local -A _ftb_group_order
-  local choice choices _ftb_curcontext print_query accept_line bs=$'\2' nul=$'\0'
+  local choice choices _ftb_curcontext print_query accept_line prefix_mode_key bs=$'\2' nul=$'\0'
   local -a _ftb_complist
   local -a continuous_triggers back_triggers
   local ret=0
@@ -312,7 +312,7 @@ builtin unalias -m '[^+]*'
   zstyle -s ':fzf-tab:' list-cache _ftb_list_cache
   [[ -n $_ftb_list_cache ]] && (( ! $+functions[$_ftb_list_cache] )) && _ftb_list_cache=
   # (not for a widget that is not fzf-tab's, list-choices and the like: zsh's own completion)
-  (( IN_FZF_TAB )) || _ftb_list_cache=
+  (( IN_FZF_TAB )) && [[ -z $_ftb_mode ]] || _ftb_list_cache=
   [[ -n $_ftb_list_cache ]] && $_ftb_list_cache get && _ftb_list_cached=1
 
   # prefix-mode word: the word being typed is the query, and the line without it is completed. Looked up before the
@@ -327,6 +327,7 @@ builtin unalias -m '[^+]*'
     (( $+functions[-ftb-line-parts] )) || autoload -Uz -- -ftb-line-parts
     # (disabled-on for one argument only shows in compadd, see there)
     -ftb-zstyle -m disabled-on any || -ftb-zstyle -s prefix-mode prefix_mode
+    [[ -n $_ftb_mode ]] && prefix_mode=$_ftb_mode
     [[ $prefix_mode == word || -n $_ftb_edit ]] && line_parts=1 && -ftb-line-parts
   fi
   if [[ $prefix_mode == word && -n $_ftb_line_rest && -z $SUFFIX && $PREFIX != "$_ftb_line_keep" ]] &&
@@ -357,7 +358,7 @@ builtin unalias -m '[^+]*'
   local -A first_order
   if (( word_mode < 0 )); then
     again=1
-  elif (( word_mode )) && ! -ftb-query-hits "${(Q)_ftb_line_rest}"; then
+  elif (( word_mode )) && [[ -z $_ftb_mode ]] && ! -ftb-query-hits "${(Q)_ftb_line_rest}"; then
     again=2 first_compcap=("${(@)_ftb_compcap}") first_groups=("${(@)_ftb_groups}") first_splits=("${(@)_ftb_splits}")
     first_order=("${(@kv)_ftb_group_order}")
   fi
@@ -389,7 +390,7 @@ builtin unalias -m '[^+]*'
     # one match that starts with the word: inserted, as when only its matches are completed
     local -a lone=("${(@M)_ftb_compcap:#*${nul}word${nul}(${(b)_ftb_line_rest}|${(b)${(Q)_ftb_line_rest}})[^$nul]#}")
     lone=("${(@u)lone}")
-    (( $#lone == 1 )) && [[ -z $_ftb_edit ]] && _ftb_compcap=("$lone[1]") word_mode=2
+    (( $#lone == 1 )) && [[ -z $_ftb_edit$_ftb_mode ]] && _ftb_compcap=("$lone[1]") word_mode=2
   fi
 
   local _ftb_query _ftb_headers=() command opts
@@ -421,6 +422,18 @@ builtin unalias -m '[^+]*'
     return 0
   fi
 
+  # min-candidates N: fewer matches than that are zsh's to list, and the next Tab opens fzf. Not in a round that goes
+  # on from another list
+  local min_candidates
+  if (( ! _ftb_list_cached && ! _ftb_continue_last && ! word_mode && ! _ftb_listed_here && $#_ftb_compcap > 1 )) &&
+     -ftb-zstyle -s min-candidates min_candidates && [[ $min_candidates == <-> ]] && (( $#_ftb_compcap < min_candidates )) &&
+     (( ${#${(@u)${(@)_ftb_compcap##*${nul}word$nul}}} > 1 )); then
+    compstate[insert]=
+    compstate[list]='list force'
+    _ftb_finish=1 _ftb_zsh_lists=1
+    return 0
+  fi
+
   if (( ! _ftb_list_cached )); then
   -ftb-split-switches    # split-switches: a group's switches apart from its other words
   -ftb-combine-switches  # combine-switches: `-h` and `--help` in one row
@@ -448,8 +461,15 @@ builtin unalias -m '[^+]*'
   # a prefix that was edited: its list opens with one row too, or with none, to edit it again. And with
   # prefix-mode word a lone row the word does not start is not what was typed
   local -i rows=$#_ftb_complist
-  [[ -n $_ftb_edit ]] && rows=2
+  [[ -n $_ftb_edit$_ftb_mode ]] && rows=2
   (( word_mode == 1 && rows == 1 )) && rows=2
+  # show-single-after-trigger: a lone match is listed too in a round a continuous-trigger started, so a / does not go
+  # through several directories at once (upstream #304). (After a space it is left alone, see below)
+  local -i lone_shown=0
+  if (( rows == 1 && _ftb_continue_last )) && [[ $_ftb_continue_key != (' '|back|prefix|unambiguous) ]] &&
+     -ftb-zstyle -t show-single-after-trigger; then
+    rows=2 lone_shown=1
+  fi
   case $rows in
     0)
       # No candidates: keep the original widget's list, which holds the
@@ -481,7 +501,11 @@ builtin unalias -m '[^+]*'
         -ftb-line-parts
         _ftb_line_from=$_ftb_line_cmd
       fi
-      if (( word_mode )); then
+      if [[ -n $_ftb_mode ]]; then
+        _ftb_query=$_ftb_mode_query
+      elif (( lone_shown )); then
+        _ftb_query=
+      elif (( word_mode )); then
         _ftb_query=${(Q)_ftb_line_rest}
       elif (( $#_ftb_compcap )); then
         -ftb-generate-query      # sets `_ftb_query`
@@ -491,6 +515,7 @@ builtin unalias -m '[^+]*'
       -ftb-generate-header     # sets `_ftb_headers`
       -ftb-zstyle -s print-query print_query || print_query=alt-enter
       -ftb-zstyle -s accept-line accept_line
+      -ftb-zstyle -s prefix-mode-key prefix_mode_key
 
       # fzf's version and the temporary directory are found here, in this shell, not in the $(...)
       # below, a subshell: the version stays cached for the next lists (no `fzf --version` each
@@ -510,6 +535,24 @@ builtin unalias -m '[^+]*'
       if [[ $choices[2] == ftb-prefix:(edit|filter) ]]; then
         typeset -gi _ftb_continue=1 _ftb_continue_last=1
         typeset -g _ftb_continue_key=prefix _ftb_edit=${choices[2]#*:} _ftb_edit_text=$choices[1]
+        _ftb_choices=()
+        compstate[list]=
+        compstate[insert]=
+        return 0
+      fi
+      # print-query's key while the prefix is edited: the edited one stays, and the list is closed
+      if [[ $choices[2] == ftb-prefix:keep ]]; then
+        _ftb_keep=1 _ftb_edit_text=$choices[1] _ftb_choices=()
+        compstate[list]=
+        compstate[insert]=
+        _ftb_finish=1
+        return 0
+      fi
+      # prefix-mode-key: the list again in the other mode, with its query
+      if [[ -n $prefix_mode_key && $choices[2] == "$prefix_mode_key" ]]; then
+        typeset -gi _ftb_continue=1 _ftb_continue_last=1
+        typeset -g _ftb_continue_key=mode _ftb_mode_query=$choices[1]
+        [[ $prefix_mode == word ]] && _ftb_mode=default || _ftb_mode=word
         _ftb_choices=()
         compstate[list]=
         compstate[insert]=
@@ -570,7 +613,7 @@ builtin unalias -m '[^+]*'
         compstate[insert]=
         if (( $#choices[1] > 0 && compstate[nmatches] > before )); then
             compstate[insert]=$compstate[nmatches]
-            [[ $RBUFFER == ' '* ]] || compstate[insert]+=' '
+            [[ $RBUFFER == ' '* ]] || ! -ftb-zstyle -T accept-suffix || compstate[insert]+=' '
         fi
         _ftb_finish=1
         return $ret
@@ -611,6 +654,10 @@ builtin unalias -m '[^+]*'
   choices[1]=()
 
   _ftb_choices=("${(@)choices}")
+  # accept-suffix no: no space after the match (what a completer adds, a / or a =, stays), unless a space picked it
+  if [[ $_ftb_continue_key != ' ' ]] || (( ! _ftb_continue )); then
+    -ftb-zstyle -T accept-suffix || _ftb_no_space=1
+  fi
 
   compstate[list]=
   compstate[insert]=
@@ -722,7 +769,7 @@ _fzf-tab-apply() {
   compstate[list]=
   if (( $#_ftb_choices == 1 )); then
     compstate[insert]='1'
-    [[ $RBUFFER == ' '* ]] || compstate[insert]+=' '
+    [[ $RBUFFER == ' '* ]] || (( _ftb_no_space )) || compstate[insert]+=' '
   elif (( $#_ftb_choices > 1 )); then
     compstate[insert]='all'
   fi
@@ -770,6 +817,13 @@ fzf-tab-complete() {
   # once the prefix was edited how the next list opens (edit, filter), the new text and the line as it was
   local _ftb_line_cmd= _ftb_line_rest= _ftb_line_keep= _ftb_line_from= _ftb_edit= _ftb_edit_text=
   local -i _ftb_edited=0 _ftb_first_cursor=0
+  # prefix-mode-key: the mode for the next list (word, default) and its query. min-candidates: whether zsh is to list
+  # the matches (1), or the last Tab did and this one opens fzf
+  local _ftb_mode= _ftb_mode_query=
+  local -i _ftb_zsh_lists=0 _ftb_listed_here=0
+  # (right after it: the same text typed again is a new line)
+  [[ ${LASTWIDGET-} == "$WIDGET" && ${_ftb_listed_line-} == "$HISTNO:$CURSOR:$BUFFER" ]] && _ftb_listed_here=1
+  unset _ftb_listed_line
   local _ftb_first_line=
   local -a _ftb_first_highlight=()
   # Without fzf, Tab is zsh's own completion menu, with a notice once per
@@ -801,7 +855,7 @@ fzf-tab-complete() {
   (( _ftb_focus_held )) && { print -n -- '\e[?1004l' >/dev/tty } 2>/dev/null
   {
   while (( _ftb_continue )); do
-    local _ftb_choices=() _ftb_choice_groups=() _ftb_compcap=() _ftb_finish=0 _ftb_print_query=
+    local _ftb_choices=() _ftb_choice_groups=() _ftb_compcap=() _ftb_finish=0 _ftb_print_query= _ftb_no_space=0 _ftb_keep=0
     # the command lines matches are in, inside a word (compset -q)
     local -Ua _ftb_splits=()
     # group-row-source: a row's shown text (without colors) -> the row's own text
@@ -817,6 +871,8 @@ fzf-tab-complete() {
       # zero with none: then an apply would clear zsh's own messages and list (upstream PR #613)
       if (( ! _ftb_finish && $#_ftb_choices )); then
         zle _fzf-tab-apply || ret=$?
+        # (accept-suffix no: several matches are inserted with a space after each)
+        (( _ftb_no_space && $#_ftb_choices > 1 )) && [[ $LBUFFER == *[^\\]' ' ]] && LBUFFER=${LBUFFER% }
       fi
     } always {
       IN_FZF_TAB=0
@@ -824,8 +880,12 @@ fzf-tab-complete() {
     # zsh takes the word out and puts it back, which leaves its region_highlight entries empty; a syntax
     # highlighter sees the line it colored last and does not do it again
     [[ $BUFFER == "$_ftb_line" ]] && region_highlight=("${(@)_ftb_highlight}")
+    (( _ftb_zsh_lists )) && typeset -g _ftb_listed_line="$HISTNO:$CURSOR:$BUFFER"
+    # closed by print-query's key while the prefix was edited: the line keeps it
+    if (( _ftb_keep )); then
+      LBUFFER=${LBUFFER[1,$#LBUFFER-$#_ftb_line_cmd]}$_ftb_edit_text
     # closed with nothing picked after the prefix was edited: the line as it was before
-    if (( _ftb_edited && ! _ftb_continue && ! _ftb_accept && ! $#_ftb_choices )) && [[ $BUFFER == "$_ftb_line" ]]; then
+    elif (( _ftb_edited && ! _ftb_continue && ! _ftb_accept && ! $#_ftb_choices )) && [[ $BUFFER == "$_ftb_line" ]]; then
       BUFFER=$_ftb_first_line CURSOR=$_ftb_first_cursor
       region_highlight=("${(@)_ftb_first_highlight}")
     fi
@@ -836,8 +896,10 @@ fzf-tab-complete() {
           _ftb_first_highlight=("${(@)region_highlight}")
         fi
         LBUFFER=${LBUFFER[1,$#LBUFFER-$#_ftb_line_cmd]}$_ftb_edit_text
+      elif [[ $_ftb_continue_key == mode ]]; then
+        _ftb_edit=
       else
-        _ftb_edit= _ftb_edited=0
+        _ftb_edit= _ftb_edited=0 _ftb_mode=
       fi
       # A space accepts the selection as an argument: after a directory (which
       # zsh leaves as `dir/` to go on into), move on to the next argument.
