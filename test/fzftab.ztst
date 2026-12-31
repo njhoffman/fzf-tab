@@ -1183,7 +1183,6 @@
 >line: {tst }{}
 >group=<DESCRIPTION>group1</DESCRIPTION> word=same
 >group=<DESCRIPTION>group2</DESCRIPTION> word=same
->group= word=
 
   mkdir -p popup-bin
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
@@ -4170,6 +4169,187 @@
 >left: backward-char
 >home: beginning-of-line
 >ctrl-e: 
+
+  comptesteval '_tst() { compadd item1x item2x }'
+  comptest $'tst itx\C-b\t\t'
+  comptesteval '_tst() { compadd item1x item2 }'
+  comptest $'tst itx\C-b\t' | grep '^line'
+0:extend the common prefix before offering matches in the middle of a word (upstream PR #611)
+>line: {tst item}{x}
+>line: {tst item1x }{}
+>QUERY:{item}
+>C0:{item1x}
+>C0:{item2x}
+>line: {tst item1x }{}
+
+  # A Tab wrapper can return success even when completion found no matches (#604).
+  # (zle -R -c in the report widget would take zsh's own list away)
+  comptesteval '
+  functions[list-report]=${functions[fzf-tab-complete-with-report]/zle -R -c/:}
+  zle -N list-report
+  use-tab-widget() {
+    disable-fzf-tab
+    bindkey "^I" "$1"
+    enable-fzf-tab
+    bindkey "^I" list-report
+  }
+  tab-wrapper() { zle expand-or-complete; return 0 }
+  zle -N tab-wrapper
+  use-tab-widget tab-wrapper
+  '
+  comptesteval '_tst() { _message "expected argument" }'
+  comptest $'tst \t'
+  comptesteval '_tst() { compadd -x "<MESSAGE>no matches</MESSAGE>" }'
+  comptest $'tst \t'
+0:wrapped completion preserves _message and compadd -x
+>line: {tst }{}
+>MESSAGE:{expected argument}
+>line: {tst }{}
+>MESSAGE:{no matches}
+
+  comptesteval 'zstyle ":completion:*:warnings" format "<WARN>%d</WARN>"'
+  comptest $': asd\t'
+  comptesteval 'zstyle -d ":completion:*:warnings" format'
+0:wrapped completion preserves warnings
+>line: {: asd}{}
+>WARN:{`file'}
+
+  comptesteval '_tst() { compadd alpha beta }'
+  comptesteval 'zstyle ":fzf-tab:*:tst:*" disabled-on any'
+  comptesteval 'zstyle ":completion:*:default" list-colors "no=<NO>" "lc=<LC>" "rc=<RC>" "ec=<EC>"'
+  comptest $'tst \t'
+  comptesteval '
+  zstyle -d ":fzf-tab:*:tst:*" disabled-on
+  zstyle -d ":completion:*:default" list-colors
+  use-tab-widget expand-or-complete
+  bindkey "^I" fzf-tab-complete-with-report
+  zle -D tab-wrapper list-report
+  unfunction tab-wrapper use-tab-widget list-report
+  '
+0:wrapped completion preserves the native list with disabled-on
+>line: {tst }{}
+>NO:{alpha}
+>NO:{beta}
+
+  # (a description format, for the groups' names)
+  comptesteval 'zstyle ":completion:*:descriptions" format "<DESCRIPTION>%d</DESCRIPTION>"; zstyle ":completion:*" group-name ""'
+  # SH_WORD_SPLIT used to turn the NUL before the description into a space (#336).
+  comptesteval '
+  _ftb_old_tmpprefix=${TMPPREFIX-}
+  TMPPREFIX="$PWD/temp prefix"
+  zstyle -d ":fzf-tab:*" debug-command
+  zstyle ":fzf-tab:*" single-group color
+  zstyle ":fzf-tab:*" fzf-command fake-fzf
+  report="print -r -- \$desc \$word \$realpath \$group \$words[2]"
+  zstyle ":fzf-tab:*" fzf-preview "$report >> preview"
+  zstyle ":fzf-tab:*" fzf-bindings "ctrl-x:execute-silent:{_FTB_INIT_}$report >> binding"
+  fake-fzf() {
+    local arg cmd selection="selected file" first=$(head -n 1) row
+    for arg; do
+      case $arg in
+        --preview=*) cmd=${arg#--preview=} ;;
+        --bind=*ctrl-x:execute-silent:*) cmd=${arg#*ctrl-x:execute-silent:} ;;
+        *) continue ;;
+      esac
+      # Only the first row should invoke the command.
+      for row in "$first" "" "file2" "$(printf "\0 file1\0\0%s" 1)" "$(printf "1\\b\\0no such row\\0")"; do
+        print -rn -- "$row" > "$selection"
+        zsh -fu -o shwordsplit -o shglob -o globsubst -c "${cmd//\{f\}/${(q)selection}}" 2>>preview-errors ||
+          print failed >>preview-errors
+      done
+    done
+  }'
+  comptest $': {f} ./file\t'
+  cat preview binding preview-errors
+0:preview and {_FTB_INIT_} preserve literal placeholders and run only for valid selections
+>line: {: {f} ./file}{}
+>file1 file1 ./file1 <DESCRIPTION>file</DESCRIPTION> {f}
+>file1 file1 ./file1 <DESCRIPTION>file</DESCRIPTION> {f}
+
+  comptesteval '
+  _tst() { compadd -X section2 shmat shmctl; compadd -X section3p shmctl }
+  zstyle ":fzf-tab:*:tst:*" show-group quiet
+  last-fzf() { tail -n 1 | fake-fzf "$@" }
+  zstyle ":fzf-tab:*:tst:*" fzf-command last-fzf
+  zstyle ":fzf-tab:*:tst:*" fzf-preview "print -r -- \$group \$word > preview"
+  zstyle ":fzf-tab:*:tst:*" fzf-bindings "ctrl-x:execute-silent:{_FTB_INIT_}print -r -- \$group \$word > binding"'
+  comptest $'tst shm\t'
+  cat preview binding preview-errors
+  comptesteval 'unfunction last-fzf; zstyle -d ":fzf-tab:*:tst:*"'
+0:preview and {_FTB_INIT_} use the selected section even when the words are identical (#263)
+>line: {tst shm}{}
+>section3p shmctl
+>section3p shmctl
+
+  comptesteval 'TMPPREFIX=$_ftb_old_tmpprefix; [[ -n $TMPPREFIX ]] || unset TMPPREFIX
+  unset _ftb_old_tmpprefix report; unfunction fake-fzf
+  zstyle -d ":fzf-tab:*" fzf-command; zstyle -d ":fzf-tab:*" fzf-preview; zstyle -d ":fzf-tab:*" fzf-bindings
+  zstyle ":fzf-tab:*" single-group color header
+  zstyle -d ":completion:*:descriptions" format; zstyle -d ":completion:*" group-name
+  rm -rf preview binding preview-errors "selected file" "temp prefix"-fzf-tab-*'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+0:(the styles of the two tests above go)
+
+  # Probe the environment of an external fzf, both in the fallback and in
+  # a popup started by a tmux server with a separate environment (#573).
+  (
+    emulate -L zsh -o extended_glob
+    source "$ZTST_srcdir/../fzf-tab.zsh"
+    cd "$ZTST_tmp" || exit 1
+    TMPPREFIX=$PWD/tmp
+    IN_FZF_TAB=1
+    words=()
+    zstyle ":fzf-tab:*" fzf-command ftb-tmux-popup
+    print -rl -- "#!$commands[zsh] -f" '
+      prefixes=(${(s:;:)${MSYS2_ARG_CONV_EXCL-unset}})
+      print -r -- "${(@o)prefixes}" "no-pathconv=${MSYS_NO_PATHCONV-unset}"' > fzf
+    print -rl -- "#!$commands[zsh] -f" '
+      case $1 in
+        display-message) print 0 0 0 0 24 80 0 bottom ;;
+        popup) env -i PATH="$PATH" sh -c "$argv[-1]" ;;
+      esac' > tmux
+    chmod +x fzf tmux
+    path=($PWD $path)
+    unset TMUX_PANE MSYS2_ARG_CONV_EXCL MSYS_NO_PATHCONV
+    check-fzf-env() {
+      local expected="$1 no-pathconv=$2" actual
+      actual=$(-ftb-fzf <<< candidate)
+      [[ $actual == "$expected" ]] || print -r -- "$OSTYPE: expected <$expected>, got <$actual>"
+    }
+    flags="--bind= --expect= --preview= --query="
+    OSTYPE=linux-gnu check-fzf-env unset unset
+    for OSTYPE in msys cygwin; do
+      check-fzf-env "$flags" unset
+      MSYS2_ARG_CONV_EXCL="*" check-fzf-env "*" unset
+      TMUX_PANE=1 MSYS2_ARG_CONV_EXCL=--user= check-fzf-env "$flags --user=" unset
+      TMUX_PANE=1 MSYS_NO_PATHCONV= check-fzf-env "$flags" ""
+      TMUX_PANE=1 MSYS_NO_PATHCONV=1 check-fzf-env "$flags" 1
+    done
+  )
+0:MSYS fzf arguments stay literal and the popup preserves path conversion settings
+
+  # --tmux as an option of fzf's own, in fzf-flags too, and as text elsewhere
+  mkdir -p popup-bin
+  ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
+  ln -sf $ZTST_srcdir/select popup-bin/fzf
+  for opts in "--tmux center|" "--prompt='--tmux > '|" "--cycle # --popup|" "'--popup=70%'|" "|--popup 70%" "|--prompt --popup:"; do
+    print -r -- "${opts%%|*}" > fzfrc; : > popup.log
+    comptesteval "export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:\$PATH FZF_DEFAULT_OPTS_FILE=$PWD/fzfrc"
+    comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup; zstyle ':fzf-tab:*' use-fzf-default-opts yes; zstyle ':fzf-tab:*' fzf-flags ${opts#*|}"
+    comptesteval '_tst() { compadd aa bb }'
+    comptest $'\C-utst \t' >/dev/null
+    [[ $(<popup.log) == *"'--no-tmux'"* ]] && print -r -- "$opts: off" || print -r -- "$opts: none"
+  done
+  comptesteval "zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:*' use-fzf-default-opts; zstyle -d ':fzf-tab:*' fzf-flags; unset TMUX_PANE FZF_DEFAULT_OPTS_FILE"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  rm -rf fzfrc popup-bin popup.log popup.log.rows popup.log.tmp
+0:--no-tmux for a --tmux or --popup that is an option, in fzf-flags too, not for one in a prompt or a comment (upstream PR #621)
+>--tmux center|: off
+>--prompt='--tmux > '|: none
+>--cycle # --popup|: none
+>'--popup=70%'|: off
+>|--popup 70%: off
+>|--prompt --popup:: none
 
 %clean
 

@@ -71,18 +71,21 @@ same 88 and 27, none new; the items below came out of it.
   (verified, three of upstream's tests). Upstream drops the `input` query unless every description contains it
   under smart case. `-ftb-generate-query` differs here (its file rows): merge by hand.
   Done (nj.123): dropped unless every row has its characters in order, as fzf matches them.
-- [ ] **A Tab in the middle of a word opens the list where the common prefix could be extended (upstream #611).** (p3) [bug] (added 2026-12-31)
+- [x] **A Tab in the middle of a word opens the list where the common prefix could be extended (upstream #611).** (p3) [bug] (added 2026-12-31) (done 2026-12-31 12:14)
   `itx` with the cursor before `x`, matches `item1x item2x`: upstream's test wants the word extended to
   `item` on the first Tab and the list on the second; the fork appends (`item1x item`) (verified). Compare the
   fork's `$SUFFIX$ISUFFIX` check with upstream's six-part word (`$QIPREFIX` and `$QISUFFIX` are the new ones).
-- [ ] **A Tab widget that returns 0 with no matches clears zsh's own messages (upstream #613).** (p3) [bug] (added 2026-12-31)
+  Done (nj.124): compared with the word's six parts, and -ftb-unambiguous-safe takes the end after the cursor apart; upstream's test.
+- [x] **A Tab widget that returns 0 with no matches clears zsh's own messages (upstream #613).** (p3) [bug] (added 2026-12-31) (done 2026-12-31 12:14)
   The apply runs on a successful round with no choices too; upstream now runs it only when there are choices
   (issue #604, Oh My Zsh's waiting dots). Check the fork's reason for that run (list state, `warnings` test)
   before taking it.
-- [ ] **The preview script on a row it does not know (upstream #617, #612).** (p3) [bug] (added 2026-12-31) With an empty
+  Done (nj.124): as upstream: applied only when there are choices. Its three tests; the `warnings` ones pass too.
+- [x] **The preview script on a row it does not know (upstream #617, #612).** (p3) [bug] (added 2026-12-31) (done 2026-12-31 12:14) With an empty
   `{f}` or an unmatched row, upstream's preview and `{_FTB_INIT_}` stop without output; compare with
   `lib/helpers/-ftb-preview.tpl`, and take the test of literal `{f}` placeholders. The run on the fork
   printed `desc: parameter not set` for the `{_FTB_INIT_}` binding with `NO_UNSET`.
+  Done (nj.124): -ftb-preview.tpl runs in a function with zsh's own options and ends the preview without a row of fzf-tab's (not for ftb-info's pages, which pass /dev/null). Upstream's two tests.
 - [ ] **`fzftab.c`: what is left of upstream PR #625 (open).** (p3) [chore] (added 2026-12-31) Most of it is here already (the
   `*.ext` index, colors of any length, `readlink`'s error, whole two-letter keys, `tw`/`ow`/`st`). Compare
   the rest when it merges: `ln=target` by exact comparison (`strpfx(mode_color[COL_LN], "target")` is also true
@@ -91,12 +94,14 @@ same 88 and 27, none new; the items below came out of it.
 - [ ] **Do the list's last passes in the C module (upstream PR #626, open, on top of #625).** (p3) [perf] (added 2026-12-31)
   Duplicates, `show-group brief`, the common prefix and the row width in one pass of the module (10,000 rows:
   315 -> 56 ms upstream). The fork's list has more passes than upstream's: measure where its time goes first.
-- [ ] **Module build: only zsh's `Src` (upstream #618).** (p3) [chore] (added 2026-12-31) `-ftb-build-module` runs `make` on all of
+- [x] **Module build: only zsh's `Src` (upstream #618).** (p3) [chore] (added 2026-12-31) (done 2026-12-31 12:14) `-ftb-build-module` runs `make` on all of
   zsh, whose `Doc` step fails where `man`/`nroff` is missing; `make config.h config.modules` and
   `make -C Src all` are enough, and faster on a first build.
-- [ ] **MSYS and Cygwin: fzf's arguments are rewritten as paths (upstream #620).** (p3) [bug] (added 2026-12-31) `--expect=/`
+  Done (nj.124): `make config.h config.modules`, then `make -C Src all`.
+- [x] **MSYS and Cygwin: fzf's arguments are rewritten as paths (upstream #620).** (p3) [bug] (added 2026-12-31) (done 2026-12-31 12:14) `--expect=/`
   becomes a Windows path. Upstream sets `MSYS2_ARG_CONV_EXCL` and keeps `/` as the trigger; the fork still
   has the `//` workaround. No such machine here: take it with the merge.
+  Done (nj.124): as upstream, the popup's environment too; its test, which sets OSTYPE. No such machine tried.
 
 - [x] **Insert an unambiguous prefix before building the list (upstream PR #606).** (p3) [perf] (added 2026-12-29) (done 2026-12-30 00:00)
   `fzf-tab.zsh` runs `-ftb-generate-complist` (line 225) before the unambiguous fast path (line 272) that

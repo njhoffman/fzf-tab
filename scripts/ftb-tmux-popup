@@ -213,9 +213,15 @@ if (( bottom_up && header_lines > 1 && $+IN_FZF_TAB )); then
 fi
 
 # fzf inside the popup must not open a popup of its own (upstream #587): turn
-# off a --tmux/--popup from the defaults. Only when they have one, which also
+# off a --tmux/--popup from the defaults or fzf-flags. Only when there is one, which also
 # means this fzf knows the option ($(<file) reads without a fork).
-if [[ "$fzf_default_opts ${fzf_default_opts_file:+$(<$fzf_default_opts_file)}" == *--(tmux|popup)* ]]; then
+# As words, as fzf reads them: a comment or a prompt with --tmux in it is none (upstream PR #621)
+local -a popup_words=("${(@)fzf_opts}" ${(Q)${(Z+nC+)fzf_default_opts}})
+if [[ -f $fzf_default_opts_file && -r $fzf_default_opts_file ]]; then
+  local file_opts=$(<"$fzf_default_opts_file")
+  popup_words+=(${(Q)${(Z+nC+)file_opts}})
+fi
+if (( ${popup_words[(I)--(tmux|popup)(|=*)]} )); then
   fzf_opts+=(--no-tmux)
 fi
 # Placement (-ftb-fzf's $_ftb_placement, the placements zstyle): popup (the default), split:DIR[,SIZE]
@@ -248,8 +254,12 @@ curl -s --max-time 2 --unix-socket ${(q)sock} http://localhost -d ${(q)post} >/d
     "run-shell -b ${(qq):-if [ -f ${(q)resized} ]; then zsh -f ${(q)resized}; else tmux set-hook -u -w -t $window ${(qqq)hook}; fi}"
 fi
 
+# (MSYS's own, for -ftb-fzf's; upstream PR #620)
+local -a msys_env=()
+[[ $OSTYPE == (msys|cygwin) ]] &&
+  msys_env=(${MSYS2_ARG_CONV_EXCL+MSYS2_ARG_CONV_EXCL=$MSYS2_ARG_CONV_EXCL} ${MSYS_NO_PATHCONV+MSYS_NO_PATHCONV=$MSYS_NO_PATHCONV})
 # a pane's shell has tmux's environment, not this one's: PATH goes with fzf's own variables
-echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAULT_OPTS_FILE=${(qq)fzf_default_opts_file} ${FZF_DEFAULT_COMMAND:+FZF_DEFAULT_COMMAND=${(qq)FZF_DEFAULT_COMMAND}} SHELL=$ZSH_NAME \
+echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAULT_OPTS_FILE=${(qq)fzf_default_opts_file} ${FZF_DEFAULT_COMMAND:+FZF_DEFAULT_COMMAND=${(qq)FZF_DEFAULT_COMMAND}} SHELL=$ZSH_NAME ${(qq)msys_env[@]} \
   ${(q)commands[fzf]} ${(qq)fzf_opts[@]} \
   ${input_file:+< ${(q)input_file}} > ${(q)tmp_dir}/result-$$" > $tmp_dir/fzf-$$
 # tmux reads -d and -c as formats, where a directory named #(cmd) would run cmd: each # doubled, but for those

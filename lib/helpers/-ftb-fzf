@@ -322,6 +322,13 @@ if [[ -n $help_key$debug_key ]] && -ftb-fzf-version 0.53; then
 fi
 
 local out query=$_ftb_query relaunch=$tmp_dir/relaunch.$$
+# MSYS rewrites arguments that look like paths (--expect=/): not fzf's, and without a change for the tools that
+# previews and bindings run (upstream PR #620)
+if [[ $OSTYPE == (msys|cygwin) ]]; then
+  local -x MSYS2_ARG_CONV_EXCL=${MSYS2_ARG_CONV_EXCL-}
+  [[ $MSYS2_ARG_CONV_EXCL == '*' ]] ||
+    MSYS2_ARG_CONV_EXCL+="${MSYS2_ARG_CONV_EXCL:+;}--expect=;--query=;--bind=;--preview="
+fi
 local -a out_lines restore_pos=() reopen=() rewrap=() tty_size
 local untrack
 # whether the preview was hidden or shown when a list closed to open again (hidden, shown, empty: not known), and

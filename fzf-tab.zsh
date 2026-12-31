@@ -227,7 +227,14 @@ builtin unalias -m '[^+]*'
   emulate -L zsh -o extended_glob
   local unamb=$compstate[unambiguous] typed="$compstate[quote]$IPREFIX$PREFIX"
   # inside quotes unambiguous starts with the opening quote, which no word has
-  local bare=${unamb#$compstate[quote]}
+  local bare=${unamb#$compstate[quote]} tail=
+  # with the cursor inside the word, what comes after it is the end of the common string, not of what the
+  # matches have in one piece (it<cursor>x: item and x, for item1x; upstream PR #611)
+  local -i at=${compstate[unambiguous_cursor]:-0}
+  if [[ -n $SUFFIX ]] && (( at > 1 && at <= $#unamb )); then
+    tail=${unamb[at,-1]} unamb=${unamb[1,at-1]}
+    bare=${unamb#$compstate[quote]}
+  fi
   local seg=${bare##*/} entry word full bs=$'\2'
   local -i i starts=0
   local -a kv
@@ -239,6 +246,7 @@ builtin unalias -m '[^+]*'
     [[ ${kv[-2]} == word ]] || continue
     word=${kv[-1]}
     [[ -z $seg || $word == *"$seg"* ]] || return 1
+    [[ -z $tail || $word$ISUFFIX == *"$tail" ]] || return 1
     [[ ${(L)word} == ${(L)bare} && $word != "$bare" ]] && return 1
     if (( ! starts )); then
       full=$compstate[quote]
@@ -357,7 +365,7 @@ builtin unalias -m '[^+]*'
   if (( ! _ftb_list_cached && ! _ftb_continue_last && ! word_mode && $#_ftb_compcap > 1 )) \
     && [[ $compstate[insert] == *"unambiguous" ]] \
     && [[ -n $compstate[unambiguous] ]] \
-    && [[ "$compstate[unambiguous]" != "$compstate[quote]$IPREFIX$PREFIX$SUFFIX$ISUFFIX$compstate[quote]" ]] \
+    && [[ "$compstate[unambiguous]" != "$QIPREFIX$IPREFIX$PREFIX$SUFFIX$ISUFFIX$QISUFFIX" ]] \
     && [[ $compstate[list] != *"force"* ]] \
     && (( ${#${(@u)${(@)_ftb_compcap##*${nul}word$nul}}} > 1 )) \
     && -ftb-unambiguous-safe; then
@@ -393,9 +401,7 @@ builtin unalias -m '[^+]*'
 
   # One key or several: any of them accepts the selection and completes again.
   # A space continues with the next argument (see fzf-tab-complete).
-  -ftb-zstyle -a continuous-trigger continuous_triggers || {
-    [[ $OSTYPE == cygwin ]] && continuous_triggers=(//) || continuous_triggers=(/)
-  }
+  -ftb-zstyle -a continuous-trigger continuous_triggers || continuous_triggers=(/)
   # back-trigger: keys that close the list, take the command line back one word and complete there
   -ftb-zstyle -a back-trigger back_triggers || back_triggers=()
 
@@ -761,11 +767,9 @@ fzf-tab-complete() {
     local IN_FZF_TAB=1
     {
       -ftb-orig-widget || ret=$?
-      # The original completion widget (expand-or-complete or its wrappers)
-      # can return non-zero for ambiguous/list-only completions; apply choices
-      # when present. Also run apply on successful no-choice runs to clear list state
-      # inside the completion context (avoids duplicate warnings).
-      if (( ! _ftb_finish )) && { (( $#_ftb_choices )) || (( ! ret )); }; then
+      # The original completion widget (expand-or-complete or its wrappers) can return non-zero with choices, and
+      # zero with none: then an apply would clear zsh's own messages and list (upstream PR #613)
+      if (( ! _ftb_finish && $#_ftb_choices )); then
         zle _fzf-tab-apply || ret=$?
       fi
     } always {

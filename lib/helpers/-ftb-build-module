@@ -75,7 +75,8 @@ fi
     [[ -f ./configure ]] || ./Util/preconfig || exit 1
     [[ -f ./Makefile ]] ||
       ./configure --disable-gdbm --disable-pcre --without-tcsetpgrp --prefix=/tmp/zsh-fzf-tab-module ${${(M)ext:#bundle}:+DL_EXT=bundle} || exit 1
-    make -j$jobs
+    # (not all of zsh: its Doc needs man and nroff; upstream PR #618)
+    make config.h config.modules && make -C Src -j$jobs all
   ) || return 1
 
   mkdir -p $new/aloxaf && command cp $tree/Src/Modules/fzftab.$ext $new/aloxaf/ || return 1

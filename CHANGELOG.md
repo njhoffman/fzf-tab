@@ -7,6 +7,30 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.124] - 2026-12-31
+
+### Added
+
+- From upstream's 21 commits of 2026-12-31, merged: CI on zsh 5.9.3 and a check that the built module loads. The fork had
+  the other fixes already, but for the ones below.
+
+### Fixed
+
+- Tab with the cursor inside a word extends the common part first (`it|x` to `item|x` for `item1x` and `item2x`), then lists
+  (upstream #611).
+- A Tab widget that returns 0 whatever it did (Oh My Zsh's waiting dots) keeps zsh's own messages and list (upstream #613).
+- Previews and `{_FTB_INIT_}` bindings: with a space in `TMPPREFIX`, or with `NO_UNSET`, `SH_WORD_SPLIT` or `SH_GLOB` set in
+  `~/.zshenv`, they printed errors or had no variables. `$group` is empty, not unset, for a row without a group. On an empty list, or a row that is not fzf-tab's, they
+  do nothing (upstream #612, #617).
+- `--tmux` or `--popup` in `fzf-flags` opens no popup inside the popup, and one in a comment or a prompt of fzf's defaults
+  is not taken for the option (upstream #621).
+- MSYS and Cygwin: fzf's arguments are not rewritten as paths, and `/` is the `continuous-trigger` there too, not `//`
+  (upstream #620). Not tried on such a machine.
+
+### Changed
+
+- `build-fzf-tab-module` builds zsh's `Src` only: no `man` or `nroff` is needed (upstream #618).
+
 ## [1.3.0+nj.123] - 2026-12-31
 
 ### Fixed
