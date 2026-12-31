@@ -1431,17 +1431,32 @@
     print -r -- ${(V)group_colors}
     # the same color with other attributes, on either side
     zstyle ':fzf-tab:cdedup' group-colors '#00afaf' 'bold #0087ff' 'italic 34' yellow
-    zstyle ':fzf-tab:cdedup' group-color-map x 'dim #00afaf' all '#0087ff | red' y 34
+    zstyle ':fzf-tab:cdedup' group-color-map file 'dim #00afaf' all '#0087ff | red' option 34
     local all_color
     -ftb-group-colors
     print -r -- ${(V)group_colors} all ${(V)all_color}
+    # only the colors of the list: patterns no group matches, and all where the line has no such name
+    _ftb_groups=('[file]')
+    zstyle ':fzf-tab:cdedup' group-color-map none '#00afaf' all yellow
+    -ftb-group-colors
+    print -r -- ${(V)group_colors}
+    _ftb_groups=('[file]' '[option]' '[value]' '[other]')
+    -ftb-group-colors
+    print -r -- ${(V)group_colors}
+    zstyle ':fzf-tab:cdedup' group-all no
+    -ftb-group-colors
+    print -r -- ${(V)group_colors}
+    zstyle -d ':fzf-tab:cdedup' group-all
     zstyle -d ':fzf-tab:cdedup' group-color-map
     zstyle -d ':fzf-tab:cdedup' group-colors
   )
-0:group-color-map: a color a pattern assigns leaves the cycle, whatever the attributes; one taking every color keeps it; all's color
+0:group-color-map: a color a pattern gives a group of the list leaves the cycle there, whatever the attributes; one taking every color keeps it; all's color
 >^[[32m ^[[0m^[[31m ^[[32m ^[[33m
 >^[[0m^[[32m ^[[0m^[[31m ^[[0m^[[33m ^[[31m
->^[[33m ^[[33m ^[[33m ^[[33m all ^[[0m^[[38;2;0;135;255m
+>^[[0m^[[2;38;2;0;175;175m ^[[0m^[[38;5;34m ^[[33m ^[[33m all ^[[0m^[[38;2;0;135;255m
+>^[[38;2;0;175;175m
+>^[[38;2;0;175;175m ^[[1;38;2;0;135;255m ^[[3;38;5;34m ^[[38;2;0;175;175m
+>^[[38;2;0;175;175m ^[[1;38;2;0;135;255m ^[[3;38;5;34m ^[[33m
 
   (
     fpath=($ZTST_srcdir/../lib/helpers $fpath)

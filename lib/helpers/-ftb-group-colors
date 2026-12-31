@@ -3,8 +3,8 @@
 # group-colors zstyle (or the built-in list) by position, then group-color-map's PATTERN STYLE
 # pairs, which win over the position: each group takes the first pattern matching its name
 # (-ftb-group-name: command, external command, option, ...; STYLE as -ftb-color takes it).
-# A color some pattern assigns is taken out of the cycle, whatever attributes (bold, dim) either has, so
-# no other group repeats it, and the cycle starts over for groups past its end (group N+T takes color N).
+# A color a pattern gives a group of this list is taken out of the cycle, whatever attributes (bold, dim)
+# either has, so no other group repeats it (a pattern no group matches takes nothing out), and the cycle starts over for groups past its end (group N+T takes color N).
 # The pattern `all`, written so, colors the header's name all (-ftb-generate-header), in all_color.
 # Each group's second color goes in group_colors2 (empty for none): a map STYLE written
 # "STYLE | STYLE2", or group-colors-secondary (by place in the cycle). It colors the words after
@@ -45,9 +45,24 @@ local reset=$'\e[0m'
     [[ $1 == (#b)*(\[|\;)(${~m})(\;*|)m* ]] && { REPLY=$match[2]; return }
   done
 }
-for (( j = 2; j <= $#map; j += 2 )); do
-  -ftb-color ${map[j]%%\|*} && { -ftb-color-only $REPLY; mapped+=($REPLY) }
-  [[ ${(L)map[j-1]} == all ]] && -ftb-color ${map[j]%%\|*} && all_color=$reset$REPLY
+# hit: each group's place in the map, 0 for none. Only the colors this list shows leave the cycle: those of
+# the patterns that color a group in it, and all's when the group line has the name (more than one group)
+local -a hit=()
+for (( i = 1; i <= $#_ftb_groups; i++ )); do
+  -ftb-group-name $_ftb_groups[i]
+  name=$REPLY
+  hit[i]=0
+  for (( j = 1; j < $#map; j += 2 )); do
+    pat=$map[j]
+    [[ $name == ${~pat} ]] && { hit[i]=$j; break }
+  done
+done
+for (( j = 1; j < $#map; j += 2 )); do
+  if [[ ${(L)map[j]} == all ]] && -ftb-color ${map[j+1]%%\|*}; then
+    all_color=$reset$REPLY
+    (( $#_ftb_groups > 1 )) && -ftb-zstyle -T group-all && { -ftb-color-only $all_color; mapped+=($REPLY) }
+  fi
+  (( $hit[(Ie)$j] )) && -ftb-color ${map[j+1]%%\|*} && { -ftb-color-only $REPLY; mapped+=($REPLY) }
 done
 for (( i = 1; i <= $#group_colors; i++ )); do
   c=$group_colors[i]
@@ -69,15 +84,9 @@ for (( i = 1; i <= $#_ftb_groups; i++ )); do
   group_colors2[i]=${cycle2[ix]-}
 done
 for (( i = 1; i <= $#_ftb_groups; i++ )); do
-  -ftb-group-name $_ftb_groups[i]
-  name=$REPLY
-  for (( j = 1; j < $#map; j += 2 )); do
-    pat=$map[j]
-    [[ $name == ${~pat} ]] || continue
-    -ftb-color ${map[j+1]%%\|*} && group_colors[i]=$'\e[0m'$REPLY
-    group_colors2[i]=
-    [[ $map[j+1] == *\|* ]] && -ftb-color ${map[j+1]#*\|} && group_colors2[i]=$REPLY
-    break
-  done
+  (( j = hit[i] )) || continue
+  -ftb-color ${map[j+1]%%\|*} && group_colors[i]=$reset$REPLY
+  group_colors2[i]=
+  [[ $map[j+1] == *\|* ]] && -ftb-color ${map[j+1]#*\|} && group_colors2[i]=$REPLY
 done
 return 0

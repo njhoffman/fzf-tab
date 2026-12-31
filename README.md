@@ -263,7 +263,8 @@ zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af' '(*option*|*switch*)' 
 # place, or "STYLE | STYLE2" in group-colors itself. group-colors and group-colors-secondary take
 # a style (one entry per group: 'bold red') or an escape sequence, as upstream's group-colors does
 zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af | #5f87af'
-# the pattern `all` colors the header's name all. A color some pattern has is left out of the cycle
+# the pattern `all` colors the header's name all. A color a pattern gives a group
+# in the list is left out of the cycle there, so no other group repeats it
 zstyle ':fzf-tab:*' group-color-map all '#87afff' '*command*' '#00d7af'
 zstyle ':fzf-tab:*' group-colors-secondary '38;5;67' '#87afd7'
 zstyle ':fzf-tab:*' group-colors 'red' '#5fafff | yellow' $'\e[32m'

@@ -167,7 +167,7 @@ for another zsh. A build that fails is reported once, and not tried again until 
 Escape sequences or styles; `STYLE | STYLE2` gives the second color too.
 @group-colors-secondary
 @group-color-map
-Goes over `group-colors`, whose cycle leaves out the colors used here. A style can be `STYLE | STYLE2`.
+Goes over `group-colors`, whose cycle leaves out the colors a list's groups get here. A style can be `STYLE | STYLE2`.
 The pattern `all` colors the header's name all.
 @@CODE
 zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af | #5f87af' \

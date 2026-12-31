@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.109] - 2026-12-30
+
+### Changed
+
+- The color cycle leaves out only the colors `group-color-map` gives to groups of the list being shown. A
+  pattern no group matches takes no color out, nor does `all` where the group line has no such name.
+
 ## [1.3.0+nj.108] - 2026-12-30
 
 ### Added

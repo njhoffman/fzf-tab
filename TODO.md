@@ -548,6 +548,9 @@ stopped a single match from completing (0.234.2).
 
 ## Colors
 
+- [x] **The cycle skips only the pattern colors the list shows.** (p2) [feature] (added 2026-12-30) (done 2026-12-30 22:38) A color of
+  `group-color-map` was out of the cycle in every list, also where no group matched its pattern.
+
 - [x] **A color for the name all, and a pattern's color out of the cycle whatever its attributes.** (p3) [feature] (added 2026-12-30) (done 2026-12-30 22:15)
   `group-color-map`'s pattern `all` colors the header's `all`. The cycle leaves out a color some pattern
   has, but `#00afaf bold` in a pattern left a plain `#00afaf` in it.
