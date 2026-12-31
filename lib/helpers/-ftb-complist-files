@@ -4,6 +4,7 @@
 # tcandidates, and its same_word, colorful and duplicate_groups. (Its heap goes when it returns.)
 
 local dsuf dpre k _v filepath first_word REPLY
+local -i pat_i
 local -A word_map=()
 # list-colors for the file rows, found for all of them at once, not by a -ftb-colorize call per
 # file (5,000 files: 650 ms): one zstat over every path, from-mode once per distinct mode, then
@@ -136,6 +137,13 @@ local -i have_fmode=0
     local -a pcol=("${(@)patcolors/(#s)(#e)/$stx}")
     _i=0
     fcol=("${(@)fcol/(#m)*/${frank[++_i]:+}${MATCH:-${pcol[${frank[_i]}]-}}}")
+    # a name with a suffix alias that no pattern colors: sa (complist's default: 0, no color)
+    if (( $#saliases )); then
+      local sa_pat="?*.(${(j:|:)${(@b)${(@k)saliases}}})"
+      ftype=("${(@)fpaths:t}")
+      _i=0
+      fcol=("${(@)fcol/(#m)*/${ftype[++_i]:+}${MATCH:-${${(M)ftype[_i]:#${~sa_pat}}:+${modecolors[sa]:-0}}}}")
+    fi
     # a regular file no name pattern colors: fi, as in -ftb-colorize
     if [[ -n ${modecolors[fi]-} ]]; then
       ftype=("${(@)fmodes/(#m)*/$(( MATCH & 8#170000 ))}")
@@ -184,6 +192,9 @@ for k _v in "${(@ps:\2:)_ftb_compcap}"; do
       else
         -ftb-colorize $filepath
       fi
+      for (( pat_i = 1; pat_i <= $#firstpats; pat_i++ )); do
+        [[ ${filepath:t} == (#s)${~firstpats[pat_i]} ]] && { dpre=$'\033[0m\033['$firstcols[pat_i]'m'; break }
+      done
       colorful=1
       # LIST_TYPES: the type's character, as zsh's own list shows it (none for a plain file)
       if (( have_fmode )); then

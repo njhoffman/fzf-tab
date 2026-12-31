@@ -9,6 +9,30 @@
 # the assignment failed
 # (zsh before 5.5 makes one empty word of two empty arrays zipped in quotes: no zip then)
 local -a lc_entries=(${(@s.:.)list_colors}) lc_found lc_keys lc_vals
+# =PATTERN=COLOR[=COLOR...], tried before the type colors: firstpats and firstcols. The pattern ends at the
+# first = outside ( ). The first color is the whole name's; the others are for the pattern's ( ) parts and not
+# used, and an entry with an empty first color is left out (it colors the parts only, and would take the
+# type's color away)
+firstpats=() firstcols=()
+() {
+  local entry c
+  local -i at depth
+  for entry in "${(@M)lc_entries:#=*}"; do
+    depth=0
+    for (( at = 2; at <= $#entry; at++ )); do
+      c=$entry[at]
+      case $c in
+        \\) (( at++ )) ;;
+        \() (( depth++ )) ;;
+        \)) (( depth-- )) ;;
+        =) (( depth )) || break ;;
+      esac
+    done
+    c=${${entry[at+1,-1]}%%=*}
+    [[ -n $c ]] && firstpats+=("${entry[2,at-1]}") firstcols+=("$c")
+  done
+}
+lc_entries=("${(@)lc_entries:#=*}")
 lc_found=("${(@M)${(@)lc_entries:#[[:alpha:]][[:alpha:]]=*}:#*=*}")
 lc_keys=("${(@)lc_found%=*}") lc_vals=("${(@)lc_found##*=}")
 namecolors=()

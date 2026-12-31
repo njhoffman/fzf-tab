@@ -6,5 +6,7 @@ emulate -L zsh -o cbases -o octalzeroes
 -ftb-mode-color $1 && return
 -ftb-color-by-name $2 && return
 REPLY=
+# (a suffix alias: sa, after the name patterns, as zsh's own list)
+[[ ${2:t} == ?*.?* && -n ${saliases[${2##*.}]-} ]] && { REPLY=${modecolors[sa]:-0}; return 0 }
 (( ($1 & 0170000) == 0100000 )) && REPLY=${modecolors[fi]-}
 return 0

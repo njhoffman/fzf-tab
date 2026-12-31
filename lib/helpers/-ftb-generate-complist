@@ -29,7 +29,7 @@ if (( $+builtins[fzf-tab-candidates-generate] )); then
   colorful=1
 else
   local -A namecolors modecolors extrank otherrank
-  local -a patcolors otherpats otheridx
+  local -a patcolors otherpats otheridx firstpats firstcols
   -ftb-list-colors
 fi
 

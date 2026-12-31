@@ -8,6 +8,7 @@
 const char* get_color(char* file, const struct stat* sb);
 const char* colorize_from_mode(char* file, const struct stat* sb);
 const char* colorize_from_name(char* file);
+static const char* colorize_from_alias(char* file);
 int compile_patterns(char* nam, char** list_colors);
 char* ftb_strcat(char* dst, int n, ...);
 
@@ -95,6 +96,25 @@ static int is_ext_pattern(const char* pat)
     return 1;
 }
 
+/* (fork) the =PATTERN=COLOR entries, tried before the type colors: indexes into name_color */
+static int* first_idx = NULL;
+static int first_cnt = 0;
+
+/* The end of the pattern in "PATTERN=COLOR[=COLOR...]": the first = outside ( ), as zsh's own list reads it */
+static char* pattern_end(char* s)
+{
+    int nesting = 0;
+    for (; *s && (nesting || *s != '='); s++) {
+        if (*s == '\\' && s[1])
+            s++;
+        else if (*s == '(')
+            nesting++;
+        else if (*s == ')')
+            nesting--;
+    }
+    return *s ? s : NULL;
+}
+
 static int opt_list_type = OPT_INVALID;
 static int pat_cnt = 0;
 static struct pattern* name_color = NULL;
@@ -117,9 +137,10 @@ int compile_patterns(char* nam, char** list_colors)
     }
     free(ext_colors);
     free(other_idx);
+    free(first_idx);
     ext_colors = NULL;
-    other_idx = NULL;
-    ext_cnt = other_cnt = 0;
+    other_idx = first_idx = NULL;
+    ext_cnt = other_cnt = first_cnt = 0;
     // clean old name_color and set pat_cnt = 0
     if (pat_cnt != 0) {
         while (pat_cnt--) {
@@ -154,8 +175,33 @@ int compile_patterns(char* nam, char** list_colors)
     name_color = zshcalloc(pat_cnt * sizeof(struct pattern));
     ext_colors = zshcalloc((pat_cnt + 1) * sizeof(struct ext_color));
     other_idx = zshcalloc((pat_cnt + 1) * sizeof(int));
+    first_idx = zshcalloc((pat_cnt + 1) * sizeof(int));
 
     for (i = 0; i < pat_cnt; i++) {
+        // (fork) =PATTERN=COLOR[=COLOR...]: the first color is the whole name's, the others are for the pattern's
+        // ( ) parts and not used; one with an empty first color is left out
+        if (list_colors[i][0] == '=') {
+            char* pat = ztrdup(list_colors[i] + 1);
+            char* color = pattern_end(pat);
+            if (color) {
+                *color++ = '\0';
+                color[strcspn(color, "=")] = '\0';
+                if (*color) {
+                    char* dup = ztrdup(color);
+                    tokenize(pat);
+                    remnulargs(pat);
+                    if ((name_color[i].pat = patcompile(pat, PAT_ZDUP, NULL))) {
+                        name_color[i].color = dup;
+                        first_idx[first_cnt++] = i;
+                    } else {
+                        zsfree(dup);
+                    }
+                }
+            }
+            // (its length changed: not zsfree, which some builds give a size)
+            free(pat);
+            continue;
+        }
         char* pat = ztrdup(list_colors[i]);
         char* color = strrchr(pat, '=');
         if (color == NULL) {
@@ -254,17 +300,49 @@ const char* get_color(char* file, const struct stat* sb)
         return NULL;
     }
     const char* ret;
-    if ((ret = colorize_from_mode(file, sb)) || (ret = colorize_from_name(file))) {
+    if ((ret = colorize_from_mode(file, sb)) || (ret = colorize_from_name(file))
+        || (ret = colorize_from_alias(file))) {
         return ret;
     }
     return mode_color[COL_FI];
 }
 
+// (fork) FILE's name, metafied, as patterns and the suffix alias table take it (FILE is not)
+static char* meta_name(char* file)
+{
+    char* name = strrchr(file, '/');
+    return metafy(name && name[1] ? name + 1 : file, -1, META_HEAPDUP);
+}
+
+// (fork) the color of the first =PATTERN=COLOR entry that matches the name
+static const char* colorize_first(char* file)
+{
+    if (!first_cnt) {
+        return NULL;
+    }
+    char* name = meta_name(file);
+    for (int i = 0; i < first_cnt; i++) {
+        if (pattry(name_color[first_idx[i]].pat, name)) {
+            return name_color[first_idx[i]].color;
+        }
+    }
+    return NULL;
+}
+
+// (fork) sa, for a name with a suffix alias: after the name patterns, as in zsh's own list
+static const char* colorize_from_alias(char* file)
+{
+    if (!sufaliastab->ct) {
+        return NULL;
+    }
+    char* name = meta_name(file);
+    char* dot = strrchr(name, '.');
+    return dot && dot > name && dot[1] && sufaliastab->getnode(sufaliastab, dot + 1) ? mode_color[COL_SA] : NULL;
+}
+
 const char* colorize_from_name(char* file)
 {
     int i, best = pat_cnt;
-    char* name = strrchr(file, '/');
-    name = name && name[1] ? name + 1 : file;
     if (!name_color) {
         return NULL;
     }
@@ -283,8 +361,11 @@ const char* colorize_from_name(char* file)
     }
     // the other patterns, in list order, before it: against the name, as zsh's own list has it,
     // one with a / against the path
+    // (metafied: a byte 0x83, as in the UTF-8 of some letters, is the escape of zsh's own strings)
+    char* path = other_cnt ? metafy(file, -1, META_HEAPDUP) : NULL;
+    char* name = other_cnt ? meta_name(file) : NULL;
     for (i = 0; i < other_cnt && other_idx[i] < best; i++) {
-        if (pattry(name_color[other_idx[i]].pat, name_color[other_idx[i]].path ? file : name)) {
+        if (pattry(name_color[other_idx[i]].pat, name_color[other_idx[i]].path ? path : name)) {
             best = other_idx[i];
             break;
         }
@@ -334,22 +415,6 @@ const char* colorize_from_mode(char* file, const struct stat* sb)
         return mode_color[COL_SG];
     } else if (sb->st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)) { // (fork) any of them
         return mode_color[COL_EX];
-    }
-
-    /* Check for suffix alias */
-    size_t len = strlen(file);
-    /* shortest valid suffix format is a.b */
-    if (len > 2) {
-        const char* suf = file + len - 1;
-        while (suf > file + 1) {
-            if (suf[-1] == '.') {
-                if (sufaliastab->getnode(sufaliastab, suf)) {
-                    return mode_color[COL_SA];
-                }
-                break;
-            }
-            suf--;
-        }
     }
 
     return NULL;
@@ -473,7 +538,10 @@ static struct file_color* fzf_tab_colorize(char* file)
     if (isset(opt_list_type)) {
         suffix[0] = get_suffix(file, &sb);
     }
-    const char* color = get_color(file, &sb);
+    const char* color = colorize_first(file);
+    if (!color) {
+        color = get_color(file, &sb);
+    }
 
     char* symlink = NULL;
     const char* symcolor = "";
@@ -668,7 +736,7 @@ int enables_(Module m, int** enables) { return handlefeatures(m, &module_feature
 
 int boot_(UNUSED(Module m))
 {
-    fzf_tab_module_version = ztrdup("0.2.2");
+    fzf_tab_module_version = ztrdup("0.2.3");
     // different zsh version may have different value of list_type's index
     // so query it dynamically
     opt_list_type = optlookup("list_types");
