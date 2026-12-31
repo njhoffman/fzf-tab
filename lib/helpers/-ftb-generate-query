@@ -14,22 +14,40 @@ for qtype in $query_string; do
     # row shows it and fzf matches it
     # (vectorized, a row at a time was slow on long lists; the common prefix does not depend on the
     # order)
-    local -a keys=(
-      "${(@)${(@)_ftb_compcap:#*$'\0realdir\0'*}%%$'\2'*}"
-      "${(@Q)${(@M)_ftb_compcap:#*$'\0realdir\0'*}%%$'\2'*}"
-    )
-    tmp=$keys[1]
-    local MATCH match mbegin mend prefix=(${(s::)tmp})
-    for key in ${keys:1}; do
-      (( $#tmp )) || break
-      [[ $key == $tmp* ]] && continue
-      # interpose characters from the current common prefix and $key and see how
-      # many pairs of equal characters we get at the start of the resulting string
-      [[ ${(j::)${${(s::)key[1,$#tmp]}:^prefix}} =~ '^(((.)\3)*)' ]]
-      # truncate common prefix and maintain loop invariant: ${(s::)tmp} == $prefix
-      tmp[$#MATCH/2+1,-1]=""
-      prefix[$#MATCH/2+1,-1]=()
-    done
+    # First by search: the first row that does not start with the prefix so far shortens it, and only
+    # that row is looked at (82,000 rows: 3 s in a loop). Quoted file rows need the keys.
+    tmp=
+    local -i searched=0
+    if [[ $_ftb_compcap[1] != *$'\0realdir\0'* ]]; then
+      local row
+      tmp=${_ftb_compcap[1]%%$'\2'*} searched=1
+      while [[ -n $tmp ]]; do
+        # (bytes: characters are slower, and the same rows match)
+        () { setopt localoptions no_multibyte; row=${_ftb_compcap[(r)^(${(b)tmp}*)]} }
+        [[ -n $row ]] || break
+        [[ $row == *$'\0realdir\0'* ]] && { searched=0; break }
+        while [[ $row != "$tmp"* ]]; do tmp[-1]=; done
+      done
+      [[ -n $tmp && -n ${_ftb_compcap[(r)*$'\0realdir\0'*]} ]] && searched=0
+    fi
+    if (( ! searched )); then
+      local -a keys=(
+        "${(@)${(@)_ftb_compcap:#*$'\0realdir\0'*}%%$'\2'*}"
+        "${(@Q)${(@M)_ftb_compcap:#*$'\0realdir\0'*}%%$'\2'*}"
+      )
+      tmp=$keys[1]
+      local MATCH match mbegin mend prefix=(${(s::)tmp})
+      for key in ${keys:1}; do
+        (( $#tmp )) || break
+        [[ $key == $tmp* ]] && continue
+        # interpose characters from the current common prefix and $key and see how
+        # many pairs of equal characters we get at the start of the resulting string
+        [[ ${(j::)${${(s::)key[1,$#tmp]}:^prefix}} =~ '^(((.)\3)*)' ]]
+        # truncate common prefix and maintain loop invariant: ${(s::)tmp} == $prefix
+        tmp[$#MATCH/2+1,-1]=""
+        prefix[$#MATCH/2+1,-1]=()
+      done
+    fi
   elif [[ $qtype == input ]]; then
     local fv=${_ftb_compcap[1]#*$'\2'}
     local -A v=("${(@0)fv}")

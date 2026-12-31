@@ -3243,12 +3243,23 @@
     comptest $'\C-utst ab\t' | grep QUERY | sed "s/^/[$qs] /"
   done
   comptesteval "zstyle -d ':fzf-tab:*' query-string"
+  # the common prefix of names a pattern could misread, and rows without one (the typed word)
+  local names
+  for names in "'a\\b1' 'a\\b22' 'a\\b'" "'~x[1' '~x[2'" "'(p*q' '(p*r' '(p*'" "日本語 日本 日木" "ab b"; do
+    comptesteval "_tst() { local -a d=($names); compadd -d d -- \${(@)d/(#m)*/w\$((++n))} }; typeset -i n=0"
+    comptest $'\C-utst w\t' | grep QUERY
+  done
 0:query-string: the rows' common prefix (prefix) or the typed word (input), the first not empty, or the longest
 >[] QUERY:{same-}
 >[input] QUERY:{ab}
 >[input prefix] QUERY:{ab}
 >[prefix input longest] QUERY:{same-}
 >[first] QUERY:{}
+>QUERY:{a\b}
+>QUERY:{~x[}
+>QUERY:{(p*}
+>QUERY:{日}
+>QUERY:{w}
 
   : > dis1.txt; : > dis2.txt
   comptesteval '_tst() { _files -g "dis*" }'

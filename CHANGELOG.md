@@ -7,6 +7,18 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.110] - 2026-12-30
+
+### Changed
+
+- Long lists open faster: the common prefix of the rows is found by search, not in a loop over them (82,000
+  rows: 20 ms instead of 2 s).
+
+### Fixed
+
+- The query is no longer a prefix the rows do not share when one of them is empty, and rows with invalid
+  UTF-8 give no `pcre_exec` error.
+
 ## [1.3.0+nj.109] - 2026-12-30
 
 ### Changed
