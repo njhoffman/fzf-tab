@@ -1,0 +1,67 @@
+#!/hint/zsh
+# -ftb-combine-switches: a switch's short and long forms, `-h -- show help` and `--help -- show help`,
+# in one row, `-h, --help -- show help`. combine-switches: long (the row inserts --help; the default
+# with split-switches), short (it inserts -h) or no (the default without). Two rows are one switch when
+# they are the only short one (-h, -pl) and the only long one of their group with that description:
+# a description more switches share (`FILE`) says nothing about which belong together. The rows of a
+# group with a combined one are aligned again. Runs after -ftb-split-switches.
+
+emulate -L zsh -o extended_glob
+
+local mode
+-ftb-zstyle -s combine-switches mode || { -ftb-zstyle -t split-switches && mode=long || mode=no }
+[[ $mode == (yes|true|on|1) ]] && mode=long
+[[ $mode == (long|short) ]] || return 0
+
+local nul=$'\0' stx=$'\2' entry text name g key
+# (whole-list expansions first: a command word's list has thousands of rows and no switch)
+local isswitch="-[^$stx]#[[:space:]]--[[:space:]][^$stx]#$stx*[$nul]word$nul-*"
+local iscmd="*${nul}context${nul}[^$nul]#:-command-:*"
+local -a found=("${(@)${(@M)_ftb_compcap:#${~isswitch}}:#${~iscmd}}")
+(( $#found > 1 )) || return 0
+
+# GROUP\1DESCRIPTION -> its short row and its long one, empty when there are several
+local -A short=() long=()
+for entry in "${(@)found}"; do
+  # (0: a row without a group, as in a list with no descriptions format)
+  g=0
+  [[ $entry == *${nul}group${nul}<->${nul}* ]] && g=${${entry##*${nul}group${nul}}%%${nul}*}
+  text=${entry%%$stx*}
+  name=${${text%%[[:space:]]--[[:space:]]*}%%[[:space:]]##}
+  key=$g$'\1'${text#*[[:space:]]--[[:space:]]}
+  if [[ $name == --[^[:space:],]## ]]; then
+    (( $+long[$key] )) && long[$key]= || long[$key]=$entry
+  elif [[ $name == -[^-[:space:],][^[:space:],]# ]]; then
+    (( $+short[$key] )) && short[$key]= || short[$key]=$entry
+  fi
+done
+
+# the rows that go, those that stay -> their new name, and the groups to align
+local -a gone=()
+local -A renamed=() touched=()
+for key in "${(@k)long}"; do
+  [[ -n $long[$key] && -n ${short[$key]-} ]] || continue
+  name="${${short[$key]%%$stx*}%%[[:space:]]##--[[:space:]]*}, ${${long[$key]%%$stx*}%%[[:space:]]##--[[:space:]]*}"
+  if [[ $mode == long ]]; then
+    renamed[$long[$key]]=$name gone+=("$short[$key]")
+  else
+    renamed[$short[$key]]=$name gone+=("$long[$key]")
+  fi
+  touched[${key%%$'\1'*}]=1
+done
+(( $#gone )) || return 0
+
+# (whole-list expansions from here too: a loop with an assignment per row took 17 s for 20,000)
+local -a rows=("${(@)_ftb_compcap:|gone}")
+rows=("${(@)rows/(#m)(#s)${~isswitch}(#e)/${renamed[$MATCH]+$renamed[$MATCH] -- ${${MATCH%%$stx*}#*[[:space:]]--[[:space:]]}$stx}${${renamed[$MATCH]+${MATCH#*$stx}}:-$MATCH}}")
+local ofgroup
+local -a names
+local -i width
+for g in "${(@k)touched}"; do
+  ofgroup="[^$stx]#[[:space:]]--[[:space:]][^$stx]#$stx*${nul}group${nul}$g${nul}*"
+  (( g )) || ofgroup="[^$stx]#[[:space:]]--[[:space:]][^$stx]#$stx*~*${nul}group${nul}<->${nul}*"
+  names=("${(@)${(@)${(@M)rows:#${~ofgroup}}%%$stx*}%%[[:space:]]##--[[:space:]]*}")
+  width=${${(@On)names/(#m)*/${(m)#MATCH}}[1]}
+  rows=("${(@)rows/(#m)(#s)${~ofgroup}(#e)/${(mr:$width:)${${MATCH%%$stx*}%%[[:space:]]##--[[:space:]]*}}  -- ${${MATCH%%$stx*}#*[[:space:]]--[[:space:]]}$stx${MATCH#*$stx}}")
+done
+_ftb_compcap=("${(@)rows}")

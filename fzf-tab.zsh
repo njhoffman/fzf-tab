@@ -259,6 +259,7 @@ builtin unalias -m '[^+]*'
   fi
 
   -ftb-split-switches    # split-switches: a group's switches apart from its other words
+  -ftb-combine-switches  # combine-switches: `-h` and `--help` in one row
   -ftb-order-groups      # group-order: commands, options, the rest, files
   -ftb-generate-complist # sets `_ftb_complist`
   # group-log FILE: the group names met, for a color editor (-ftb-log-groups)
@@ -366,6 +367,17 @@ builtin unalias -m '[^+]*'
       fi
       choices[1]=()
 
+      # (the group number a row starts with, a \b after each digit, 0\b1\b with ten groups, kept for
+      # _fzf-tab-apply: a word can be in two groups)
+      () {
+        emulate -L zsh -o extended_glob
+        local row
+        _ftb_choice_groups=()
+        for row in "${(@)choices[2,-1]}"; do
+          row=${${(M)row##([0-9]$'\b')##}//$'\b'}
+          _ftb_choice_groups+=("${row##0#}")
+        done
+      }
       choices=("${(@)${(@)choices%$nul*}#*$nul}")
 
       unset CTXT
@@ -405,7 +417,8 @@ _fzf-tab-apply() {
   # the user's array and splitting options would break the lookups below (not a full emulate,
   # which would also reset options compadd honors, AUTO_PARAM_SLASH and the like)
   setopt localoptions no_ksh_arrays no_sh_word_split
-  local choice bs=$'\2' entry dkey
+  local choice bs=$'\2' nul=$'\0' entry dkey g
+  local -i n=0
   # many picks: each row by its text once, not a scan of the list per pick (the first row of a text
   # wins, as the scan's (r) found it)
   local -A by_dscr=()
@@ -413,17 +426,24 @@ _fzf-tab-apply() {
     for entry in "${_ftb_compcap[@]}"; do
       dkey=${entry%%$bs*}
       (( $+by_dscr[$dkey] )) || by_dscr[$dkey]=$entry
+      # (GROUP\2TEXT: the row of one group, for a text two groups have)
+      [[ $entry == *${nul}group${nul}<->${nul}* ]] || continue
+      dkey=${${entry##*${nul}group${nul}}%%${nul}*}$bs$dkey
+      (( $+by_dscr[$dkey] )) || by_dscr[$dkey]=$entry
     done
   fi
   for choice in "$_ftb_choices[@]"; do
     # a row group-row-source showed differently: back to its own text
     (( $+_ftb_row_map[$choice] )) && choice=$_ftb_row_map[$choice]
     local match= qchoice=${(q)choice}
+    g=${_ftb_choice_groups[++n]-}
     if (( $#by_dscr )); then
-      match=${by_dscr[$choice]-}
+      [[ -n $g ]] && match=${by_dscr[$g$bs$choice]-}
+      [[ -z $match ]] && match=${by_dscr[$choice]-}
       [[ -z $match ]] && match=${by_dscr[$qchoice]-}
     else
-      match=${_ftb_compcap[(r)${(b)choice}$bs*]}
+      [[ -n $g ]] && match=${_ftb_compcap[(r)${(b)choice}$bs*${nul}group${nul}$g${nul}*]}
+      [[ -z $match ]] && match=${_ftb_compcap[(r)${(b)choice}$bs*]}
       [[ -z $match ]] && match=${_ftb_compcap[(r)${(b)qchoice}$bs*]}
     fi
     [[ -z $match ]] && continue
@@ -506,7 +526,7 @@ fzf-tab-complete() {
   (( _ftb_focus_held )) && { print -n -- '\e[?1004l' >/dev/tty } 2>/dev/null
   {
   while (( _ftb_continue )); do
-    local _ftb_choices=() _ftb_compcap=() _ftb_finish=0
+    local _ftb_choices=() _ftb_choice_groups=() _ftb_compcap=() _ftb_finish=0
     # group-row-source: a row's shown text (without colors) -> the row's own text
     local -A _ftb_row_map=()
     _ftb_continue=0

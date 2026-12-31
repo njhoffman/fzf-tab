@@ -12,6 +12,7 @@
 accept-line	key	-	-	the key that accepts the pick and runs the command line	upstream
 active-group-style	any	bold italic underline reverse none	bold	the active group's name in the header after a group switch	upstream
 back-trigger	keys	-	-	keys that close the list, take the line back a word and list there	fork
+combine-switches	one	long short yes no	-	a switch's short and long forms with the same description in one row, inserting the long or the short one (default: long with split-switches, else no)	fork
 continuous-trigger	keys	-	/	keys that accept the pick and complete again	upstream
 debug-command	command	-	-	a command run instead of fzf (tests)	upstream
 default-color	style	-	-	the color of a group with none of its own	upstream

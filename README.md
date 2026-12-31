@@ -247,6 +247,10 @@ zstyle ':fzf-tab:*' group-order '*command*' '(*option*|*switch*|*flag*)' '*' '(*
 # no switch stay as they are, and so do a group of examples (*example*) and commands at the command
 # word, whatever their names start with. Default: no
 zstyle ':fzf-tab:*' split-switches yes
+# a switch's short and long forms with the same description in one row (`-h, --help  -- show help`):
+# long (the row inserts --help; the default with split-switches), short (it inserts -h) or no (the
+# default without). Only when no other short or long switch of the group has that description
+zstyle ':fzf-tab:*' combine-switches long
 # colors by group name, over group-colors' colors by place: PATTERN STYLE pairs, each group
 # taking the first pattern its name matches. A style is words: a color (#rrggbb, a 256-color
 # index, black red green yellow blue magenta cyan white gray, bright-NAME, or SGR parameters

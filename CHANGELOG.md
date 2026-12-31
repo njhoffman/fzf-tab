@@ -7,6 +7,25 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.104] - 2026-12-30
+
+### Added
+
+- A switch's short and long forms with the same description are one row, `-h, --help  -- show help`,
+  which inserts the long form. On with `split-switches`; zstyle `combine-switches` (long, short, no)
+  picks the form or turns it off.
+
+### Fixed
+
+- zsh 5.3 to 5.7: a list of files whose names have no extension hung the shell, and on 5.3 no list
+  opened at all.
+- A word listed in two groups: picking it from the second one inserts it with that group's suffix and
+  options, not the first one's.
+- C module (rebuild it: `build-fzf-tab-module`): a `list-colors` color over 19 characters (a truecolor
+  foreground and background) overwrote other colors; a pattern starting with a type's two letters
+  (`node_modules*=31`, `dist=33`) was taken for that type; each list of files leaked memory.
+- zsh 5.8 and older: a `list-colors` pattern starting with `=` made the list fail, without the C module.
+
 ## [1.3.0+nj.103] - 2026-12-30
 
 ### Removed

@@ -532,6 +532,25 @@ stopped a single match from completing (0.234.2).
   Done (nj.87): `print -rl` in all three; the test switches to a group with `a\cb`, `t\tz\\` and a row
   after them, at 10 rows and at 10,001 (the grep branch). Before: the list ended at `-a`.
 
+## Switches
+
+- [x] **Combine a switch's short and long forms in one row.** (p2) [feature] (added 2026-12-30) (done 2026-12-30 20:51) With
+  `split-switches`, `-h` and `--help` with the same description are one row, `-h, --help  -- print help
+  information` (fzf-tab turns `list-grouped` off, so zsh's own grouping of them is lost). Only when exactly
+  one short and one long switch of the group share the description; the pick inserts the long form, with
+  a zstyle for the short one or to turn it off.
+  Done (nj.104): `-ftb-combine-switches`, zstyle `combine-switches`
+  (long, short, no; long with `split-switches`).
+
+## Tests, docs and CI
+
+- [x] **CI's zsh jobs fail before testing, and old zsh versions are broken.** (p1) [bug] (added 2026-12-30) (done 2026-12-30 20:51)
+  `.github/workflows/zsh.yaml` puts Debian buster's archive in images now built on bookworm. Run in
+  containers, zsh 5.3.1 to 5.7.1 failed: a list of files without an extension looped forever.
+  Done (nj.104): archive.debian.org's sources for the old images, fzf at a fixed version on Ubuntu, a
+  limit on each job, and what the jobs then showed on zsh 5.3 to 5.8 fixed. macOS's job got no runner
+  from GitHub (rerun 2026-12-30). A push has yet to show the jobs green.
+
 ## Performance
 
 - [x] **fzf's version is read again for every list.** (p3) [perf] (added 2026-12-30) (done 2026-12-30 00:54) `-ftb-fzf-version` caches in

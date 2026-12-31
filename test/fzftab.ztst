@@ -687,8 +687,10 @@
 >-x 5 -y 17 -b rounded -S fg=black -w 6 -h 6 rows: a b defaults
 >none
 
-  # nothing piped: a terminal on stdin (a zpty), so no rows file, and a size of its own
-  () {
+  # nothing piped: a terminal on stdin (a zpty), so no rows file, and a size of its own. In a zsh of
+  # its own: with zsh 5.3 closing this zpty breaks the one comptest types into
+  _own_zpty() {
+    zmodload zsh/zpty
     local out
     zpty own "cd $PWD; export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 POPUP_RESULT=picked FZF_DEFAULT_COMMAND='echo x y' PATH=$PWD/popup-bin:\$PATH; $ZTST_srcdir/../scripts/ftb-tmux-popup --layout=reverse --height=5; print done:\$?"
     zpty -r own out '*done:*'
@@ -700,6 +702,8 @@
     [[ $log == *--layout=reverse* && $log != *--height* ]] && print flags
     [[ $log != *' < '* ]] && print no rows file
   }
+  ZTST_srcdir=$ZTST_srcdir zsh -f -c "$functions[_own_zpty]"
+  unfunction _own_zpty
 0:ftb-tmux-popup with nothing piped: fzf finds the files, in a popup of 80% by 70%
 >picked
 >-x C -y C -b rounded -S fg=black -w 96 -h 28
@@ -1605,7 +1609,7 @@
   comptesteval '_tst() { local -a pids=(101 202) list=("101 x  sleep" "202 x  vim"); _wanted processes expl "process ID" compadd -l -d list -a pids }'
   # a source sees the completion's words; one that runs past group-row-source-timeout is killed with
   # what it started, and the group keeps its own rows
-  comptesteval 'ftb_src() { printf "101\t%s-101\n" "$words[1]" }; ftb_slow() { command sleep 47 & wait; printf "101\tslow\n" }'
+  comptesteval 'ftb_src() { printf "101\t%s-101\n" "$words[1]" }; ftb_slow() { command sleep 47.'$$' & wait; printf "101\tslow\n" }'
   comptesteval "zstyle ':fzf-tab:*' group-row-source '*process*' ftb_src"
   comptest $'tst \t' | grep -a '^C'
   comptesteval "zstyle ':fzf-tab:*' group-row-source '*process*' ftb_slow; zstyle ':fzf-tab:*' group-row-source-timeout 0.3"
@@ -1615,10 +1619,10 @@
   print -r -- elapsed-ok $(( EPOCHREALTIME - t0 < 3 ))
   # (the sleep it started is gone too; /proc where there is no pgrep, as in CI's containers)
   if (( $+commands[pgrep] )); then
-    pgrep -f '^sleep 47$' >/dev/null || print no-orphan
+    pgrep -f "^sleep 47[.]$$\$" >/dev/null || print no-orphan
   else
     local f found=
-    for f in /proc/[0-9]*/cmdline(N); do [[ "$(<$f)" == sleep$'\0'47$'\0' ]] 2>/dev/null && found=1; done
+    for f in /proc/[0-9]*/cmdline(N); do [[ "$(<$f)" == sleep$'\0'47.$$$'\0' ]] 2>/dev/null && found=1; done
     (( found )) || print no-orphan
   fi
   comptesteval "zstyle -d ':fzf-tab:*' group-row-source; zstyle -d ':fzf-tab:*' group-row-source-timeout; unfunction ftb_src ftb_slow"
@@ -2284,6 +2288,21 @@
 >C0:{[0m[<FF>mplain[0m}
 >C0:{[0m[<MD>mv1.2.md[0m}
 
+  # two truecolors are longer than the C module once had room for; `lnlong1` starts with ln's letters
+  comptesteval "zstyle -d ':completion:*:descriptions' format; zstyle -d ':completion:*' group-name"
+  mkdir -p lnlongd && : > lnlong1 && : > lnlongf
+  comptesteval "zstyle ':completion:*:default' list-colors 'di=<48;2;111;112;113;38;2;222;223;224;1;4>' 'ln=<LN>' 'fi=<FF>' 'lnlong1=<48;2;111;112;113;38;2;222;223;224;1;4;58;2;101;102;103>'"
+  comptesteval '_tst() { _files }'
+  comptest $'tst lnlong\t'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  rm -rf lnlong(d|1|f)
+0:list-colors: a color of any length whole, and a pattern starting with a file type's two letters
+>line: {tst lnlong1 }{}
+>QUERY:{lnlong}
+>C0:{[0m[<48;2;111;112;113;38;2;222;223;224;1;4;58;2;101;102;103>mlnlong1[0m}
+>C0:{[0m[<48;2;111;112;113;38;2;222;223;224;1;4>mlnlongd[0m/}
+>C0:{[0m[<FF>mlnlongf[0m}
+
   mkdir -p lcempty/sub && : > lcempty/notes.md && : > lcempty/plain
   comptesteval "zstyle ':completion:*:default' list-colors 'fi=<FF>' '*.md=' 'di=' '=(#b)(no)*=01=02'"
   comptesteval '_tst() { _files }'
@@ -2463,12 +2482,12 @@
       local -a switched=("${(@f)$(
         $commands[zsh] -f $ZTST_srcdir/../lib/ftb-switch-group $pid 1 bold $tmp_dir -1
       )}")
-      print -r -- "$n rows:" "${(@q+)switched[2,-1]}"
+      print -r -- "$n rows:" "${(@V)switched[2,-1]}"
     done
   }
 0:group switching prints rows as they are: a backslash in a row is not an escape (\c cut the list off), with or without grep
->10 rows: $'2\C-H\C-[[0m-a\\cb\C-@a\\cb\C-@' $'2\C-H\C-[[0m-t\\tz\\\\\C-@t\C-@' $'2\C-H\C-[[0m-after\C-@after\C-@'
->10001 rows: $'2\C-H\C-[[0m-a\\cb\C-@a\\cb\C-@' $'2\C-H\C-[[0m-t\\tz\\\\\C-@t\C-@' $'2\C-H\C-[[0m-after\C-@after\C-@'
+>10 rows: 2^H^[[0m-a\cb^@a\cb^@ 2^H^[[0m-t\tz\\^@t^@ 2^H^[[0m-after^@after^@
+>10001 rows: 2^H^[[0m-a\cb^@a\cb^@ 2^H^[[0m-t\tz\\^@t^@ 2^H^[[0m-after^@after^@
 
   () {
     emulate -L zsh
@@ -2772,6 +2791,92 @@
 0:a bottom-up popup's header lines are turned around, and back
 >h3 h2 h1 row1 row2
 >h1 h2 h3 row1 row2
+
+  (
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
+    autoload -Uz -- -ftb-combine-switches
+    local _ftb_curcontext=combine mode
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    local -a _ftb_compcap
+    row() { _ftb_compcap+=("$1"$'\2<\0>\0group\0'$2$'\0context\0'${4:-complete:x:}$'\0args\0-Q\0word\0'$3) }
+    show() {
+      _ftb_compcap=()
+      row '-h        -- show help' 1 -h; row '--help    -- show help' 1 --help
+      row '--verbose -- talk' 1 --verbose; row '-v -- talk' 2 -v
+      row '-o        -- FILE' 1 -o; row '-i        -- FILE' 1 -i; row '--out     -- FILE' 1 --out
+      row 'sub       -- show help' 1 sub; row '--bare' 1 --bare
+      row '-x -- odd' 3 -x complete:-command-:; row '--xx -- odd' 3 --xx complete:-command-:
+      -ftb-combine-switches
+      local e; for e in "${(@)_ftb_compcap}"; do print -r -- "${e%%$'\2'*} > ${e##*$'\0'}"; done
+    }
+    print $(show | wc -l) by default
+    zstyle ':fzf-tab:combine' split-switches yes; show
+    zstyle ':fzf-tab:combine' combine-switches short; show | head -n 1
+    zstyle ':fzf-tab:combine' combine-switches no; print $(show | wc -l) with no
+    zstyle -d ':fzf-tab:combine'
+  )
+0:combine-switches: the only short and the only long switch of a group with one description share a row; the names aligned again
+>11 by default
+>-h, --help  -- show help > --help
+>--verbose   -- talk > --verbose
+>-v -- talk > -v
+>-o          -- FILE > -o
+>-i          -- FILE > -i
+>--out       -- FILE > --out
+>sub         -- show help > sub
+>--bare > --bare
+>-x -- odd > -x
+>--xx -- odd > --xx
+>-h, --help  -- show help > -h
+>11 with no
+
+  comptesteval "zstyle -d ':completion:*:descriptions' format; zstyle -d ':completion:*' group-name"
+  comptesteval "zstyle ':fzf-tab:*' split-switches yes"
+  comptesteval '_tst() { _arguments "(-h --help)"{-h,--help}"[show help]" "-z[zap]" }'
+  comptest $'tst -\t'
+  comptesteval "zstyle ':fzf-tab:*' combine-switches short"
+  comptest $'\C-utst -\t'
+  comptesteval "zstyle -d ':fzf-tab:*' combine-switches; zstyle -d ':fzf-tab:*' split-switches"
+0:combine-switches in a completion: the row inserts the long form, or the short one
+>line: {tst --help }{}
+>QUERY:{-}
+>C0:{-h, --help  -- show help}
+>C0:{-z          -- zap}
+>line: {tst -h }{}
+>QUERY:{-}
+>C0:{-h, --help  -- show help}
+>C0:{-z          -- zap}
+
+  # (the third row is the second group's `one`; then the same with ten groups, ids of two digits)
+  comptesteval "zstyle ':completion:*:descriptions' format '[%d]'; zstyle ':completion:*' group-name ''"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 3 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptesteval '_tst() { local expl; _wanted a expl first compadd -S= one two; _wanted b expl second compadd -S: one three }'
+  comptest $'tst \t'
+  comptesteval '_tst() { local expl g; _wanted a expl first compadd -S= one two; _wanted b expl second compadd -S: one three; for g in {c..j}; do _wanted $g expl group$g compadd $g; done }'
+  comptest $'\C-utst \t'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptesteval "zstyle -d ':completion:*:descriptions' format; zstyle -d ':completion:*' group-name"
+0:a word in two groups: the row picked decides, with that group's suffix
+>line: {tst one:}{}
+>QUERY:{}
+>C1:{·one}
+>C1:{·two}
+>C2:{·one}
+>C2:{·three}
+>line: {tst one:}{}
+>QUERY:{}
+>C1:{·one}
+>C1:{·two}
+>C2:{·one}
+>C2:{·three}
+>C3:{·c}
+>C4:{·d}
+>C1:{·e}
+>C2:{·f}
+>C3:{·g}
+>C4:{·h}
+>C1:{·i}
+>C2:{·j}
 
   () {
     emulate -L zsh
