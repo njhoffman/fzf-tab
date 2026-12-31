@@ -273,7 +273,7 @@ With fzf's own key bindings loaded first, a word ending in it (`**`) still goes 
 `${TMPPREFIX:-/tmp/zsh}-fzf-tab-$USER`
 The lists while they are open, for the user only; `$XDG_RUNTIME_DIR/fzf-tab` when another user owns it.
 .TP
-`lib/zstyles.tsv`
+`data/zstyles.tsv`
 The table of zstyles this page is made from.
 .TP
 `README.md`, `CHANGELOG.md`

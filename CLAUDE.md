@@ -32,10 +32,16 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
 - `lib/-ftb-fzf`: builds the fzf command line (bindings, `--expect` keys, preview from
   `lib/-ftb-preview.tpl`); `lib/ftb-switch-group`: group switching
   (`active-group-style`).
+- `lib/-ftb-generate-complist` builds the list from functions that fill its locals (zsh's dynamic
+  scope): `-ftb-list-colors`, `-ftb-complist-files`, `-ftb-complist-sort`, `-ftb-file-icons`,
+  `-ftb-row-displays`, `-ftb-complist-display` and, a row at a time, `-ftb-complist-display-rows`.
+  `ftb-tmux-popup` does the same with `-ftb-popup-*`. Open shells load `lib/` files at their next Tab,
+  so a new helper needs an `autoload` where it is called when it is missing.
+- `data/`: tables, not code: `zstyles.tsv`, `compstyles.tsv`. `lib/zstyles.tsv` is a link for fzx.
 - `scripts/`: the public commands, which `just install` links into `~/.local/bin`: `ftb-fzf` (the
   fork's fzf wrapper), `ftb-tmux-popup` (the tmux popup), both also autoloaded functions, and
-  `ftb-zstyles` (the zstyle checker: `lib/zstyles.tsv` and, for `:completion:`, `lib/compstyles.tsv`).
-- `man/`: `fzf-tab.7` is written by `just man` from `fzf-tab.7.in` and `lib/zstyles.tsv`. A new zstyle
+  `ftb-zstyles` (the zstyle checker: `data/zstyles.tsv` and, for `:completion:`, `data/compstyles.tsv`).
+- `man/`: `fzf-tab.7` is written by `just man` from `fzf-tab.7.in` and `data/zstyles.tsv`. A new zstyle
   needs a `@NAME` line in the `.in`; a test fails when the page is out of date.
 - `modules/`: the optional C module (`build-fzf-tab-module`).
 - `README` (not tracked, `.gitignore`): the man page zinit's z-a-man annex generates from

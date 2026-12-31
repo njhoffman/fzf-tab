@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 
-# man/build.zsh: writes fzf-tab(7) to stdout, from fzf-tab.7.in and lib/zstyles.tsv (`just man`).
+# man/build.zsh: writes fzf-tab(7) to stdout, from fzf-tab.7.in and data/zstyles.tsv (`just man`).
 #
 # The .in file is the page's own man source, with these lines:
 #   @NAME        zstyle NAME's entry (kind, values, default and summary from zstyles.tsv); the text
@@ -28,10 +28,10 @@ text() { # text LINE: escaped, `...` in bold
 while IFS= read -r line; do
   [[ $line == \#* ]] && continue
   row[${line%%$'\t'*}]=$line
-done < $dir/../lib/zstyles.tsv
+done < $dir/../data/zstyles.tsv
 
 local -i code=0
-print -r -- ".\\\" Written by man/build.zsh from man/fzf-tab.7.in and lib/zstyles.tsv: edit those, then run just man"
+print -r -- ".\\\" Written by man/build.zsh from man/fzf-tab.7.in and data/zstyles.tsv: edit those, then run just man"
 while IFS= read -r line; do
   if (( code )); then
     [[ $line == @@ ]] && { code=0; print -r -- $'.EE\n.RE'; continue }

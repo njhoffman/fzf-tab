@@ -544,16 +544,6 @@ stopped a single match from completing (0.234.2).
   and the notice's flag must be set in the shell (the old code fails there; under debug-command the
   old `-ftb-fzf` never read the version, so the count alone would not tell them apart).
 
-## Refactoring
-
-- [ ] **Split `-ftb-generate-complist`.** (p3) [refactor] (added 2026-12-30) 660 lines: colors, rows, sort, icons, row sources.
-  The type and pattern tables (lines 21-66), `file-icon-command` (333-378) and `group-row-source` (379 on)
-  stand apart already. Time 5,000 and 12,000 rows before and after: the heap notes in it matter.
-- [ ] **Split `ftb-tmux-popup`.** (p3) [refactor] (added 2026-12-30) Its size and position, the preview-window flip and the placements.
-  320 lines in one function; only the size has direct tests of its own.
-- [ ] **fzf's defaults read twice.** (p3) [refactor] (added 2026-12-30) `lib/-ftb-fzf:235-243` and `scripts/ftb-tmux-popup`.
-  The same `use-fzf-default-opts` lookup and two variables; one helper would do.
-
 ## Setup and ~/.shell's fzf-tab config
 
 - [x] **zinit loads a separate clone, not this checkout.** (p2) [chore] (added 2026-12-30) (done 2026-12-30 00:37)
@@ -579,6 +569,24 @@ stopped a single match from completing (0.234.2).
   Done (~/.shell 0.244.2): `set popup-width-pad 25`, and the settings comment's name; a fresh shell reads 25.
 
 ## Completed
+
+### Refactoring (completed 2026-12-30)
+
+- [x] **Split `-ftb-generate-complist`.** (p3) [refactor] (added 2026-12-30) (done 2026-12-30 19:10) 660 lines: colors, rows, sort, icons, row sources.
+  The type and pattern tables (lines 21-66), `file-icon-command` (333-378) and `group-row-source` (379 on)
+  stand apart already. Time 5,000 and 12,000 rows before and after: the heap notes in it matter.
+  Done (nj.99): 136 lines left, the rest in `-ftb-list-colors`, `-ftb-complist-files`, `-ftb-complist-sort`,
+  `-ftb-file-icons`, `-ftb-row-displays` and `-ftb-complist-display`(`-rows`). Same output for 15 kinds of
+  list; CPU time at 12,000 rows and 5,000 files the same within the noise.
+- [x] **Split `ftb-tmux-popup`.** (p3) [refactor] (added 2026-12-30) (done 2026-12-30 19:10) Its size and position, the preview-window flip and the placements.
+  320 lines in one function; only the size has direct tests of its own.
+  Done (nj.99): `-ftb-popup-layout`, `-ftb-popup-list-width` and `-ftb-popup-flip-binds`. The placements stay
+  in it: their Ctrl-C trap and cleanup belong to the one function.
+- [x] **Data files apart from the code.** (p3) [refactor] (added 2026-12-30) (done 2026-12-30 19:10) `zstyles.tsv` and `compstyles.tsv` to `data/`.
+  fzx reads `lib/zstyles.tsv` (`modules/fzftab/source.sh:49-51`), so a link stays there until it reads `data/`.
+- [x] **fzf's defaults read twice.** (p3) [refactor] (added 2026-12-30) (done 2026-12-30 19:10) `lib/-ftb-fzf:235-243` and `scripts/ftb-tmux-popup`.
+  The same `use-fzf-default-opts` lookup and two variables; one helper would do.
+  Done (nj.99): `-ftb-fzf-defaults`.
 
 ### Public scripts and checks (completed 2026-12-30)
 

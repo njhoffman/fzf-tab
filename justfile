@@ -45,7 +45,7 @@ version:
 zstyles *ARGS:
     ./scripts/ftb-zstyles {{ ARGS }}
 
-# Write man/fzf-tab.7 from man/fzf-tab.7.in and lib/zstyles.tsv.
+# Write man/fzf-tab.7 from man/fzf-tab.7.in and data/zstyles.tsv.
 man:
     zsh -f man/build.zsh > man/fzf-tab.7.new && mv man/fzf-tab.7.new man/fzf-tab.7
 

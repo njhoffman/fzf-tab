@@ -7,6 +7,21 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.99] - 2026-12-30
+
+### Changed
+
+- `zstyles.tsv` and `compstyles.tsv` are in `data/`. `lib/zstyles.tsv` stays as a link, for tools that
+  read it there.
+- The code that builds the list and the popup is split into smaller functions, with the same lists and
+  speed.
+
+### Fixed
+
+- `lib/ftb-fzf` and `lib/ftb-tmux-popup` are there again, as links to `scripts/`: shells opened before
+  1.3.0+nj.98, and configurations that name those paths, keep working.
+- `ftb-tmux-popup` as a function in a shell without fzf-tab follows a resize of the window too.
+
 ## [1.3.0+nj.98] - 2026-12-30
 
 ### Added

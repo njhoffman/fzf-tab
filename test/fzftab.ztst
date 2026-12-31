@@ -2869,14 +2869,14 @@
   () {
     emulate -L zsh -o extended_glob
     # every zstyle the code reads (-ftb-zstyle NAME, or zstyle ... ':fzf-tab:...' NAME), against
-    # lib/zstyles.tsv; command and extra-opts are the old configuration fzf-tab warns about
+    # data/zstyles.tsv; command and extra-opts are the old configuration fzf-tab warns about
     local src=$ZTST_srcdir/.. line
     local -a read=() spec=() rows
     for line in ${(f)"$(command grep -rhoE -- "-ftb-zstyle (-[a-zA-Z]+ )*[a-z][a-z0-9-]+|zstyle (-[a-zA-Z]+ )*[\"']?:fzf-tab:[^ ]* [a-z][a-z0-9-]+" $src/fzf-tab.zsh $src/lib $src/scripts/ftb-(fzf|tmux-popup))"}; do
       read+=(${line##* })
     done
     read=(${(u)read:#(command|extra-opts)})
-    rows=(${(f)"$(command grep -v '^#' $src/lib/zstyles.tsv)"})
+    rows=(${(f)"$(command grep -v '^#' $src/data/zstyles.tsv)"})
     spec=(${rows%%$'\t'*})
     # (:| inside a quoted string gives the whole array: each difference into an array first)
     local -a missing=(${read:|spec}) extra=(${spec:|read}) short=(${(M)rows:#^*$'\t'*$'\t'*$'\t'*$'\t'*$'\t'*})
@@ -2884,7 +2884,7 @@
     print -r -- "in the spec, not read: $extra"
     print -r -- "rows without 6 columns: $short"
   }
-0:lib/zstyles.tsv has a row for every zstyle the code reads, and none it does not
+0:data/zstyles.tsv has a row for every zstyle the code reads, and none it does not
 >read, not in the spec: 
 >in the spec, not read: 
 >rows without 6 columns: 
@@ -2974,16 +2974,16 @@
 >unknown
 
   {
-    # every zstyle in lib/zstyles.tsv is named by some test in this file
-    local -a styles=(${${(f)"$(<$ZTST_srcdir/../lib/zstyles.tsv)"}:#\#*}) untested=()
+    # every zstyle in data/zstyles.tsv is named by some test in this file
+    local -a styles=(${${(f)"$(<$ZTST_srcdir/../data/zstyles.tsv)"}:#\#*}) untested=()
     local tests="$(<$ZTST_srcdir/fzftab.ztst)" st
     for st in ${styles%%$'\t'*}; do
       # (this test's own lines name none)
-      [[ ${tests//every zstyle in lib\/zstyles.tsv/} == *[^-a-z]${st}[^-a-z]* ]] || untested+=($st)
+      [[ ${tests//every zstyle in data\/zstyles.tsv/} == *[^-a-z]${st}[^-a-z]* ]] || untested+=($st)
     done
     print -r -- "untested: $untested"
   }
-0:every zstyle in lib/zstyles.tsv is named by a test
+0:every zstyle in data/zstyles.tsv is named by a test
 >untested: 
 
 %clean

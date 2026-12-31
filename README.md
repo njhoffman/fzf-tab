@@ -175,7 +175,7 @@ For more information, please see [Wiki#Configuration](https://github.com/Aloxaf/
 ## Fork additions
 
 This fork (`njhoffman/fzf-tab`) adds these zstyles to upstream's; see CHANGELOG.md for when.
-`lib/zstyles.tsv` lists every zstyle fzf-tab reads, upstream's and the fork's, with its kind,
+`data/zstyles.tsv` lists every zstyle fzf-tab reads, upstream's and the fork's, with its kind,
 values, default and a summary (fzx's settings mode reads it; a test keeps it complete).
 
 Continuous completion:

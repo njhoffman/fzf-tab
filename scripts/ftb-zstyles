@@ -8,7 +8,7 @@
 # assignment, with its file, line and status. Files given as arguments are recorded the same way, in a
 # bare zsh; `-` reads `zstyle -L`, without places.
 #
-# The specs: lib/zstyles.tsv (fzf-tab's styles) and lib/compstyles.tsv (the documented completion
+# The specs: data/zstyles.tsv (fzf-tab's styles) and data/compstyles.tsv (the documented completion
 # styles; the names the installed completers look up count as known too). fzf itself checks the keys,
 # bindings and flags.
 
@@ -283,8 +283,8 @@ load_spec() { # load_spec FILE PREFIX
     typeset -g "${2}_kind[$col[1]]=$col[2]" "${2}_values[$col[1]]=$col[3]"
   done
 }
-load_spec $home/lib/zstyles.tsv ftb
-load_spec $home/lib/compstyles.tsv comp
+load_spec $home/data/zstyles.tsv ftb
+load_spec $home/data/compstyles.tsv comp
 # the names completers look up: zstyle -X CONTEXT NAME, in the function files and the loaded functions
 () {
   local -a dirs=($fpath) srcs
