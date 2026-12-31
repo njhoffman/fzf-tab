@@ -13,7 +13,7 @@
 
 Replace zsh's default completion selection menu with fzf!
 
-[![asciicast](https://asciinema.org/a/293849.svg)](https://asciinema.org/a/293849)
+[![fzf-tab demo](https://github.com/user-attachments/assets/09b06c8b-cf5b-4885-8020-441843f43909)](https://asciinema.org/a/293849)
 
 <!-- markdown-toc start - Don't edit this section. Run M-x markdown-toc-refresh-toc -->
 
@@ -43,6 +43,8 @@ Replace zsh's default completion selection menu with fzf!
 > 1. make sure [fzf](https://github.com/junegunn/fzf) is installed
 > 2. fzf-tab needs to be loaded after `compinit`, but before plugins which will wrap widgets, such as [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) or [fast-syntax-highlighting](https://github.com/zdharma-continuum/fast-syntax-highlighting)
 > 3. Completions should be configured before `compinit`, as stated in the [zsh-completions manual installation guide](https://github.com/zsh-users/zsh-completions#manual-installation).
+
+fzf-tab is continuously tested on selected Zsh releases; this fork's tests start from 5.3.1.
 
 ### Manual
 
@@ -168,7 +170,7 @@ them into `~/.local/bin`, with their completions and man pages; `just uninstall`
 
 `man fzf-tab` lists the scripts, commands and every zstyle.
 
-[![asciicast](https://asciinema.org/a/367471.svg)](https://asciinema.org/a/367471)
+[![fzf-tab tmux popup demo](https://github.com/user-attachments/assets/151ff6a2-a637-4255-9e17-988a7416a0b3)](https://asciinema.org/a/367471)
 
 For more information, please see [Wiki#Configuration](https://github.com/Aloxaf/fzf-tab/wiki/Configuration).
 
@@ -536,7 +538,12 @@ every word on `fzf-completion`.
 By default, fzf-tab applies the colors of the `list-colors` tag with zsh code, part of it from [zsh-ls-colors](https://github.com/xPMo/zsh-ls-colors).
 
 However, that is slow if you have too many files to colorize.
-fzf-tab is shipped with a binary module to speed up this process. You can build it with `build-fzf-tab-module`, then it will be enabled automatically.
+fzf-tab is shipped with a binary module to speed up this process.
+
+To build it, you need a C compiler, `make`, `autoconf`, `git`, and a terminal library such as ncurses with its development headers.
+(The patches zsh 5.9 needs are in this fork, under `modules/patches`.)
+
+Run `build-fzf-tab-module`, then restart zsh to enable the module automatically.
 
 In this fork, `FZF_TAB_NO_MODULE=1` (set before fzf-tab loads) keeps the built module unloaded, for the pure zsh path; the test runner uses it to run the suite both ways.
 

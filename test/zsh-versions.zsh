@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 # zsh-versions.zsh VERSION...: the test suite, without and with the C module, on old zsh versions
-# (5.3.1 5.4.2 5.5.1 5.6.2 5.7.1 5.8 5.9), two at a time, in docker builds of zsh-versions.Dockerfile. The
+# (5.3.1 5.4.2 5.5.1 5.6.2 5.7.1 5.8 5.9 5.9.3), two at a time, in docker builds of zsh-versions.Dockerfile. The
 # files are the working tree's, those git knows or would add. Logs: /tmp/fzf-tab-zsh-VERSION.log.
 emulate -L zsh -o extended_glob
 builtin cd -q ${0:A:h:h} || exit 1

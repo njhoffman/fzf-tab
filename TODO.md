@@ -29,7 +29,7 @@ same 88 and 27, none new; the items below came out of it.
   #394/PR #499 (alias definitions) is covered by `~/.shell`'s `fzf-tab-preview`; #574 (NixOS, no
   candidates) and #535 (extra space, upstream cannot reproduce it either) have nothing to act on.
 
-- [ ] **Merge upstream's 21 commits of 2026-12-31.** (p2) [chore] (added 2026-12-31) Merge base 0d78f46.
+- [x] **Merge upstream's 21 commits of 2026-12-31.** (p2) [chore] (added 2026-12-31) (done 2026-12-31 11:59) Merge base 0d78f46.
   `git merge-tree` conflicts in `fzf-tab.zsh`, `test/fzftab.ztst`, `README.md`, the three workflows,
   `lib/ftb-switch-group`, `lib/ftb-tmux-popup` (a link to `scripts/` here), and as modify/delete in the six
   `lib/-ftb-*` files that moved to `lib/helpers/`; `fzftab.c` and `test/select` merge by themselves, which
@@ -37,6 +37,10 @@ same 88 and 27, none new; the items below came out of it.
   (no module): 34 tests fail, 8 of those also with the old test file (list colors in the test setup).
   Do the bug items below first, each with upstream's test for it, then the merge is
   mostly a matter of keeping the fork's files. No new release upstream: the base stays 1.3.0.
+  Done (nj.124): the fork's code and tests kept as they are (it had each fix, but for the items below); from upstream the
+  workflows' permissions, concurrency, checkout v7, the check that the module loads and zsh 5.9.3, the README's GIFs
+  and build requirements. Upstream's test file on the result: 24 differ, 13 of them the list colors of its setup and
+  3 its C locale; the rest are #611, #617, #620 (below) and a `--tmux` in `fzf-flags` for the popup.
 - [x] **Completing inside a quoted command drops the rest of it (upstream #615).** (p1) [bug] (added 2026-12-31) (done 2026-12-31 11:21)
   `sh -c "ls test\ dir<Tab>"` becomes `sh -c "test\ dir"`: the `ls` is lost (verified with upstream's tests).
   Every completion that uses `compset -q` does it: `_tst "ls abcx next"` loses `ls` and `next`, an alias's
