@@ -1,6 +1,6 @@
 #!/hint/zsh
 
-if zmodload -s zsh/pcre; then
+if zmodload -s zsh/pcre 2>/dev/null; then
   setopt localoptions rematch_pcre
 fi
 

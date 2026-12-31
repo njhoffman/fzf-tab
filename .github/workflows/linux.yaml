@@ -11,6 +11,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -36,12 +37,17 @@ jobs:
       # a real fzf for the test that runs fzf-tab's arguments through it (fzf --filter); the
       # others replace fzf with test/select. Arch packages the current release, Ubuntu an old one
       - name: install fzf
+        timeout-minutes: 5
+        env:
+          # (a fixed version: asking the API for the latest one is rate-limited, and once hung the job)
+          FZF_VERSION: "0.77.0"
         run: |
           if [ "${{ matrix.os }}" = "archlinux:latest" ]; then
             pacman -S --noconfirm fzf
           else
-            v=$(curl -fsSL https://api.github.com/repos/junegunn/fzf/releases/latest | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p')
-            curl -fsSL "https://github.com/junegunn/fzf/releases/download/v$v/fzf-$v-linux_amd64.tar.gz" | tar -xz -C /usr/local/bin fzf
+            curl -fsSL --retry 5 --retry-connrefused --connect-timeout 15 --max-time 60 -o /tmp/fzf.tar.gz \
+              "https://github.com/junegunn/fzf/releases/download/v$FZF_VERSION/fzf-$FZF_VERSION-linux_amd64.tar.gz"
+            tar -xzf /tmp/fzf.tar.gz -C /usr/local/bin fzf
           fi
           fzf --version
 

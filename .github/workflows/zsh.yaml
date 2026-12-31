@@ -11,6 +11,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -31,13 +32,18 @@ jobs:
         with:
           fetch-depth: 1
 
-      # https://github.com/actions/runner-images/issues/12627
-      - name: update sources
+      # some of the images are built on Debian buster, whose packages are only in the archive now;
+      # the others on a current release, which keeps its own sources
+      - name: use the archive for an old Debian
         run: |
-          rm /etc/apt/sources.list
-          echo 'deb http://archive.debian.org/debian buster main contrib non-free'  >> /etc/apt/sources.list
-          echo 'deb http://archive.debian.org/debian buster-updates main contrib non-free'  >> /etc/apt/sources.list
-          echo 'deb http://archive.debian.org/debian-security buster/updates main contrib non-free'  >> /etc/apt/sources.list
+          . /etc/os-release
+          if [ "$VERSION_ID" -lt 11 ]; then
+            c=$(sed -n 's/.*(\(.*\)).*/\1/p' /etc/os-release | head -n 1)
+            {
+              echo "deb http://archive.debian.org/debian $c main"
+              echo "deb http://archive.debian.org/debian-security $c/updates main"
+            } > /etc/apt/sources.list
+          fi
 
       - name: install dependencies
         run: apt update && apt-get install -y git curl build-essential autoconf libncurses-dev

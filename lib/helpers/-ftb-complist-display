@@ -50,7 +50,7 @@ if [[ -n $description_style$desc_prefix_style ]] || (( have_desc_prefix || have_
   # NAME\3REST (REST empty without a description; with no description in the list, as in a list
   # of files, without the pattern that finds the first " -- ": 110 ms at 5,000 rows)
   # (a " -- " anywhere in a row, a symlink's target too: that takes the exact pattern, only slower)
-  if (( ${#${(M)rows:#*${~sep_pat}*}} )); then
+  if (( ${#${(@M)rows:#*${~sep_pat}*}} )); then
     rows=("${(@)rows/(#b)(#s)([^$nul]#$nul)([^$nul]#~*${~sep_pat}*)(${~sep_pat}[^$nul]#|)($nul*)/$match[1]$match[2]$mk$match[3]$match[4]}")
   else
     rows=("${(@)rows/(#b)(#s)([^${nul}]#${nul}[^${nul}]#)(${nul}*)/$match[1]$mk$match[2]}")

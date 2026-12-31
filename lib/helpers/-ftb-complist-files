@@ -77,7 +77,8 @@ local -i have_fmode=0
     local -i none=$(( $#patcolors + 1 ))
     local -a frank=("${(@)fcol/*/$none}") erank=()
     fext=("${(@)fpaths:t}")
-    while (( ${#${(M)fext:#*.*}} )); do
+    # ((@M), here and everywhere in (( )): without the @, zsh before 5.8 counts no match as one)
+    while (( ${#${(@M)fext:#*.*}} )); do
       fext=("${(@)fext/(#s)[^.]#(#e)/$soh}")
       fext=("${(@)fext#*.}")
       # (each extension's place, then the smaller of it and the best so far: faster than both in
@@ -107,8 +108,9 @@ local -i have_fmode=0
         ofound=("${(@)fext/(#m)*/${fpaths[++_i]:+}${${(M)MATCH:#${~ulit}}:+${fpaths[_i]}}}")
         ofound=("${(@)ofound:#}")
       fi
+      # ((#s): before 5.9 a pattern starting with = would be expanded as =COMMAND)
       for p in "${(@)orest}"; do
-        ofound+=("${(@M)fpaths:#${~p}}")
+        ofound+=("${(@M)fpaths:#(#s)${~p}}")
       done
       for p in "${(@u)ofound}"; do
         ohit[$p]=${${(@On)otherrank[(K)$p]}[-1]}

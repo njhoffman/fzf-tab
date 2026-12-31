@@ -7,10 +7,12 @@
 # PATTERN=COLOR split at the last =, as the C module does, and KEY=COLOR (two letters) at the first:
 # split at every =, an empty color (`*.md=`) or a complist =PATTERN=COLOR left an odd list and
 # the assignment failed
+# (zsh before 5.5 makes one empty word of two empty arrays zipped in quotes: no zip then)
 local -a lc_entries=(${(@s.:.)list_colors}) lc_found lc_keys lc_vals
 lc_found=("${(@M)${(@)lc_entries:#[[:alpha:]][[:alpha:]]=*}:#*=*}")
 lc_keys=("${(@)lc_found%=*}") lc_vals=("${(@)lc_found##*=}")
-namecolors=("${(@)lc_keys:^lc_vals}")
+namecolors=()
+(( $#lc_keys )) && namecolors=("${(@)lc_keys:^lc_vals}")
 # Name patterns in list order: the first in the list that matches a name colors it, as zsh's own
 # list and the C module take them (`*.gz` before `*.tar.gz` colors a.tar.gz as .gz). Plain "*.EXT"
 # patterns are indexed by extension (the first of each kept), so a name's extensions are looked
@@ -31,7 +33,8 @@ for (( pat_i = 1; pat_i <= $#lc_keys; pat_i++ )); do
 done
 lc_found=("${(@M)lc_entries:#[[:alpha:]][[:alpha:]]=*}")
 lc_keys=("${(@)lc_found%%=*}") lc_vals=("${(@)lc_found#*=}")
-modecolors=("${(@)lc_keys:^lc_vals}")
+modecolors=()
+(( $#lc_keys )) && modecolors=("${(@)lc_keys:^lc_vals}")
 (( $#namecolors == 0 && $#modecolors == 0 )) && list_colors=()
 # the type colors list-colors leaves out: zsh's own list (complist) and the C module color them
 # with complist's defaults (a directory 1;31 when there is no di=)

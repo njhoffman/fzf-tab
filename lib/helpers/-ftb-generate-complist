@@ -45,7 +45,7 @@ fi
 local -i fast_rows=0
 local nul=$'\0' stx=$'\2'
 if (( ! $+builtins[fzf-tab-candidates-generate] )) && [[ $show_group != brief ]] &&
-   (( ! ${#${(M)_ftb_compcap:#*${nul}realdir$nul*}} )); then
+   (( ! ${#${(@M)_ftb_compcap:#*${nul}realdir$nul*}} )); then
   fast_rows=1
   # (in a function of its own, as the display's below: its heap goes when it returns)
   () {
@@ -90,7 +90,7 @@ local -i have_desc_prefix=0
 -ftb-zstyle -a description-style tmp && -ftb-color $tmp && description_style=$REPLY
 -ftb-zstyle -s description-prefix description_prefix && have_desc_prefix=1
 -ftb-zstyle -a description-prefix-style tmp && -ftb-color $tmp && desc_prefix_style=$REPLY
-local -i have_secondary=${#${(M)group_colors2:#?*}}
+local -i have_secondary=${#${(@M)group_colors2:#?*}}
 # a file name is one name, spaces and all: no second color in it (group and text, \1 between, as
 # the icons are keyed)
 local -A file_rows_seen=()
