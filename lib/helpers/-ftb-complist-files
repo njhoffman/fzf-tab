@@ -45,7 +45,8 @@ local -i have_fmode=0
   fsuf=("${(@)fp:^fc}")
   if [[ ${modecolors[ln]-} == target ]]; then
     for p in ${(k)fmode[(R)<->]}; do
-      (( (fmode[$p] & 8#170000) == 8#120000 )) || continue
+      # (${...}: arithmetic would evaluate a bare fmode[$p]'s file name, and run a $(...) in it)
+      (( (${fmode[$p]} & 8#170000) == 8#120000 )) || continue
       -ftb-type-suffix $fmode[$p] $p
       fsuf[$p]=$REPLY
     done
