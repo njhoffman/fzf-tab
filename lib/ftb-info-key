@@ -1,0 +1,27 @@
+#!/hint/zsh
+# ftb-info-key PID DIR PAGE [N]: for the keys-key and debug-key bindings: the preview window shows PAGE (keys or
+# debug, ftb-info) instead of the row's preview, or that again when PAGE is there already. Prints the fzf
+# actions. info.PID names the page; info-hidden.PID marks a preview that was hidden before the page opened.
+# N: the row's {n}, for preview-plain.
+
+setopt extended_glob
+zmodload -F zsh/files b:zf_rm
+local dir=$2 pid=$1 now= actions
+[[ -s $dir/info.$pid ]] && now=$(<$dir/info.$pid)
+if [[ $now == $3 ]]; then
+  zf_rm -f $dir/info.$pid
+  if [[ -e $dir/info-hidden.$pid ]]; then
+    zf_rm -f $dir/info-hidden.$pid
+    print hide-preview
+    return 0
+  fi
+  # (open before the page, or only hidden for a plain row: as this row has it)
+  zf_rm -f $dir/plain.$pid
+  [[ -r $dir/plain-rows.$pid ]] && actions=$(. $dir/plain-rows.$pid "$4")
+  print -r -- ${actions:-refresh-preview}
+  return 0
+fi
+[[ -z $now && -z ${FZF_PREVIEW_COLUMNS-} && ! -e $dir/plain.$pid ]] && : >| $dir/info-hidden.$pid
+print -r -- $3 >| $dir/info.$pid
+print show-preview+refresh-preview+preview-top
+return 0

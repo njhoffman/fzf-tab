@@ -1,0 +1,73 @@
+#!/hint/zsh
+# -ftb-info-data: for -ftb-fzf with a help-key or debug-key: prints, as shell code, what the pages of ftb-info
+# show and only the completing shell knows: fzf-tab's own keys, the key bindings given to fzf, the
+# zstyles set for this list, the list.
+
+emulate -L zsh -o extended_glob
+local name kind rest bare REPLY i
+local -a own=() v zstyles=() list=() names=() colors=() group_colors group_colors2 reply=()
+
+# fzf-tab's keys
+for i in $continuous_triggers; do own+=("$i" "pick it and go on completing"); done
+for i in $back_triggers; do own+=("$i" "back a word, and list there"); done
+[[ -n $accept_line ]] && own+=("$accept_line" "pick it and run the line")
+[[ $accept_line != enter ]] && own+=(enter "pick it")
+own+=("$print_query" "insert the query as it is")
+own+=("$switch_group[1]" "the group before" "$switch_group[2]" "the next group")
+(( $#switch_group >= 3 )) && own+=("$switch_group[3]" "the row's group alone, or all")
+[[ -n $placement_toggle ]] && own+=("$placement_toggle" "the list inline, or in a popup")
+[[ -n $placement_cycle ]] && own+=("$placement_cycle" "the list in the next place: ${(j:, :)placements}")
+[[ -n $help_key ]] && own+=("$help_key" "these keys, or the row's preview")
+[[ -n $debug_key ]] && own+=("$debug_key" "debug: what this list was made from")
+
+# the bindings, first to last: fzf's defaults, fzf-tab's, fzf-flags'
+local -a specs=()
+-ftb-fzf-default-words
+() {
+  local -i k
+  for (( k = 1; k <= $#; k++ )); do
+    case ${argv[k]} in
+      (--bind=*) specs+=("${argv[k]#--bind=}") ;;
+      (--bind) specs+=("${argv[k+1]-}") ;;
+    esac
+  done
+} "${(@)reply}"
+specs+=("$binds")
+() {
+  local -i k
+  for (( k = 1; k <= $#; k++ )); do
+    case ${argv[k]} in
+      (--bind=*) specs+=("${argv[k]#--bind=}") ;;
+      (--bind) specs+=("${argv[k+1]-}") ;;
+    esac
+  done
+} "${(@)fzf_flags}"
+
+if [[ -n $debug_key ]]; then
+  # (every style the table names, looked up as fzf-tab does)
+  while IFS=$'\t' read -r name kind rest; do
+    [[ -n $name && $name != \#* ]] || continue
+    -ftb-zstyle -a $name v && zstyles+=($name "${(j: :)${(@q+)v}}")
+  done < $FZF_TAB_HOME/data/zstyles.tsv
+  -ftb-group-colors
+  for (( i = 1; i <= $#_ftb_groups; i++ )); do
+    -ftb-group-name $_ftb_groups[i]
+    names+=("$REPLY") colors+=("${group_colors[i]-}")
+  done
+  list=(
+    matches $#_ftb_compcap
+    "rows shown" $#_ftb_complist
+    query "$_ftb_query"
+    "header" "$#_ftb_headers lines, needs ${_ftb_header_need:-0} columns on one"
+    "terminal" "$COLUMNS x $LINES"
+    "opens" "$_ftb_placement"
+    "C module" "${${${+builtins[fzf-tab-candidates-generate]}:#0}:+yes}"
+    "zsh" "$ZSH_VERSION"
+    "tmux" "${TMUX_PANE-}"
+  )
+fi
+local version
+read -r version < $FZF_TAB_HOME/VERSION
+print -r -- "i_home=${(qq)FZF_TAB_HOME} i_version=${(qq)version} i_opts_file=${(qq)fzf_default_opts_file}
+i_preview=${(qq)fzf_preview} i_own=(${(@qq)own}) i_binds=(${(@qq)specs}) i_zstyles=(${(@qq)zstyles}) i_list=(${(@qq)list})
+i_groups=(${(@qq)names}) i_group_colors=(${(@qq)colors})"

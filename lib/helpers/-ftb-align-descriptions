@@ -1,0 +1,45 @@
+#!/hint/zsh
+# -ftb-align-descriptions (from -ftb-complete, before -ftb-mark-same): align-descriptions, the descriptions
+# of every group in one column, where zsh aligns each group by itself. It rewrites the rows' text in
+# _ftb_compcap. The column is as far right as the longest name needs, at most a third of the terminal and
+# 40 columns (or align-descriptions' own number): a longer name pushes its own description out only.
+
+emulate -L zsh -o extended_glob
+local max
+-ftb-zstyle -s align-descriptions max || return 0
+case $max in
+  (yes|true|on|1) max=$(( COLUMNS / 3 < 40 ? COLUMNS / 3 : 40 )) ;;
+  (<2->) ;;
+  (*) return 0 ;;
+esac
+
+# (whole-list expansions: a loop over the rows is slow on a command word's thousands)
+local nul=$'\0' stx=$'\2'
+local isrow="([^$stx]#[^[:space:]$stx][^$stx]#[[:space:]]--[[:space:]][^$stx]#$stx*~*${nul}realdir${nul}*)"
+# (a plain search first: most long lists, commands or files, have no description at all)
+local -a names=("${(@M)_ftb_compcap:#* -- *}") widths few
+(( $#names > 1 )) || return 0
+names=("${(@M)names:#${~isrow}}")
+(( $#names <= 100 )) && few=("${(@)names}")
+(( $#names > 1 )) || return 0
+names=("${(@)${(@)names%%$stx*}%%[[:space:]]##--[[:space:]]*}")
+widths=(${(nu)${(@)names/(#m)*/${(m)#MATCH}}})
+local -i width=0 w
+for w in $widths; do (( w <= max )) && width=$w; done
+(( width )) || return 0
+# (each name once, with the blanks up to the column)
+local -A padded=()
+names=("${(@u)names}")
+local name
+for name in "${(@)names}"; do
+  (( ${(m)#name} < width )) && padded[$name]=${(mr:$width:)name} || padded[$name]=$name
+done
+# (a few rows of a long list are looked up instead)
+if (( $#few )); then
+  for name in "${(@)few}"; do
+    _ftb_compcap[(ie)$name]="${padded[${${name%%$stx*}%%[[:space:]]##--[[:space:]]*}]}  -- ${${name%%$stx*}#*[[:space:]]--[[:space:]]}$stx${name#*$stx}"
+  done
+  return 0
+fi
+_ftb_compcap=("${(@)_ftb_compcap/(#m)(#s)${~isrow}(#e)/${padded[${${MATCH%%$stx*}%%[[:space:]]##--[[:space:]]*}]}  -- ${${MATCH%%$stx*}#*[[:space:]]--[[:space:]]}$stx${MATCH#*$stx}}")
+return 0

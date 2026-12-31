@@ -270,6 +270,10 @@ zstyle ':fzf-tab:*' group-colors-secondary '38;5;67' '#87afd7'
 zstyle ':fzf-tab:*' group-colors 'red' '#5fafff | yellow' $'\e[32m'
 # the description after a candidate's " -- " in its own style (default: the group's color)
 zstyle ':fzf-tab:*' description-style gray italic
+# every group's descriptions in one column (zsh aligns each group by itself): yes, or a number, the column's
+# limit (yes: a third of the terminal, at most 40). A longer name pushes its own description out only.
+# Default: no
+zstyle ':fzf-tab:*' align-descriptions yes
 # the text that stands for zsh's "-- " before a description (default: "-- "; '' for none), and its
 # style (default: description-style)
 zstyle ':fzf-tab:*' description-prefix '· '
@@ -444,6 +448,16 @@ zstyle ':fzf-tab:*' placements inline split:down,40% popup float
 # group line. For a preview sized in percent; fzf reads the rule again on every resize. Default: no
 zstyle ':fzf-tab:*' fzf-flags '--preview-window=right,50%,<40(down,30%)'
 zstyle ':fzf-tab:*' preview-fit-header yes
+# keys that show a page in the preview window, and the row's preview again: the keys in force that are not
+# fzf's defaults (a comment above a --bind in fzf's options file describes it), and what the list was made
+# from: the row's match, context, groups, the zstyles set for it, fzf's state
+zstyle ':fzf-tab:*' help-key f1
+zstyle ':fzf-tab:*' debug-key f2
+# a function that says which rows have a preview worth showing: it puts their entries of _ftb_compcap in
+# reply. On the other rows the preview hides; the next row that has one shows it again, in the layout it
+# had, unless you hid it yourself. Needs fzf 0.53
+files-only() { reply=("${(@M)_ftb_compcap:#*realdir*}") }
+zstyle ':fzf-tab:*' preview-plain files-only
 ```
 
 A popup or a float keeps its size when the tmux window changes, so while one is open a

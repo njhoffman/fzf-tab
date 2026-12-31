@@ -185,8 +185,38 @@ print -rn -- \${c[g]}\$p\$'\\e[0m'" > $tmp_dir/prompt.$$
   binds+=",focus:transform-prompt(${(q)commands[zsh]} -fo extendedglob ${(q)tmp_dir}/prompt.$$ {n})"
 fi
 
+# preview-plain: no preview on a row it would only repeat, and the preview again on the next that has more
+local plain_function plain_script=
+local -i plain_first=0 plain_later=0 plain_pid=0
+(( $+functions[-ftb-plain-rows] )) || autoload -Uz -- -ftb-plain-rows
+if [[ -n $fzf_preview ]] && -ftb-zstyle -s preview-plain plain_function && (( $+functions[$plain_function] )) &&
+   -ftb-fzf-version 0.53 && -ftb-plain-rows $plain_function; then
+  print -r -- $plain_script > $tmp_dir/plain-rows.$$
+  if (( plain_later )); then
+    {
+      -ftb-plain-rows $plain_function all && print -r -- $plain_script > $tmp_dir/plain-rows-new.$$ &&
+        command mv -f $tmp_dir/plain-rows-new.$$ $tmp_dir/plain-rows.$$
+    } </dev/null >/dev/null 2>&1 &!
+    plain_pid=$!
+  fi
+  plain_script="${(q)commands[zsh]} -fo extendedglob ${(q)tmp_dir}/plain-rows.$$ {n}"
+  (( pgc || pgl )) && binds+="+transform($plain_script)" || binds+=",focus:transform($plain_script)"
+  # (a resize can change to the preview's <N(...) layout, which is not hidden)
+  binds+=",resize:transform($plain_script)"
+  if (( plain_first )); then
+    # (an action, not --preview-window=hidden: change-preview-window goes back to the options first). A preview
+    # that is hidden by the options is not one to show again
+    [[ "$fzf_flags" == *--preview-window=(|*,)hidden* ]] && plain_first=0 || fzf_flags+=(--bind=start:+hide-preview)
+  fi
+fi
+
 # (how many header lines there are, for the scripts fzf runs: a resize can change it)
 local -i header_lines=$#_ftb_headers
+# help-key, debug-key: the preview shows the keys in force, or what the list was made from (ftb-info)
+local help_key debug_key
+(( $+functions[-ftb-info-data] )) || autoload -Uz -- -ftb-info-data
+-ftb-zstyle -s help-key help_key
+-ftb-zstyle -s debug-key debug_key
 print -r -- $header_lines > $tmp_dir/header-lines.$$
 local -i lines=$(( $#_ftb_compcap + fzf_pad + header_lines ))
 # (paths quoted for the shell fzf runs it with; a ")" in one would still end fzf's reload(...))
@@ -264,6 +294,20 @@ local -a no_preview=()
 # completion, fzf-tab-complete keeps it off for the whole widget and restores it at its end
 # ($_ftb_focus_held): an event that comes while the list is built would wait for fzf to read it.
 
+local -a info_binds=()
+if [[ -n $help_key$debug_key ]] && -ftb-fzf-version 0.53; then
+  -ftb-info-data > $tmp_dir/info-data.$$
+  tmp="${(q)commands[zsh]} -f ${(q)FZF_TAB_HOME}/lib/ftb-info-key $$ ${(q)tmp_dir}"
+  [[ -n $help_key ]] && info_binds+=(--bind="${help_key}:transform($tmp keys {n})")
+  [[ -n $debug_key ]] && info_binds+=(--bind="${debug_key}:transform($tmp debug {n})")
+  # (a list without a preview has one for the pages alone)
+  if [[ -z $fzf_preview ]]; then
+    no_preview=() fzf_preview=:
+    fzf_flags+=(--preview-window=hidden)
+  fi
+  fzf_preview="[[ -s ${(q)tmp_dir}/info.$$ ]] && . ${(q)FZF_TAB_HOME}/lib/ftb-info $$ ${(q)tmp_dir} && exit"$'\n'$fzf_preview
+fi
+
 local out query=$_ftb_query relaunch=$tmp_dir/relaunch.$$
 local -a out_lines restore_pos=() reopen=() rewrap=() tty_size
 local untrack
@@ -283,7 +327,7 @@ while true; do
   # must not pick its lone match or close it, and it shows every group again
   if (( pass++ )); then
     reopen=(--no-select-1 --no-exit-0)
-    command rm -f $tmp_dir/current-group.$$ $tmp_dir/group-switched.$$
+    command rm -f $tmp_dir/{current-group,group-switched,info,info-hidden}.$$
     # and its header in lines for the terminal as it is now
     tty_size=($(command stty size 2>/dev/null </dev/tty))
     -ftb-rewrap-header $$ $tmp_dir ${tty_size[2]:-0} && header_lines=$(<$tmp_dir/header-lines.$$)
@@ -308,6 +352,8 @@ while true; do
     untrack=untrack-current+
     (( use_tmux_popup )) && rewrap+=(--bind="start:+transform:$tmp start ${(q)reload_command}\ 0")
   fi
+  # (the preview starts hidden on a plain first row, and was not the user's to hide)
+  (( plain_first )) && : >| $tmp_dir/plain.$$ || command rm -f $tmp_dir/plain.$$
   ret=0
   { print -n -- '\e[?1004l' >/dev/tty } 2>/dev/null
   out=$(FZF_DEFAULT_OPTS=$fzf_default_opts FZF_DEFAULT_OPTS_FILE=$fzf_default_opts_file SHELL=$ZSH_NAME ${(z)fzf_command} \
@@ -329,7 +375,7 @@ while true; do
     ${fzf_preview:+--preview=. ${(q)tmp_dir}/ftb_preview_init.$$ {f}$'\n'$fzf_preview} \
     $no_preview \
     $rewrap \
-    $fzf_flags $reopen $restore_pos < $tmp_dir/completions.$$)
+    $fzf_flags $info_binds $reopen $restore_pos < $tmp_dir/completions.$$)
   ret=$?
 
   [[ $focus_reporting == restore ]] && (( ! ${_ftb_focus_held:-0} )) && { print -n -- '\e[?1004h' >/dev/tty } 2>/dev/null
@@ -389,6 +435,7 @@ while true; do
 done
 print -r -- $out
 } always {
+  (( plain_pid )) && kill $plain_pid 2>/dev/null
   command rm $tmp_dir/*.$$ 2>/dev/null
 }
 

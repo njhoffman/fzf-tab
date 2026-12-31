@@ -2840,6 +2840,44 @@
 
   (
     fpath=($ZTST_srcdir/../lib/helpers $fpath)
+    autoload -Uz -- -ftb-align-descriptions
+    local value stx=$'\2' nul=$'\0' COLUMNS=60
+    local -a _ftb_compcap
+    -ftb-zstyle() { [[ -n $value ]] && : ${(P)3::=$value} }
+    for value in '' yes 4 no; do
+      _ftb_compcap=("ab  -- one$stx${nul}word${nul}ab" "a-name  -- two -- x${stx}y" "none$stx" "${(l:21::n:):-} -- long$stx" "f -- g$stx${nul}realdir${nul}/${nul}word${nul}f")
+      -ftb-align-descriptions
+      print -rl -- "[$value]" ${${_ftb_compcap%%$stx*}/%/|}
+    done
+  )
+0:align-descriptions: one column up to a limit; a longer name, a file and a bare word stay as they are
+>[]
+>ab  -- one|
+>a-name  -- two -- x|
+>none|
+>nnnnnnnnnnnnnnnnnnnnn -- long|
+>f -- g|
+>[yes]
+>ab      -- one|
+>a-name  -- two -- x|
+>none|
+>nnnnnnnnnnnnnnnnnnnnn  -- long|
+>f -- g|
+>[4]
+>ab  -- one|
+>a-name  -- two -- x|
+>none|
+>nnnnnnnnnnnnnnnnnnnnn  -- long|
+>f -- g|
+>[no]
+>ab  -- one|
+>a-name  -- two -- x|
+>none|
+>nnnnnnnnnnnnnnnnnnnnn -- long|
+>f -- g|
+
+  (
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-rewrap-header -ftb-wrap-header -ftb-list-width -ftb-activate-name
     local tmp_dir=$ZTST_tmp/rewrap pid=7 REPLY nul=$'\0' w
     mkdir -p $tmp_dir
@@ -3375,6 +3413,33 @@
 0:-ftb-version: git describe in a checkout (its commit count and hash without tags), unknown outside one
 >checkout-version
 >unknown
+
+  (
+    # ftb-info's keys page (help-key; debug-key's page is in integration.ztst, as is preview-plain)
+    local dir=$ZTST_tmp/info
+    mkdir -p $dir
+    print -r -- "i_version=9 i_opts_file=$dir/rc i_own=(alt-c 'insert the query as it is')
+      i_binds=('ctrl-g:first,ctrl-a:first' 'alt-c:abort' 'f3:execute(a, b) + c)+down' 'ctrl-g:last' 'up:up' 'start:down' ',:toggle' 'f4:reload:x,y')" > $dir/info-data.5
+    print -rl -- '# open it: elsewhere' '--bind=f3:execute(a, b) + c)+down' > $dir/rc
+    print keys > $dir/info.5
+    NO_COLOR=1 FZF_PREVIEW_COLUMNS=60 zsh -f $ZTST_srcdir/../lib/ftb-info 5 $dir | sed 's/ *$//' | grep .
+    # without NO_COLOR the same text
+    diff <(NO_COLOR=1 FZF_PREVIEW_COLUMNS=60 zsh -f $ZTST_srcdir/../lib/ftb-info 5 $dir) \
+      <(FZF_PREVIEW_COLUMNS=60 zsh -f $ZTST_srcdir/../lib/ftb-info 5 $dir | sed $'s/\e\\[[0-9;]*m//g') && print same layout
+  )
+0:the keys page: the last binding of a key, fzf-tab's first, no fzf defaults or events, descriptions from the options file
+>Keys in this list  fzf-tab 9
+>fzf-tab --------------------------------------------------
+>   alt-c   insert the query as it is
+>Rows -----------------------------------------------------
+>   ctrl-a   to the first row
+>   ctrl-g   to the last row
+>Marks ----------------------------------------------------
+>   ,   mark or unmark the row
+>Other ----------------------------------------------------
+>   f3   open it: elsewhere
+>   f4   read the list again
+>same layout
 
   {
     # every zstyle in data/zstyles.tsv is named by some test in this file

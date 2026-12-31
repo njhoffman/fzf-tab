@@ -1,0 +1,64 @@
+#!/hint/zsh
+# -ftb-plain-rows FUNCTION [all]: preview-plain, for -ftb-fzf. FUNCTION puts the entries of _ftb_compcap whose preview
+# says more than their row does in reply. Sets plain_script, the script (text) the focus event runs with the
+# row's {n}, and plain_first (1: the first row is a plain one); returns 1 when every row has more to show.
+# The script hides the preview on a plain row and shows it again on the next one that is not, but only if it
+# was open: plain.PID marks a preview it hid. fzf keeps the layout of a hidden preview.
+# A list of more than 1000 rows opens without waiting for the script: only its first row is looked at (FUNCTION
+# with _ftb_compcap cut to that entry), and the caller has the rest written in the background (plain_later=1; all).
+
+emulate -L zsh -o extended_glob
+local nul=$'\0' stx=$'\2' soh=$'\1' bs=$'\b' g
+local -a reply=() keys flags listed
+if (( $#_ftb_compcap > 1000 )) && [[ $2 != all ]]; then
+  local row=${${_ftb_complist[1]#*$nul}%%$nul*} entry
+  g=${${${_ftb_complist[1]%%$nul*}//$bs}##0#}
+  row=${row//$'\e'\[[0-9;]#m}
+  (( $+_ftb_row_map[$row] )) && row=$_ftb_row_map[$row]
+  entry=${_ftb_compcap[(r)${(b)row}$stx(|*$nul)group$nul$g(|$nul*)]}
+  [[ -n $entry ]] || entry=${_ftb_compcap[(r)${(b)row}$stx*]}
+  () {
+    local -a _ftb_compcap=("$entry")
+    $1
+  } $1
+  plain_first=$(( ! $#reply )) plain_later=1 plain_script='return 0'
+  return 0
+fi
+$1
+(( $#reply < $#_ftb_compcap )) || return 1
+
+# GROUP\1TEXT of the entries with more, then of each row of the list (its text before a prefix or a source
+# changed it), as the preview looks its entry up
+local -A more=()
+keys=("${(@)reply/(#b)(#s)([^$stx]#)$stx*${nul}group$nul(<->)(|$nul*)(#e)/$match[2]$soh$match[1]}")
+keys=("${(@)keys/(#b)(#s)([^$stx]#)$stx*/0$soh$match[1]}")
+flags=("${(@)keys/*/1}")
+more=("${(@)keys:^flags}")
+keys=("${(@)_ftb_complist//$'\e'\[[0-9;]#m}")
+local field="[^$nul]#"
+keys=("${(@)keys/(#b)(#s)(([0-9]$bs)#)${~field}$nul(${~field})$nul*/0$match[1]$soh$match[3]}")
+keys=("${(@)${(@)keys//$bs}/#(#b)0#([0-9]##$soh)/$match[1]}")
+(( $#_ftb_row_map )) &&
+  keys=("${(@)keys/(#b)(#s)([0-9]##$soh)(*)/$match[1]${_ftb_row_map[$match[2]]-$match[2]}}")
+# GROUP\1FLAG
+flags=("${(@)keys/(#m)*/${MATCH%%$soh*}$soh${more[$MATCH]:-0}}")
+(( ${#${(@M)flags:#*${soh}0}} )) || return 1
+
+# a digit for each row: of the whole list, and of each group's rows (all a group switch leaves)
+local all=${(j::)${(@)flags#*$soh}}
+local -a groups=()
+listed=(${(onu)${(@)flags%%$soh*}:#0})
+for g in $listed; do groups+=(${(j::)${(@)${(@M)flags:#$g$soh*}#*$soh}}); done
+[[ $all[1] == 0 ]] && plain_first=1 || plain_first=0
+plain_script="zmodload -F zsh/files b:zf_rm
+[[ \$1 == <-> ]] || return 0
+s=$all g=($groups) h=0 dir=${(qq)tmp_dir}
+# (a page of ftb-info is there instead)
+[[ -s \$dir/info.$$ ]] && return 0
+[[ -r \$dir/header-lines.$$ ]] && h=\$(<\$dir/header-lines.$$)
+[[ -r \$dir/current-group.$$ ]] && s=\$g[\$(<\$dir/current-group.$$)]
+case \${s[\$1+1-h]} in
+  (0) [[ -n \$FZF_PREVIEW_COLUMNS ]] && { : >| \$dir/plain.$$; print hide-preview } ;;
+  (1) [[ -e \$dir/plain.$$ ]] && { zf_rm -f \$dir/plain.$$; [[ -n \$FZF_PREVIEW_COLUMNS ]] || print show-preview } ;;
+esac
+return 0"

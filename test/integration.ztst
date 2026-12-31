@@ -56,6 +56,11 @@
 0:Escape leaves the line as it was
 >LINE:tst :
 
+  keys 'tst ' C-x C-h Tab; shows '*fruit*color*' && keys Escape && gone '*fruit*' && keys C-x C-o && shows '*COLORS:*'
+  print -r -- ${${(M)${(f)"$(outer capture-pane -p)"}:#*COLORS:*}/#*COLORS:/COLORS:}; keys C-l; gone '*COLORS*'
+0:Escape leaves the line's colors (region_highlight) as they were
+>COLORS:0 3 fg=red:
+
   keys 'tst ' Tab; shows '*fruit*color*' && keys C-Space && shows '*\(1\)*' && keys Down C-Space && shows '*\(2\)*' && keys Enter && gone '*fruit*' && line
 0:Ctrl-Space marks two rows, Enter inserts both
 >LINE:tst apple= apricot=:
@@ -124,6 +129,67 @@
 >45 below, two lines
 >170 one line again
 >LINE:wide second-a :
+
+  set_style "':fzf-tab:*' align-descriptions yes"
+  keys 'mix ' Tab; shows '*fourth word*'
+  print -rl -- ${${(M)${(f)"$(outer capture-pane -p)"}:#*word*}//[^a-z -]}
+  keys Escape; gone '*word*'; keys C-u
+  set_style "-d ':fzf-tab:*' align-descriptions"
+0:align-descriptions: every group's descriptions in one column
+> a            -- first word
+> bb           -- second word
+> a-long-name  -- third word
+> c            -- fourth word
+
+  set_style "':fzf-tab:complete:mix:*' fzf-preview 'print see:\$word'"
+  set_style "':fzf-tab:*' fzf-flags '--preview-window=right,50%,<20(down)' --bind=f5:toggle-preview,f6:change-preview-window:down"
+  set_style "':fzf-tab:*' preview-plain only-long"
+  keys 'mix ' Tab; shows '*fourth word*' && gone '*see:*' && print plain: hidden
+  keys Down Down; shows '*see:a-long-name*' && print more: shown
+  keys F6; shows '*third word*see:a-long-name*' && keys Up && gone '*see:*' && keys Down && shows '*third word*see:a-long-name*' && print shown again, below as before
+  keys F5; gone '*see:*' && keys Up Down; command sleep 0.5; gone '*see:*' && print hidden by hand: stays hidden
+  keys F5; shows '*see:a-long-name*'
+  # the first group alone, then the second: the rows are counted in the group
+  keys F2; gone '*third word*' && gone '*see:*' && keys F2 && shows '*see:*' && print by group
+  keys Escape; gone '*word*'; keys C-u
+  set_style "-d ':fzf-tab:*' preview-plain"; set_style "-d ':fzf-tab:*' fzf-flags"; set_style "-d ':fzf-tab:complete:mix:*' fzf-preview"
+0:preview-plain: the preview hides on a row it repeats, and comes back in its layout unless it was hidden by hand
+>plain: hidden
+>more: shown
+>shown again, below as before
+>hidden by hand: stays hidden
+>by group
+
+  set_style "':fzf-tab:complete:mix:*' fzf-preview 'print see:\$word'"
+  set_style "':fzf-tab:*' fzf-flags '--preview-window=right,50%' --bind=f5:toggle-preview,alt-x:last"
+  set_style "':fzf-tab:*' preview-plain only-long"
+  set_style "':fzf-tab:*' help-key f7"; set_style "':fzf-tab:*' debug-key f8"
+  # a plain row: the page opens the window, stays there on the next row, and closes it again
+  keys 'mix ' Tab; shows '*fourth word*' && gone '*see:*'
+  keys F7; shows '*Keys in this list*enter*pick it*' && keys Down && shows '*Keys in this list*' && print keys
+  keys F8; shows '*under the cursor*word*bb*' && gone '*Keys in this*' && print debug
+  keys F8; gone '*under the cursor*' && gone '*see:*' && print plain row: hidden again
+  keys Down; shows '*see:a-long-name*'; keys F7; shows '*Keys in this list*'; keys F7; shows '*see:a-long-name*' && print the preview again
+  # hidden by hand: a page does not leave it open
+  keys F5; gone '*see:*'; keys F8; shows '*under the cursor*'; keys F8; gone '*under the*' && gone '*see:*' && print hidden by hand: still hidden
+  keys Escape; gone '*word*'; keys C-u
+  # a long list opens at once, with its first row looked at alone
+  set_style "':fzf-tab:complete:many:*' fzf-preview 'print see:\$word'"; set_style "':fzf-tab:*' preview-plain but-first"
+  keys 'many ' Tab; shows '*1201/1201*' && gone '*see:*' && command sleep 1 && keys Down && shows '*see:1001*' && keys Up && gone '*see:*' && print a long list
+  keys Escape; gone '*1201*'; keys C-u; set_style "-d ':fzf-tab:complete:many:*' fzf-preview"
+  # a list without a preview has the pages too
+  set_style "-d ':fzf-tab:complete:mix:*' fzf-preview"; set_style "-d ':fzf-tab:*' preview-plain"
+  keys 'mix ' Tab; shows '*fourth word*' && keys F8 && shows '*under the cursor*' && keys F8 && gone '*under the*' && print no preview: page
+  keys Escape; gone '*word*'; keys C-u
+  set_style "-d ':fzf-tab:*' fzf-flags"; set_style "-d ':fzf-tab:*' help-key"; set_style "-d ':fzf-tab:*' debug-key"
+0:help-key, debug-key: a page in the preview window, and what was there before
+>keys
+>debug
+>plain row: hidden again
+>the preview again
+>hidden by hand: still hidden
+>a long list
+>no preview: page
 
 %clean
 

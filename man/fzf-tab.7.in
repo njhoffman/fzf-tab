@@ -175,6 +175,8 @@ zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af | #5f87af' \
 @@
 @default-color
 @prefix
+@align-descriptions
+A name longer than the column (a third of the terminal, at most 40, with `yes`) pushes its own description.
 @description-prefix
 @description-style
 @description-prefix-style
@@ -185,12 +187,25 @@ It reads paths, one per line. ICON<TAB>NAME lines color the name too.
 .SS "Preview"
 @fzf-preview
 See PREVIEW below.
+@preview-plain
+The function sees the list in `$_ftb_compcap` (entries of TEXT, `\2`, then NUL-separated names and values:
+`group`, `tag`, `realdir` for a file, `word` last), `$_ftb_groups` and `$_ftb_curcontext`, and sets `reply` to the entries
+whose preview says more than the row. On the other rows the preview hides, and it is back, in the layout
+it had, on the next row that has more, unless a key of yours hid it.
+@@CODE
+files-only() { reply=("${(@M)_ftb_compcap:#*realdir*}") }
+zstyle ':fzf-tab:*' preview-plain files-only
+@@
 @preview-fit-header
 For a preview sized in percent. fzf reads the rule again on every resize.
 @@CODE
 zstyle ':fzf-tab:*' fzf-flags '--preview-window=right,50%,<40(down,30%)'
 zstyle ':fzf-tab:*' preview-fit-header yes
 @@
+@help-key
+@debug-key
+Pressed again, the row's preview is back. The help leaves out fzf's own defaults, and takes a description from
+the comment above a `--bind` in the file FZF_DEFAULT_OPTS_FILE names (`# preview: scroll up`).
 @preview-dump
 The files are in `$ftb_dump_aliases`, `$ftb_dump_functions` and `$ftb_dump_parameters`,
 NUL-separated records.

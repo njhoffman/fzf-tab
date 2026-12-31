@@ -1,0 +1,288 @@
+#!/hint/zsh
+# ftb-info PID DIR: the page info.PID names, in the preview's shell after its variables are set (-ftb-preview.tpl):
+#   keys    the keys of this list that are not fzf's own: fzf-tab's, then those of fzf's options file,
+#           $FZF_DEFAULT_OPTS and fzf-flags, with what they do
+#   debug   the row, the completion, the list, the preview, the zstyles in force, fzf and the files
+# info-data.PID (-ftb-fzf) has what only the completing shell knows. NO_COLOR: plain text, the same layout.
+
+emulate -L zsh -o extended_glob
+zmodload -F zsh/stat b:zstat 2>/dev/null
+local _i_pid=$1 _i_dir=$2 page REPLY
+integer cols=${FZF_PREVIEW_COLUMNS:-80}
+local -a i_own i_binds i_words i_zstyles i_list i_groups i_group_colors
+local i_opts_file= i_home= i_version= i_preview= i_placement=
+[[ -r $_i_dir/info-data.$_i_pid ]] && . $_i_dir/info-data.$_i_pid
+page=$(<$_i_dir/info.$_i_pid)
+
+local rule='─' more='…'
+(( $#rule == 1 )) || rule=- more=.
+local r=$'\e[0m' head=$'\e[1;38;5;75m' cap=$'\e[1;38;5;252;48;5;237m' dim=$'\e[38;5;244m' label=$'\e[38;5;110m' \
+  value=$'\e[38;5;252m' num=$'\e[38;5;179m' path_c=$'\e[38;5;114m' ok=$'\e[38;5;114m' bad=$'\e[38;5;203m'
+[[ -n ${NO_COLOR-} ]] && r= head= cap= dim= label= value= num= path_c= ok= bad=
+
+# title NAME [NOTE]: a section's heading, a dim note, a line to the edge
+title() {
+  local text="$1${2:+  $2}"
+  integer left=$(( cols - ${(m)#text} - 3 ))
+  (( left < 0 )) && left=0
+  print -r -- "$head$1$r${2:+  $dim$2$r} $dim${(pl:left::$rule:):-}$r"
+}
+
+# ---- keys ----
+
+# bind_split SPEC: --bind's KEY[,KEY]:ACTIONS[,...] in reply, as KEY ACTIONS pairs. An action's argument in
+# ( ) ends, as fzf reads it, at the first ) before a + or , or the end; one after a : takes the rest
+bind_split() {
+  local rest=$1 key keys actions arg
+  reply=()
+  while [[ -n $rest ]]; do
+    if [[ $rest == (#b)(,|:)(:|,[^:]#:)* && $match[1] == [,:] && $rest[2] == : ]]; then
+      keys=$rest[1] rest=${rest[3,-1]}
+    else
+      [[ $rest == *:* ]] || return 0
+      keys=${rest%%:*} rest=${rest#*:}
+    fi
+    actions=
+    while [[ -n $rest ]]; do
+      if [[ $rest == (#b)(+|)([a-z0-9-]##)\(* ]]; then
+        actions+=$match[1]$match[2]
+        rest=${rest#$match[1]$match[2]}
+        # (the shortest: # and not ##)
+        arg=${(M)rest#*\)([+,]|(#e))}
+        [[ -n $arg ]] || { actions+=$rest rest=; break }
+        [[ $arg == *[+,] && $arg != *\) ]] && arg=${arg[1,-2]}
+        actions+=$arg rest=${rest[$#arg+1,-1]}
+      elif [[ $rest == (#b)(+|)([a-z0-9-]##):* ]]; then
+        actions+=$rest rest=
+      else
+        arg=${(M)rest##(+|)[^,+]#}
+        actions+=$arg rest=${rest[$#arg+1,-1]}
+      fi
+      [[ $rest == +* ]] || break
+    done
+    rest=${rest#,}
+    for key in ${(s:,:)${keys/#%,/COMMA}}; do reply+=("${key/#%COMMA/,}" "$actions"); done
+  done
+}
+
+# keyname KEY: as it is on the keyboard, in REPLY
+keyname() {
+  REPLY=$1
+  case $1 in
+    (' '|space) REPLY=space ;;
+    (btab) REPLY=shift-tab ;;
+    (bspace|bs) REPLY=backspace ;;
+    (ctrl-bspace|ctrl-bs) REPLY=ctrl-backspace ;;
+    (esc) REPLY=escape ;;
+  esac
+}
+
+# says ACTIONS: what they do in words, when each is known, else the actions, in REPLY
+typeset -gA action_words=(
+  accept "accept the row" abort "close the list" top "to the first row" first "to the first row" last "to the last row"
+  up "up a row" down "down a row" page-up "up a page" page-down "down a page" half-page-up "up half a page"
+  half-page-down "down half a page" up-match "to the match above" down-match "to the match below"
+  toggle "mark or unmark the row" toggle-all "mark the others" select-all "mark all" deselect-all "unmark all"
+  toggle-down "mark, then down" toggle-up "mark, then up" toggle-in "mark, then in" toggle-out "mark, then out"
+  toggle-preview "show or hide the preview" preview-up "preview up a line" preview-down "preview down a line"
+  preview-page-up "preview up a page" preview-page-down "preview down a page" preview-top "preview to the top"
+  preview-bottom "preview to the end" preview-half-page-up "preview up half a page"
+  preview-half-page-down "preview down half a page" toggle-preview-wrap "wrap the preview's lines"
+  toggle-wrap "wrap the rows" toggle-sort "sort on or off" toggle-raw "show the rows that do not match"
+  toggle-track "follow the row" clear-query "clear the query" backward-kill-word "delete a word"
+  unix-line-discard "delete to the start" kill-line "delete to the end" offset-up "scroll up" offset-down "scroll down"
+  clear-screen "draw again" jump "jump to a row" print-query "insert the query"
+  change-preview-window "the preview's next layout" become "open in place of the list" reload "read the list again"
+  'backward-delete-char/eof' "delete a character, or close"
+)
+says() {
+  local part
+  local -a out=()
+  if [[ $1 == *\(* || $1 == *:* ]]; then
+    part=${1%%[\(:]*}
+    [[ -n ${action_words[$part]-} && $1 != *\)+* ]] && REPLY=${action_words[$part]} || REPLY=$1
+    return
+  fi
+  for part in ${(s:+:)1}; do
+    [[ $part == offset-middle ]] && continue
+    [[ -n ${action_words[$part]-} ]] || { REPLY=$1; return }
+    out+=(${action_words[$part]})
+  done
+  REPLY=${(j:, then :)out}
+}
+
+# show_keys TITLE NOTE KEY DESCRIPTION...: a section, keys with one description on one line, in as many
+# columns as fit
+show_keys() {
+  local title=$1 note=$2 key about REPLY sep=$'\1' between=" $r $cap "
+  local -a order=() names
+  local -A of=()
+  shift 2
+  (( $# )) || return 0
+  for key about in "$@"; do
+    keyname $key
+    (( $+of[$about] )) || order+=("$about")
+    of[$about]+=$REPLY$sep
+  done
+  integer kw=0 w i per cell_w
+  for about in "${(@)order}"; do
+    # (each key has a blank on both sides, and one before the next)
+    names=("${(@ps:$sep:)${of[$about]%$sep}}")
+    w=$(( ${#${(j::)names}} + 3 * $#names - 1 ))
+    (( w > kw )) && kw=$w
+  done
+  per=$(( cols / (kw + 36) )); (( per < 1 )) && per=1
+  cell_w=$(( cols / per ))
+  title $title $note
+  local plain line=
+  for (( i = 1; i <= $#order; i++ )); do
+    about=$order[i] key= plain=
+    names=("${(@ps:$sep:)${of[$about]%$sep}}")
+    key="$cap ${(pj:$between:)names} $r" plain=" ${(j:   :)names} "
+    about=${about//$'\n'/ }
+    w=$(( cell_w - kw - 5 )); (( w < 8 )) && w=8
+    (( $#about > w )) && about="${about[1,w-1]}$more"
+    line+="  $key${(l:$(( kw - $#plain )):):-}  $value$about$r"
+    if (( i % per == 0 || i == $#order )); then
+      print -r -- $line
+      line=
+    else
+      line+=${(l:$(( w - $#about + 1 )):):-}
+    fi
+  done
+  print
+}
+
+page_keys() {
+  local spec key actions line about section text src
+  local -a list=() move=() mark=() prev=() query=() other=() reply=() pairs=()
+  local -A described=() place=() seen=()
+  # the comment above a --bind in the options file says what it does, as `# group: text` or text
+  about=
+  [[ -n $i_opts_file && -r $i_opts_file ]] && for line in "${(@f)$(<$i_opts_file)}"; do
+    if [[ $line == \#[[:space:]]#(#b)([[:alnum:]]*) ]]; then
+      about=$match[1]
+    elif [[ $line == [[:space:]]#--bind[=[:space:]]##* ]]; then
+      text=${${line##[[:space:]]#--bind[=[:space:]]##}#[\'\"]}
+      key=${text%%:*}
+      [[ -n $about ]] && described[$key]=$about
+      about=
+    else
+      about=
+    fi
+  done
+  print -r -- "$head""Keys in this list$r  $dim""fzf-tab $i_version$r"$'\n'
+  show_keys fzf-tab "" "${(@)i_own}"
+  # each key's last binding is the one in force; fzf-tab's --expect keys and its groups come first
+  for key about in "${(@)i_own}"; do seen[$key]=1; done
+  for spec in "${(@Oa)i_binds}"; do
+    bind_split $spec
+    pairs=()
+    for key actions in "${(@)reply}"; do pairs=("$key" "$actions" "${(@)pairs}"); done
+    for key actions in "${(@)pairs}"; do
+      (( $+seen[$key] )) && continue
+      seen[$key]=1
+      # (events, and what fzf does without being told)
+      [[ $key == (start|load|resize|result|result-final|change|focus|multi|one|zero|jump|jump-cancel|click-header|click-footer|every\(*|backward-eof) ]] && continue
+      [[ "$key:$actions" == (up:up|down:down|enter:accept|esc:abort|ctrl-c:abort|tab:toggle+down|btab:toggle+up|ctrl-j:down|ctrl-k:up|ctrl-h:backward-delete-char|bspace:backward-delete-char|ctrl-w:unix-word-rubout|ctrl-u:unix-line-discard) ]] && continue
+      about=${described[$key]-} section=
+      [[ $about == (#b)([[:alpha:]]##):[[:space:]]##(*) ]] && { section=$match[1] about=$match[2] }
+      says $actions
+      [[ -z $about || $REPLY != "$actions" ]] && about=$REPLY
+      case $section:$actions in
+        (preview:*|*:*preview*) prev=("$key" "$about" "${(@)prev}") ;;
+        (*:*toggle(|-all|-down|-up|-in|-out)(|+*)|*:*select-all*) mark=("$key" "$about" "${(@)mark}") ;;
+        (*:*(query|kill|delete|discard|word|char)*) query=("$key" "$about" "${(@)query}") ;;
+        (*:(up|down|top|first|last|page-*|half-page-*|offset-*|jump*)*) move=("$key" "$about" "${(@)move}") ;;
+        (*) other=("$key" "$about" "${(@)other}") ;;
+      esac
+    done
+  done
+  show_keys Rows "" "${(@)move}"
+  show_keys Marks "" "${(@)mark}"
+  show_keys Query "" "${(@)query}"
+  show_keys Preview "" "${(@)prev}"
+  show_keys Other "" "${(@)other}"
+}
+
+# ---- debug ----
+
+# row NAME VALUE: a value cut to the width, colored by what it looks like
+row() {
+  local v=${(V)2} c=$value
+  integer w=$(( cols - 30 )); (( w < 10 )) && w=10
+  (( ${(m)#v} > w )) && v="${v[1,w-1]}$more"
+  case $2 in
+    ('') v=- c=$dim ;;
+    (/*|\~/*) c=$path_c ;;
+    (<->(|.<->)(|[[:space:]]*)) c=$num ;;
+    (yes*|on) c=$ok ;;
+    (no|off|none) c=$dim ;;
+    (*not\ found*|*error*) c=$bad ;;
+  esac
+  print -r -- "  $label${(r:26:)1}$r $c$v$r"
+}
+
+page_debug() {
+  local k v f g nul=$'\0'
+  local -A entry=()
+  integer i total=0
+  print -r -- "$head""fzf-tab $i_version$r  $dim${ftb_context-}$r"$'\n'
+
+  title Row "the one under the cursor"
+  row word "${word-}"
+  row shown "${${${desc-}//$'\e'\[[0-9;]#m}//[[:space:]]##/ }"
+  row group "${${group-}//$'\e'\[[0-9;]#m}"
+  row "zsh tag" "${ftb_tag-}"
+  [[ -n ${realpath-} ]] && row file "$realpath"
+  # (ctxt: the row's entry, from the preview's own setup)
+  entry=("${(@kv)ctxt}")
+  for k in ${(ok)entry}; do
+    # (< marks an entry's start)
+    [[ $k == (word|group|tag|context|realdir|\<) || -z ${entry[$k]} ]] && continue
+    row $k "${${entry[$k]}//$'\1'/ }"
+  done
+  row "fzf's row" "${${${_ftb_row-}//$'\e'\[[0-9;]#m}//[[:space:]]##/ }"
+  print
+
+  title Completion
+  row context "${ftb_context-}"
+  row words "${(j: :)${(q+)words}}"
+  row "current word" "${ftb_current-}"
+  for k v in "${(@)i_list}"; do row $k "$v"; done
+  print
+
+  title Groups "$#i_groups, with their rows"
+  for (( i = 1; i <= $#i_groups; i++ )); do
+    total=${#${(@M)_ftb_compcap:#*${nul}group${nul}$i(|$nul*)}}
+    print -r -- "  ${r:+${i_group_colors[i]-}}${(r:30:)i_groups[i]}$r $num$total$r${${_ftb_row_srcs[i]-}:+  $dim${_ftb_row_srcs[i]}$r}"
+  done
+  print
+
+  title Preview
+  row command "$i_preview"
+  row size "${FZF_PREVIEW_COLUMNS-} x ${FZF_PREVIEW_LINES-}"
+  row "row source" "${ftb_row_source-}"
+  print
+
+  title Zstyles "those set for this list, :fzf-tab:${ftb_context-}"
+  for k v in "${(@)i_zstyles}"; do row $k "$v"; done
+  print
+
+  title fzf "as this preview gets it"
+  row version "$(fzf --version 2>/dev/null)"
+  for k in ${(ok)parameters[(I)FZF_*]}; do
+    [[ $parameters[$k] == *export* && $k != (FZF_DEFAULT_OPTS|FZF_PREVIEW_LABEL) ]] && row $k "${${(P)k}//$'\e'\[[0-9;]#m}"
+  done
+  print
+
+  title Files "$_i_dir"
+  for f in $_i_dir/*.$_i_pid(N); do
+    local -a size=()
+    zstat -A size +size -- $f 2>/dev/null
+    row ${f:t:r} "${size[1]-} bytes"
+  done
+}
+
+page_$page
+return 0

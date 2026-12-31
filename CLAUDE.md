@@ -40,6 +40,8 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
   `-ftb-row-displays`, `-ftb-complist-display` and, a row at a time, `-ftb-complist-display-rows`.
   `ftb-tmux-popup` does the same with `-ftb-popup-*`. Open shells load `lib/helpers/` files at their next Tab,
   so a new helper needs an `autoload` where it is called when it is missing.
+- `lib/ftb-info`: the pages of `help-key` and `debug-key`, run by the preview (`lib/helpers/-ftb-info-data` writes
+  what only the completing shell knows); `lib/ftb-info-key`: what the keys do.
 - `data/`: tables, not code: `zstyles.tsv`, `compstyles.tsv`. `lib/zstyles.tsv` is a link for fzx.
 - `scripts/`: the public commands, which `just install` links into `~/.local/bin`: `ftb-fzf` (the
   fork's fzf wrapper), `ftb-tmux-popup` (the tmux popup), both also autoloaded functions, and

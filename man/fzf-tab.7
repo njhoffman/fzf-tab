@@ -274,6 +274,10 @@ The color of a group with none of its own.
 \fBprefix\fR \fR(text; default: · )
 The text before every row (with a descriptions format).
 .TP
+\fBalign\-descriptions\fR \fR(text; default: no; fork)
+The descriptions of all groups in one column (a number: at most that far right).
+A name longer than the column (a third of the terminal, at most 40, with \fByes\fR) pushes its own description.
+.TP
 \fBdescription\-prefix\fR \fR(text; default: \-\- ; fork)
 The separator before a row's description.
 .TP
@@ -298,6 +302,20 @@ It reads paths, one per line. ICON<TAB>NAME lines color the name too.
 The preview, run for the highlighted row.
 See PREVIEW below.
 .TP
+\fBpreview\-plain\fR \fR(text; fork)
+A function that puts the rows with a preview worth showing in reply; on the others it hides.
+The function sees the list in \fB$_ftb_compcap\fR (entries of TEXT, \fB\e2\fR, then NUL\-separated names and values:
+\fBgroup\fR, \fBtag\fR, \fBrealdir\fR for a file, \fBword\fR last), \fB$_ftb_groups\fR and \fB$_ftb_curcontext\fR, and sets \fBreply\fR to the entries
+whose preview says more than the row. On the other rows the preview hides, and it is back, in the layout
+it had, on the next row that has more, unless a key of yours hid it.
+.PP
+.RS 4
+.EX
+files\-only() { reply=("${(@M)_ftb_compcap:#*realdir*}") }
+zstyle ':fzf\-tab:*' preview\-plain files\-only
+.EE
+.RE
+.TP
 \fBpreview\-fit\-header\fR \fR(yes or no; default: no; fork)
 fzf\-flags' <N(...) preview layout also where the group names would not fit on one line beside the preview.
 For a preview sized in percent. fzf reads the rule again on every resize.
@@ -308,6 +326,14 @@ zstyle ':fzf\-tab:*' fzf\-flags '\-\-preview\-window=right,50%,<40(down,30%)'
 zstyle ':fzf\-tab:*' preview\-fit\-header yes
 .EE
 .RE
+.TP
+\fBhelp\-key\fR \fR(a key; fork)
+The key that shows the keys in force in the preview, and the row's preview again.
+.TP
+\fBdebug\-key\fR \fR(a key; fork)
+The key that shows what the list was made from in the preview: the row, zstyles, fzf's state.
+Pressed again, the row's preview is back. The help leaves out fzf's own defaults, and takes a description from
+the comment above a \fB\-\-bind\fR in the file FZF_DEFAULT_OPTS_FILE names (\fB# preview: scroll up\fR).
 .TP
 \fBpreview\-dump\fR \fR(words; fork)
 What the preview gets dumped from the shell.

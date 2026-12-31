@@ -7,6 +7,23 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.112] - 2026-12-31
+
+### Added
+
+- `help-key`: a key that shows the keys in force in the preview window, by what they do: fzf-tab's own and those
+  of fzf's options that are not fzf's defaults. A comment above a `--bind` in fzf's options file describes it.
+- `debug-key`: a key that shows what the list was made from there: the row and its match, the completion, the
+  groups with their rows, the preview, the zstyles set for the list, fzf's state and the temporary files.
+- `preview-plain`: a function names the rows whose preview has more than the row itself. The preview hides on
+  the others and comes back on the next row that has more, in the layout it had, unless it was hidden by hand.
+- `align-descriptions`: the descriptions of all groups start in one column.
+
+### Fixed
+
+- The command line keeps its syntax colors when the list is closed without a pick.
+
+
 ## [1.3.0+nj.111] - 2026-12-31
 
 ### Added

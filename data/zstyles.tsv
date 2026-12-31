@@ -11,10 +11,12 @@
 # none. ORIGIN: upstream (Aloxaf's) or fork.
 accept-line	key	-	-	the key that accepts the pick and runs the command line	upstream
 active-group-style	any	bold italic underline reverse none	bold	the active group's name in the header after a group switch	upstream
+align-descriptions	text	yes no	no	the descriptions of all groups in one column (a number: at most that far right)	fork
 back-trigger	keys	-	-	keys that close the list, take the line back a word and list there	fork
 combine-switches	one	long short yes no	-	a switch's short and long forms with the same description in one row, inserting the long or the short one (default: long with split-switches, else no)	fork
 continuous-trigger	keys	-	/	keys that accept the pick and complete again	upstream
 debug-command	command	-	-	a command run instead of fzf (tests)	upstream
+debug-key	key	-	-	the key that shows what the list was made from in the preview: the row, zstyles, fzf's state	fork
 default-color	style	-	-	the color of a group with none of its own	upstream
 desc-log	path	-	-	a file each group's rows without a description are added to, per command	fork
 description-prefix	text	-- 	-- 	the separator before a row's description	fork
@@ -45,6 +47,7 @@ group-log	path	-	-	a file each list's group names and command are added to	fork
 group-order	list	-	*command* (*option*|*switch*|*flag*) * (*file*|*director*|*path*) *example*	group patterns in the order their groups are listed	fork
 group-row-source	map	-	-	PATTERN COMMAND pairs: a matching group shows the rows COMMAND prints	fork
 group-row-source-timeout	number	-	2	seconds a group-row-source COMMAND may run	fork
+help-key	key	-	-	the key that shows the keys in force in the preview, and the row's preview again	fork
 list-cache	text	-	-	a function that can load a saved list instead of completing, and save a new one	fork
 module-rebuild	one	auto ask no	auto	-	a C module that is out of date: build it in the background for the next shell, ask, or leave it (set before fzf-tab loads)	fork
 placement-cycle	key	-	-	the key that reopens the list in the next placement	fork
@@ -64,6 +67,7 @@ prefix	text	· 	· 	the text before every row (with a descriptions format)	upstr
 preview-colors	map	-	-	ROLE STYLE pairs for the preview's colors ($ftb_preview_colors)	fork
 preview-dump	list	aliases functions parameters	-	what the preview gets dumped from the shell	fork
 preview-fit-header	bool	-	no	fzf-flags' <N(...) preview layout also where the group names would not fit on one line beside the preview	fork
+preview-plain	text	-	-	a function that puts the rows with a preview worth showing in reply; on the others it hides	fork
 print-query	key	-	alt-enter	the key that inserts the query instead of a pick	upstream
 prompt-group-color	bool	-	no	the prompt in the color of the highlighted row's group	fork
 prompt-group-label	bool	-	no	the highlighted row's group name before the prompt	fork

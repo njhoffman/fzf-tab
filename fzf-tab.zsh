@@ -278,7 +278,8 @@ builtin unalias -m '[^+]*'
   -ftb-combine-switches  # combine-switches: `-h` and `--help` in one row
   -ftb-order-groups      # group-order: commands, options, the rest, files
   # (a shell from before this was split off does not have it yet)
-  (( $+functions[-ftb-mark-same] )) || autoload -Uz -- -ftb-mark-same
+  (( $+functions[-ftb-align-descriptions] )) || autoload -Uz -- -ftb-mark-same -ftb-align-descriptions
+  -ftb-align-descriptions # align-descriptions: every group's descriptions in one column
   -ftb-mark-same         # words of a group with the same text: a row each
   -ftb-generate-complist # sets `_ftb_complist`
   # group-log FILE: the group names met, for a color editor (-ftb-log-groups)
@@ -545,6 +546,9 @@ fzf-tab-complete() {
     local _ftb_choices=() _ftb_choice_groups=() _ftb_compcap=() _ftb_finish=0
     # group-row-source: a row's shown text (without colors) -> the row's own text
     local -A _ftb_row_map=()
+    # the line and its colors as they are now, for a list closed with nothing picked
+    local _ftb_line=$BUFFER
+    local -a _ftb_highlight=("${(@)region_highlight}")
     _ftb_continue=0
     local IN_FZF_TAB=1
     {
@@ -559,6 +563,9 @@ fzf-tab-complete() {
     } always {
       IN_FZF_TAB=0
     }
+    # zsh takes the word out and puts it back, which leaves its region_highlight entries empty; a syntax
+    # highlighter sees the line it colored last and does not do it again
+    [[ $BUFFER == "$_ftb_line" ]] && region_highlight=("${(@)_ftb_highlight}")
     if (( _ftb_continue )); then
       # A space accepts the selection as an argument: after a directory (which
       # zsh leaves as `dir/` to go on into), move on to the next argument.
