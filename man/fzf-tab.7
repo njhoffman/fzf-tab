@@ -40,6 +40,25 @@ Accept the pick and complete again, for a deep path (\fBcontinuous\-trigger\fR).
 .TP
 \fBAlt\-Enter\fR
 Insert the query instead of a pick (\fBprint\-query\fR).
+.PP
+Off until their zstyle is set (fork):
+.TP
+Backspace, with an empty query
+Edit the part of the command line being completed (\fBprefix\-edit\fR, \fBprefix\-edit\-key\fR). There Enter lists its
+completions, Esc goes back to the list, and \fBprint\-query\fR\&'s key closes the list and keeps the edited text.
+.TP
+\fBhelp\-key\fR, \fBdebug\-key\fR
+Show the keys in force, or what the list was made from, in the preview window. F1 and F2 are free for them only when
+\fBswitch\-group\fR has other keys.
+.TP
+\fBback\-trigger\fR
+Go back a word, and complete there.
+.TP
+\fBprefix\-mode\-key\fR
+List again with, or without, the typed word as part of the prefix (\fBprefix\-mode\fR).
+.TP
+\fBplacement\-toggle\fR, \fBplacement\-cycle\fR
+Open the list elsewhere: in the terminal, a popup, a split or a float.
 .SH COMMANDS
 Functions the plugin defines in the shell.
 .TP
@@ -50,7 +69,7 @@ Turn fzf\-tab on, or off and Tab back to what it was.
 Either of the two. It is a widget too.
 .TP
 \fBbuild\-fzf\-tab\-module\fR
-Build the C module that colors file rows, for long lists. It is loaded from the next shell on, and kept
+Build the C module that colors file rows and sorts the list, for long lists. It is loaded from the next shell on, and kept
 up to date (\fBmodule\-rebuild\fR). An argument is the zsh version to build with.
 .PP
 Widgets, for \fBbindkey\fR: \fBfzf\-tab\-complete\fR (what Tab runs), \fBtoggle\-fzf\-tab\fR, and \fBfzf\-tab\-debug\fR,

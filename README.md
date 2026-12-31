@@ -101,6 +101,8 @@ Available keybindings:
   the first name in the header, is every group's rows, as the list opens, and a stop between the last
   group and the first; `group-all no` takes it out)
 
+- <kbd>Alt</kbd>+<kbd>Enter</kbd>: insert the query instead of a match, can be configured by `print-query` tag
+
 - <kbd>/</kbd>: trigger continuous completion (useful when completing a deep path), can be configured by `continuous-trigger` tag (one key or several; a space accepts the selection as an argument and completes the next one)
 
 Available commands:
@@ -178,7 +180,8 @@ For more information, please see [Wiki#Configuration](https://github.com/Aloxaf/
 
 This fork (`njhoffman/fzf-tab`) adds these zstyles to upstream's; see CHANGELOG.md for when.
 `data/zstyles.tsv` lists every zstyle fzf-tab reads, upstream's and the fork's, with its kind,
-values, default and a summary (fzx's settings mode reads it; a test keeps it complete).
+values, default and a summary (fzx's settings mode reads it; a test keeps it complete). `man fzf-tab` describes
+them all, also upstream's that have no example here (`query-string`, `show-group`, `disabled-on`, ...).
 
 Continuous completion:
 
@@ -510,6 +513,7 @@ zstyle ':fzf-tab:*' preview-fit-header yes
 # fzf's defaults (a comment above a --bind in fzf's options file describes it), and what the list was made
 # from: the row's match, context, groups, the zstyles set for it, fzf's state (and as text, for a bug report:
 # the page's last line names the file)
+# F1 and F2 are switch-group's default keys: to use them here, give switch-group others
 zstyle ':fzf-tab:*' help-key f1
 zstyle ':fzf-tab:*' debug-key f2
 # no preview when every match has one of these completion tags (patterns; untagged for matches without one). Default: none
@@ -553,6 +557,7 @@ By default, fzf-tab applies the colors of the `list-colors` tag with zsh code, p
 
 However, that is slow if you have too many files to colorize.
 fzf-tab is shipped with a binary module to speed up this process.
+In this fork it sorts the list too: 10,000 rows in about 70 ms, where the zsh code takes over a second.
 
 To build it, you need a C compiler, `make`, `autoconf`, `git`, and a terminal library such as ncurses with its development headers.
 (The patches zsh 5.9 needs are in this fork, under `modules/patches`.)

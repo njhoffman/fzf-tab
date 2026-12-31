@@ -27,6 +27,10 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
 - `test/integration.ztst`: end to end, a real zsh, fzf and tmux (servers of their own, on sockets in
   `/tmp/ftbi.*`), typed into with `send-keys`; `integration.zshrc` is that shell's. What fzf prints or
   strips shows only here.
+- `test/parallel.zsh` is `just test-fast`, `test/zsh-versions.zsh` (with its Dockerfile) `just test-zsh VERSION...`.
+  A test must pass whatever the machine's load: measure CPU time, not wall-clock time, and do not expect the
+  `line:` comptest may print between two rounds.
+- `.github/workflows/`: CI, on Linux, macOS and old zsh versions (`linux.yaml`, `macos.yaml`, `zsh.yaml`).
 - `zsh -n fzf-tab.zsh lib/helpers/<file>`: syntax check of one file (`just lint` checks them all).
 
 ## Layout
@@ -47,8 +51,9 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
   fork's fzf wrapper), `ftb-tmux-popup` (the tmux popup), both also autoloaded functions, and
   `ftb-zstyles` (the zstyle checker: `data/zstyles.tsv` and, for `:completion:`, `data/compstyles.tsv`).
 - `man/`: `fzf-tab.7` is written by `just man` from `fzf-tab.7.in` and `data/zstyles.tsv`. A new zstyle
-  needs a `@NAME` line in the `.in`; a test fails when the page is out of date.
-- `modules/`: the optional C module (`build-fzf-tab-module`); `modules/patches/VERSION/`: what a zsh source needs
+  needs a `@NAME` line in the `.in`; a test fails when the page is out of date. After a change to `ftb-zstyles`'
+  switches, `just install` again: its man page and completions are copies, not links.
+- `modules/`: the optional C module (`build-fzf-tab-module`: file colors, list sorting); `modules/patches/VERSION/`: what a zsh source needs
   to build. `lib/helpers/-ftb-module-rebuild` builds it in the background when `fzftab.c` is newer or zsh
   changed: after an edit to `fzftab.c`, the next new shell does it.
 - `README` (not tracked, `.gitignore`): the man page zinit's z-a-man annex generates from

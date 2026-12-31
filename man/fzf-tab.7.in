@@ -36,6 +36,25 @@ Accept the pick and complete again, for a deep path (`continuous-trigger`).
 .TP
 `Alt-Enter`
 Insert the query instead of a pick (`print-query`).
+.PP
+Off until their zstyle is set (fork):
+.TP
+Backspace, with an empty query
+Edit the part of the command line being completed (`prefix-edit`, `prefix-edit-key`). There Enter lists its
+completions, Esc goes back to the list, and `print-query`'s key closes the list and keeps the edited text.
+.TP
+`help-key`, `debug-key`
+Show the keys in force, or what the list was made from, in the preview window. F1 and F2 are free for them only when
+`switch-group` has other keys.
+.TP
+`back-trigger`
+Go back a word, and complete there.
+.TP
+`prefix-mode-key`
+List again with, or without, the typed word as part of the prefix (`prefix-mode`).
+.TP
+`placement-toggle`, `placement-cycle`
+Open the list elsewhere: in the terminal, a popup, a split or a float.
 .SH COMMANDS
 Functions the plugin defines in the shell.
 .TP
@@ -46,7 +65,7 @@ Turn fzf-tab on, or off and Tab back to what it was.
 Either of the two. It is a widget too.
 .TP
 `build-fzf-tab-module`
-Build the C module that colors file rows, for long lists. It is loaded from the next shell on, and kept
+Build the C module that colors file rows and sorts the list, for long lists. It is loaded from the next shell on, and kept
 up to date (`module-rebuild`). An argument is the zsh version to build with.
 .PP
 Widgets, for `bindkey`: `fzf-tab-complete` (what Tab runs), `toggle-fzf-tab`, and `fzf-tab-debug`,
