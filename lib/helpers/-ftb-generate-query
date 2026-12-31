@@ -48,6 +48,14 @@ for qtype in $query_string; do
         prefix[$#MATCH/2+1,-1]=()
       done
     fi
+    # outside a UTF-8 locale a character is a byte: no part of one at the end
+    () {
+      setopt localoptions extendedglob no_multibyte
+      local more=[$'\x80'-$'\xbf']
+      tmp=${tmp%[$'\xc2'-$'\xf4']}
+      tmp=${tmp%[$'\xe0'-$'\xf4']${~more}}
+      tmp=${tmp%[$'\xf0'-$'\xf4']${~more}${~more}}
+    }
   elif [[ $qtype == input ]]; then
     local fv=${_ftb_compcap[1]#*$'\2'}
     local -A v=("${(@0)fv}")

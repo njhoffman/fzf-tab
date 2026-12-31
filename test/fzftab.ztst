@@ -3352,7 +3352,7 @@
   comptesteval "zstyle -d ':fzf-tab:*' query-string"
   # the common prefix of names a pattern could misread, and rows without one (the typed word)
   local names
-  for names in "'a\\b1' 'a\\b22' 'a\\b'" "'~x[1' '~x[2'" "'(p*q' '(p*r' '(p*'" "日本語 日本 日木" "ab b"; do
+  for names in "'a\\b1' 'a\\b22' 'a\\b'" "'~x[1' '~x[2'" "'(p*q' '(p*r' '(p*'" "日本語 日本 日木" "éa éb" "x😀 x😁" "ab b"; do
     comptesteval "_tst() { local -a d=($names); compadd -d d -- \${(@)d/(#m)*/w\$((++n))} }; typeset -i n=0"
     comptest $'\C-utst w\t' | grep QUERY
   done
@@ -3366,6 +3366,8 @@
 >QUERY:{~x[}
 >QUERY:{(p*}
 >QUERY:{日}
+>QUERY:{é}
+>QUERY:{x}
 >QUERY:{w}
 
   : > dis1.txt; : > dis2.txt

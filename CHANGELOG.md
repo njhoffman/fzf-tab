@@ -7,6 +7,12 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.113] - 2026-12-31
+
+### Fixed
+
+- Outside a UTF-8 locale the query no longer starts with part of a character the rows' names have in common.
+
 ## [1.3.0+nj.112] - 2026-12-31
 
 ### Added
