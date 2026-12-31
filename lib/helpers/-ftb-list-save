@@ -1,0 +1,24 @@
+#!/hint/zsh
+# -ftb-list-save FILE: write the list just built, with all that showing it and applying a pick
+# need, for -ftb-list-load. For a list-cache function's put; false when it cannot be written.
+#
+# FILE is one string split at \36 (a record separator no row may hold): a mark, fzf-tab's version of
+# this layout, then each array as its length and its elements.
+
+emulate -L zsh -o extended_glob
+zmodload -F zsh/files b:zf_mv b:zf_rm 2>/dev/null || return 1
+
+local file=$1 rs=$'\36' name
+local -a all=(fzf-tab-list 1 "$_ftb_curcontext") row_map=("${(@kv)_ftb_row_map}")
+(( $#_ftb_complist )) || return 1
+for name in _ftb_groups _ftb_hidden_groups row_map _ftb_row_sources _ftb_row_headers _ftb_complist _ftb_compcap; do
+  all+=("${#${(@P)name}}" "${(@P)name}")
+done
+(( ${#${(@M)all:#*$rs*}} )) && return 1
+# (written beside it, then moved: a list being loaded is whole)
+local tmp=$file.$$.$RANDOM
+if print -rn -- "${(pj:\36:)all}" 2>/dev/null >| $tmp && zf_mv -f -- $tmp $file 2>/dev/null; then
+  return 0
+fi
+zf_rm -f -- $tmp 2>/dev/null
+return 1

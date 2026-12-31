@@ -310,6 +310,24 @@ zstyle ':fzf-tab:*' group-log ~/.local/state/fzf-tab/groups.tsv
 # when it shows more than its word; files and directories are left out. Shows the tools whose
 # completions lack their data. Default: none
 zstyle ':fzf-tab:*' desc-log ~/.local/state/fzf-tab/descs.tsv
+# a function of yours that keeps finished lists, for completions that take long. Default: none
+zstyle ':fzf-tab:*' list-cache my-list-cache
+```
+
+`list-cache` runs `FUNCTION get` in the completion's context (`$words`, `$CURRENT`, `$PREFIX`)
+before anything completes. When it loads a list with `-ftb-list-load FILE` and returns 0, no
+completer runs and the list opens as it was saved; any other status completes as usual, and then
+`FUNCTION put` can save the new list with `-ftb-list-save FILE`. Which lines are kept, where, and
+for how long is the function's to decide:
+
+```zsh
+my-list-cache() {
+  [[ "$words" == 'apt show ' ]] || return 1
+  case $1 in
+    get) -ftb-list-load ~/.cache/apt-show.list ;;
+    put) -ftb-list-save ~/.cache/apt-show.list ;;
+  esac
+}
 ```
 
 `default` in a style is the default foreground, which inside fzf is fzf's own `fg` color, not

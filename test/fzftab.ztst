@@ -3281,7 +3281,28 @@
 0:every zstyle in data/zstyles.tsv is named by a test
 >untested: 
 
+  # list-cache: the first list is saved; the second comes from the file, though the completer now
+  # offers something else, and its second row is still inserted; a file that is no list completes
+  comptesteval "tst-cache() { [[ \$words[1] == tst && -z \$PREFIX ]] && -ftb-list-\${\${1/get/load}/put/save} $PWD/saved.list }"
+  comptesteval "zstyle ':fzf-tab:*' list-cache tst-cache"
+  comptesteval '_tst() { _wanted fruit expl fruit compadd -d "(apple:red pear:green)" -S / apple pear }'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 2 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptest $'tst \t' | grep '^line'
+  comptesteval '_tst() { compadd yak zeta }'
+  comptest $'tst \t' | grep '^line'
+  comptest $'tst \t' | grep -c zeta
+  print -rn -- "$(head -c 40 saved.list)" > cut.list; mv cut.list saved.list
+  comptesteval 'tst-cache() { [[ $1 == get ]] && -ftb-list-load '$PWD'/saved.list }'
+  comptest $'tst \t' | grep '^line'
+  comptesteval "zstyle -d ':fzf-tab:*' list-cache; unfunction tst-cache"
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  rm -f saved.list
+0:list-cache: a saved list opens without completing and inserts its rows; without one, or with a broken file, completion runs
+>line: {tst pear/}{}
+>line: {tst pear/}{}
+>0
+>line: {tst zeta }{}
+
 %clean
 
   zmodload -ui zsh/zpty
-

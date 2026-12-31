@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.106] - 2026-12-30
+
+### Added
+
+- zstyle `list-cache FUNCTION`: a function of yours that can open a list saved before instead of
+  completing (`-ftb-list-load`), and save a new one (`-ftb-list-save`), for completions that take long.
+
 ## [1.3.0+nj.105] - 2026-12-30
 
 ### Added

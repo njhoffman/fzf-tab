@@ -237,6 +237,10 @@ A file each list's group names and command are added to.
 .TP
 \fBdesc\-log\fR \fR(a file; fork)
 A file each group's rows without a description are added to, per command.
+.TP
+\fBlist\-cache\fR \fR(text; fork)
+A function that can load a saved list instead of completing, and save a new one.
+Called as \fBFUNCTION get\fR before completing and \fBFUNCTION put\fR once a list is built; see README.md.
 .SS "Colors and rows"
 .TP
 \fBgroup\-colors\fR \fR(styles, one per group)

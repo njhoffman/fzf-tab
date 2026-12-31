@@ -1,0 +1,30 @@
+#!/hint/zsh
+# -ftb-list-load FILE: the list -ftb-list-save wrote, into the arrays of the completion that is
+# running. For a list-cache function's get; false, with nothing changed, when FILE is not one.
+
+emulate -L zsh -o extended_glob
+zmodload zsh/mapfile 2>/dev/null || return 1
+
+[[ -r $1 ]] || return 1
+local -a all=("${(@ps:\36:)mapfile[$1]}") names lens row_map
+[[ $all[1] == fzf-tab-list && $all[2] == 1 ]] || return 1
+names=(_ftb_groups _ftb_hidden_groups row_map _ftb_row_sources _ftb_row_headers _ftb_complist _ftb_compcap)
+# the lengths first: a file cut short is not loaded
+local -i at=4 i
+for (( i = 1; i <= $#names; i++ )); do
+  [[ $all[at] == <-> ]] || return 1
+  lens+=($at)
+  (( at += all[at] + 1 ))
+done
+(( at == $#all + 1 && all[lens[6]] )) || return 1
+
+_ftb_curcontext=$all[3]
+typeset -ga _ftb_row_sources _ftb_row_headers
+typeset -gUa _ftb_complist
+for (( i = 1; i <= $#names; i++ )); do
+  at=$lens[i]
+  set -A $names[i] "${(@)all[at+1,at+all[at]]}"
+done
+(( ${+_ftb_row_map} )) || typeset -gA _ftb_row_map
+_ftb_row_map=("${(@)row_map}")
+return 0

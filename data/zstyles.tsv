@@ -45,6 +45,7 @@ group-log	path	-	-	a file each list's group names and command are added to	fork
 group-order	list	-	*command* (*option*|*switch*|*flag*) * (*file*|*director*|*path*) *example*	group patterns in the order their groups are listed	fork
 group-row-source	map	-	-	PATTERN COMMAND pairs: a matching group shows the rows COMMAND prints	fork
 group-row-source-timeout	number	-	2	seconds a group-row-source COMMAND may run	fork
+list-cache	text	-	-	a function that can load a saved list instead of completing, and save a new one	fork
 placement-cycle	key	-	-	the key that reopens the list in the next placement	fork
 placement-toggle	key	-	-	the key that reopens the list inline or in the popup	fork
 placements	list	inline popup split:down,40% float	inline popup	the placements placement-cycle goes through	fork

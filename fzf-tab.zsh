@@ -214,9 +214,19 @@ builtin unalias -m '[^+]*'
   # the groups the header leaves out (show-group brief or none), by index
   local -a _ftb_hidden_groups
   local choice choices _ftb_curcontext print_query accept_line bs=$'\2' nul=$'\0'
+  local -a _ftb_complist
   local -a continuous_triggers back_triggers
   local ret=0
 
+  # list-cache FUNCTION: `FUNCTION get` can load a list saved before (-ftb-list-load) and return 0, and
+  # nothing is completed; else, once the list is built, `FUNCTION put` can save it (-ftb-list-save)
+  local _ftb_list_cache
+  local -i _ftb_list_cached=0
+  zstyle -s ':fzf-tab:' list-cache _ftb_list_cache
+  [[ -n $_ftb_list_cache ]] && (( ! $+functions[$_ftb_list_cache] )) && _ftb_list_cache=
+  [[ -n $_ftb_list_cache ]] && $_ftb_list_cache get && _ftb_list_cached=1
+
+  if (( ! _ftb_list_cached )); then
   # must run with user options; don't move `emulate -L zsh` above this line
   (( $+builtins[fzf-tab-compcap-generate] )) && fzf-tab-compcap-generate -i
   # Work around zsh's non-reentrant static pattern buffer.  SIGCHLD can refresh
@@ -227,10 +237,12 @@ builtin unalias -m '[^+]*'
     COLUMNS=500 _ftb__main_complete "$@"
   } "$@" || ret=$?
   (( $+builtins[fzf-tab-compcap-generate] )) && fzf-tab-compcap-generate -o
+  fi
 
   emulate -L zsh -o extended_glob
 
-  local _ftb_query _ftb_complist=() _ftb_headers=() command opts
+  local _ftb_query _ftb_headers=() command opts
+  (( _ftb_list_cached )) || _ftb_complist=()
 
   # An unambiguous prefix longer than what was typed: zsh inserts it and fzf does not open. Checked
   # before the list is built (upstream PR #606), which would be wasted work then: on more than one
@@ -239,7 +251,7 @@ builtin unalias -m '[^+]*'
   # _approximate sets compstate[list] to "force" when showing corrections.
   # If we don't check for this, fzf-tab sees an "unambiguous" prefix and exits early,
   # which falls back to the standard Zsh menu.
-  if (( ! _ftb_continue_last && $#_ftb_compcap > 1 )) \
+  if (( ! _ftb_list_cached && ! _ftb_continue_last && $#_ftb_compcap > 1 )) \
     && [[ $compstate[insert] == *"unambiguous" ]] \
     && [[ -n $compstate[unambiguous] ]] \
     && [[ "$compstate[unambiguous]" != "$compstate[quote]$IPREFIX$PREFIX$SUFFIX$ISUFFIX$compstate[quote]" ]] \
@@ -258,6 +270,7 @@ builtin unalias -m '[^+]*'
     return 0
   fi
 
+  if (( ! _ftb_list_cached )); then
   -ftb-split-switches    # split-switches: a group's switches apart from its other words
   -ftb-combine-switches  # combine-switches: `-h` and `--help` in one row
   -ftb-order-groups      # group-order: commands, options, the rest, files
@@ -268,6 +281,8 @@ builtin unalias -m '[^+]*'
   # desc-log FILE: the groups with rows that have no description, per command (-ftb-log-descs)
   local desc_log
   -ftb-zstyle -s desc-log desc_log && -ftb-log-descs ${~desc_log}
+  [[ -n $_ftb_list_cache ]] && $_ftb_list_cache put
+  fi
 
   # One key or several: any of them accepts the selection and completes again.
   # A space continues with the next argument (see fzf-tab-complete).

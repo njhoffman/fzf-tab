@@ -156,6 +156,8 @@ zstyle ':fzf-tab:*' group-row-source '*process*' 'fzx rows ps:user'
 0 is no limit.
 @group-log
 @desc-log
+@list-cache
+Called as `FUNCTION get` before completing and `FUNCTION put` once a list is built; see README.md.
 .SS "Colors and rows"
 @group-colors
 Escape sequences or styles; `STYLE | STYLE2` gives the second color too.

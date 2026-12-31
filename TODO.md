@@ -522,10 +522,11 @@ stopped a single match from completing (0.234.2).
   goes on to `cnorm`; a real Ctrl-C during a 5 s completer (private tmux) logs `civis cnorm` too.
   Upstream's lines left as they are; a test (`kill -INT` in the completer, `echoti` logged) guards it.
 
-- [~] **list-cache: a function that can load a saved list instead of completing.** (p2) [feature] (added 2026-12-30)
+- [x] **list-cache: a function that can load a saved list instead of completing.** (p2) [feature] (added 2026-12-30) (done 2026-12-30 21:13)
   Built by the zsh-complete session on branch `list-cache` (b609e6d) for `apt show` (82,000 rows). To
   do here: merge it, with `(@M)` for `(M)` in `-ftb-list-save`'s count (before zsh 5.8 no match counts as
   1, so nothing would be saved), the combine-switches step inside its block, version and changelog.
+  Done (nj.106), all of that.
 - [ ] **Two matches with the same shown text are one row.** (p3) [bug] (added 2026-12-30) `compadd -d` with the same
   description for `x` and `y`: the list has one row for both (`_ftb_complist` is unique), and `y`
   cannot be picked; zsh's own menu shows both. Reproduced. Rows need something hidden to tell them apart,
