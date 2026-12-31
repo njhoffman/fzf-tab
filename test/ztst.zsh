@@ -24,6 +24,8 @@ emulate -R zsh
 
 # Ensure the locale does not screw up sorting.  Don't supply a locale
 # unless there's one set, to minimise problems.
+# (fork) the locale the suite was started in, for fzftab.ztst
+ZTST_locale=${LC_ALL:-${LC_CTYPE:-$LANG}}
 [[ -n $LC_ALL ]] && LC_ALL=C
 [[ -n $LC_COLLATE ]] && LC_COLLATE=C
 [[ -n $LC_NUMERIC ]] && LC_NUMERIC=C
@@ -55,6 +57,10 @@ ZTST_testdir=$PWD
 ZTST_testname=$1
 
 integer ZTST_testfailed
+# (fork) a test that fails does not end the file: the ones after it run too, and the failures are listed again at
+# the end, so that one CI run shows them all
+integer ZTST_failures
+typeset -ga ZTST_failed
 
 # This is POSIX nonsense.  Because of the vague feeling someone, somewhere
 # may one day need to examine the arguments of "tail" using a standard
@@ -134,6 +140,8 @@ ZTST_testfailed() {
 $ZTST_failmsg"
   fi
   ZTST_testfailed=1
+  (( ++ZTST_failures ))
+  ZTST_failed+=("${ZTST_message:-$1}")
   return 1
 }
 
@@ -470,7 +478,8 @@ $ZTST_curline"
 $ZTST_code${$(<$ZTST_terr):+
 Error output:
 $(<$ZTST_terr)}"
-	return 1
+	[[ -n $last ]] && break
+	continue
       fi
 
       ZTST_verbose 2 "ZTST_test: test produced standard output:
@@ -493,7 +502,8 @@ $(<$ZTST_terr)"
 $ZTST_code${$(<$ZTST_terr):+
 Error output:
 $(<$ZTST_terr)}"
-	return 1
+	[[ -n $last ]] && break
+	continue
       fi
       if [[ $ZTST_flags = *q* && -s $ZTST_err ]]; then
 	substlines="$(<$ZTST_err)"
@@ -507,11 +517,13 @@ $(<$ZTST_terr)}"
         fi
 	ZTST_testfailed "error output differs from expected as shown above for:
 $ZTST_code"
-	return 1
+	[[ -n $last ]] && break
+	continue
       fi
       if (( expected_to_fail )); then
         ZTST_testfailed "test was expected to fail, but passed."
-        return 1
+        [[ -n $last ]] && break
+        continue
       fi
     fi
     ZTST_verbose 1 "Test successful."
@@ -576,6 +588,9 @@ if [[ -n "$ZTST_unimplemented" ]]; then
   ZTST_testfailed=2
 elif (( ! $ZTST_testfailed )); then
   print "$ZTST_testname: all tests successful."
+else
+  print -r -- "$ZTST_testname: $ZTST_failures failed:"
+  print -rl -- "  "${^ZTST_failed}
 fi
 ZTST_cleanup
 exit $(( ZTST_testfailed ))

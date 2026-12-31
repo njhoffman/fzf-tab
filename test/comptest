@@ -23,7 +23,7 @@ comptestinit () {
   }
 
   comptesteval \
-"export LC_ALL=${ZSH_TEST_LANG:-C}" \
+"unset LC_ALL; export LANG=C LC_COLLATE=C LC_CTYPE=${ZSH_TEST_LANG:-C}" \
 "emulate -R zsh" \
 "export ZDOTDIR=$ZTST_testdir" \
 "bindkey -$comptest_keymap" \

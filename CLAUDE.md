@@ -18,7 +18,7 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
 
 - `just` lists the recipes: `just test` (both passes, through `~/.shell`'s test-progress when it is
   installed: under Monitor, `TEST_PROGRESS_MODE=pane just test`), `just test-zsh` and
-  `just test-module` (one pass), `just test-zsh VERSION...` (old zsh versions, in docker), `just lint` (`zsh -n`), `just build-module`, `just version`.
+  `just test-module` (one pass), `just test-zsh VERSION...` (old zsh versions, in docker), `just test-fast [LOCALE...]` (both passes and the end-to-end tests at once, in copies of the tree; `just test-fast C C.UTF-8` before a push: CI's containers have no locale), `just lint` (`zsh -n`), `just build-module`, `just version`.
 - `cd test && zsh -f ./runtests.zsh fzftab.ztst`: the test suite run directly (zpty-driven completion tests;
   fzf is replaced by `test/select`, or `test/select-once` for one round of an expect key; tmux by
   `test/popup-tmux`, which logs `display-popup`'s arguments). With the C module built it runs

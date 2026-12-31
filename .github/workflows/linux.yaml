@@ -11,7 +11,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +51,14 @@ jobs:
           fi
           fzf --version
 
+      - name: syntax
+        run: |
+          for f in fzf-tab.zsh fzf-tab.plugin.zsh lib/ftb-* lib/helpers/* scripts/* test/select test/select-once test/*.zsh; do
+            case $f in *.tpl) continue ;; esac
+            zsh -n "./$f" || exit 1
+          done
+          sh -n test/popup-tmux
+
       - name: test completion
         run: cd test && zsh -f runtests.zsh fzftab.ztst integration.ztst
 
@@ -61,3 +69,6 @@ jobs:
       - name: test binary module
         run: cd test && FZF_TAB_NO_MODULE=0 zsh -f runtests.zsh fzftab.ztst integration.ztst
 
+      # (the containers set no locale: the steps above ran in C. The rest is what a user's shell has)
+      - name: test in a UTF-8 locale
+        run: cd test && LC_ALL=C.UTF-8 zsh -f runtests.zsh fzftab.ztst integration.ztst
