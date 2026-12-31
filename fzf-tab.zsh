@@ -788,17 +788,17 @@ typeset -ga _ftb_group_colors=(
     unset FZF_TAB_MODULE_VERSION 2>/dev/null
   fi
 
-  if (( ! $fpath[(I)$FZF_TAB_HOME/lib] )); then
+  if (( ! $fpath[(I)$FZF_TAB_HOME/lib/helpers] )); then
     # Prepend so autoloaded helpers (-ftb-*) always come from this plugin copy.
     # Appending can pick stale helpers from another fpath entry when multiple
     # fzf-tab copies exist (e.g. plugin manager leftovers), causing mismatched
     # runtime behavior.
-    fpath=($FZF_TAB_HOME/lib $fpath)
+    fpath=($FZF_TAB_HOME/lib/helpers $fpath)
   fi
   # scripts/: the commands that also run on their own; these two are functions here too
   (( $fpath[(I)$FZF_TAB_HOME/scripts] )) || fpath=($FZF_TAB_HOME/scripts $fpath)
 
-  autoload -Uz -- is-at-least $FZF_TAB_HOME/lib/-#ftb*(:t) ftb-fzf ftb-tmux-popup
+  autoload -Uz -- is-at-least $FZF_TAB_HOME/lib/helpers/-ftb-^(*.tpl)(:t) ftb-fzf ftb-tmux-popup
 
   if (( $+FZF_TAB_COMMAND || $+FZF_TAB_OPTS || $+FZF_TAB_QUERY || $+FZF_TAB_SINGLE_GROUP || $+fzf_tab_preview_init )) \
        || zstyle -m ":fzf-tab:*" command '*' \

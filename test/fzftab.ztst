@@ -552,7 +552,7 @@
   ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux
   # the popup needs an fzf on PATH (CI has none); the stub tmux never runs it
   ln -sf $ZTST_srcdir/select popup-bin/fzf
-  fpath=($ZTST_srcdir/../lib $ZTST_srcdir/../scripts $fpath)
+  fpath=($ZTST_srcdir/../lib/helpers $ZTST_srcdir/../scripts $fpath)
   autoload -Uz ftb-tmux-popup
   (
     export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
@@ -1049,7 +1049,7 @@
 
   (
     # by name from fpath: autoloading by absolute path is newer than zsh 5.3
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-preview-dump
     mkdir -p dumpdir
     alias ftbal='echo hi'
@@ -1266,7 +1266,7 @@
 >words=tst|{}|{q}| word=alpha
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-color -ftb-group-name
     local REPLY
     for spec in '#00d7af' '#005fff bold' 'gray italic' 241 bright-red 'italic,dim' '38;5;80' default nonsense; do
@@ -1292,7 +1292,7 @@
 >file
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-order-groups -ftb-group-name
     local _ftb_curcontext=order
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
@@ -1333,7 +1333,7 @@
 >group=1:group groupfile=2:group 
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-split-switches -ftb-order-groups -ftb-group-name
     local _ftb_curcontext=split
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
@@ -1397,7 +1397,7 @@
 >-odd=1 ls=1 -u=2 
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
     local _ftb_curcontext=cmap
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
@@ -1412,7 +1412,7 @@
 >^[[0m^[[38;2;0;215;175m ^[[0m^[[31m ^[[0m^[[38;2;0;95;255m ^[[0m^[[38;2;0;215;175m
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
     local _ftb_curcontext=cdedup
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
@@ -1431,7 +1431,7 @@
 >^[[0m^[[32m ^[[0m^[[31m ^[[0m^[[33m ^[[31m
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
     local _ftb_curcontext=csec
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
@@ -1449,7 +1449,7 @@
 >^[[33;2m ^[[36m ^[[36m
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
     local _ftb_curcontext=cwords
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
@@ -1658,7 +1658,7 @@
 >word=202 source=ftb_src ps:user
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color -ftb-type-suffix
     # (fzf-tab.zsh loads zstat: the file rows' modes)
     zmodload -F zsh/stat b:zstat
@@ -1676,17 +1676,17 @@
     local -a _ftb_group_colors=(G)
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
     zstyle ':fzf-tab:icons' file-icon-command sed 's/^/I:/'
-    . $ZTST_srcdir/../lib/-ftb-generate-complist
+    . $ZTST_srcdir/../lib/helpers/-ftb-generate-complist
     print -rl -- ${(V)${_ftb_complist//$'\0'/|}}
     # ICON<TAB>NAME: the name in the command's colors, when it reads as the row (not sub/beta)
     zstyle ':fzf-tab:icons' file-icon-command sed $'s/.*/I \t\e[33m&\e[0m/'
-    () { . $ZTST_srcdir/../lib/-ftb-generate-complist
+    () { . $ZTST_srcdir/../lib/helpers/-ftb-generate-complist
       print -rl -- ${(V)${_ftb_complist//$'\0'/|}} }
     # with list-colors the / comes with a reset of its own, which would undo the name's color
     # (-ftb-colorize as it is for a directory, without zstat and the ls-colors library)
     zstyle ':completion:*' list-colors 'di=32'
     -ftb-colorize() { dpre=$'\e[0m\e[32m' }
-    () { . $ZTST_srcdir/../lib/-ftb-generate-complist
+    () { . $ZTST_srcdir/../lib/helpers/-ftb-generate-complist
       print -rl -- ${(MV)${_ftb_complist//$'\0'/|}:#*gamma*} }
     zstyle -d ':completion:*' list-colors
     zstyle -d ':fzf-tab:icons'
@@ -1715,7 +1715,7 @@
     )
     -ftb-group-colors() { group_colors=($'\e[31m' $'\e[32m') group_colors2=($'\e[33m' $'\e[33m') }
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
-    . $ZTST_srcdir/../lib/-ftb-generate-complist
+    . $ZTST_srcdir/../lib/helpers/-ftb-generate-complist
     print -rl -- ${(V)${${_ftb_complist//$'\0'/|}//[0-9]#$bs}}
   )
   (
@@ -1726,7 +1726,7 @@
     -ftb-group-colors() { group_colors=($'\e[32m') group_colors2=($'\e[33m') }
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
     zstyle ':fzf-tab:second' single-group header
-    . $ZTST_srcdir/../lib/-ftb-generate-complist
+    . $ZTST_srcdir/../lib/helpers/-ftb-generate-complist
     print -rl -- ${(V)${${_ftb_complist//$'\0'/|}//[0-9]#$bs}}
     zstyle -d ':fzf-tab:second'
   )
@@ -1749,7 +1749,7 @@
     -ftb-group-colors() { : }
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
     zstyle ':fzf-tab:icons' file-icon-command sed 's/^/I:/'
-    . $ZTST_srcdir/../lib/-ftb-generate-complist
+    . $ZTST_srcdir/../lib/helpers/-ftb-generate-complist
     print -rl -- ${(V)${_ftb_complist//$'\0'/|}}
     zstyle -d ':fzf-tab:icons'
   )
@@ -1770,7 +1770,7 @@
     -ftb-group-colors() { : }
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
     zstyle ':fzf-tab:icons' file-icon-command sed 's/^/I:/'
-    . $ZTST_srcdir/../lib/-ftb-generate-complist
+    . $ZTST_srcdir/../lib/helpers/-ftb-generate-complist
     print -rl -- ${(V)${_ftb_complist//$'\0'/|}}
     zstyle -d ':fzf-tab:icons'
   ) 2>&1
@@ -2005,7 +2005,7 @@
 >no-listen-before-0.66
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
     local _ftb_curcontext=pr tmp_dir=$PWD binds=x
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
@@ -2015,7 +2015,7 @@
     zstyle ':fzf-tab:pr' prompt-group-color yes
     zstyle ':fzf-tab:pr' group-color-map option '#005fff'
     # the block -ftb-fzf runs, cut out of it
-    eval "$(sed -n '/^local -i pgc=0 pgl=0/,/^fi$/p' $ZTST_srcdir/../lib/-ftb-fzf)"
+    eval "$(sed -n '/^local -i pgc=0 pgl=0/,/^fi$/p' $ZTST_srcdir/../lib/helpers/-ftb-fzf)"
     [[ $binds == x,focus:transform-prompt\(*prompt.$$\ \{n\}\) ]] && print bind
     # {n} counts the header line: 2 is the second row, -o
     print -r -- ${(V)"$(FZF_PROMPT=$'\e[38;5;39m> ' zsh -fo extendedglob prompt.$$ 2)"}
@@ -2033,7 +2033,7 @@
 >^[[0m^[[38;2;0;95;255m> ^[[0m
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
     local _ftb_curcontext=pl tmp_dir=$PWD binds=x
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
@@ -2042,7 +2042,7 @@
     local -a _ftb_complist=($'1\bc1\0x' $'2\b-o\0y')
     zstyle ':fzf-tab:pl' group-colors $'\e[94m' $'\e[32m'
     zstyle ':fzf-tab:pl' prompt-group-label yes
-    eval "$(sed -n '/^local -i pgc=0 pgl=0/,/^fi$/p' $ZTST_srcdir/../lib/-ftb-fzf)"
+    eval "$(sed -n '/^local -i pgc=0 pgl=0/,/^fi$/p' $ZTST_srcdir/../lib/helpers/-ftb-fzf)"
     [[ $binds == x,focus:transform-prompt\(*prompt.$$\ \{n\}\) ]] && print bind
     # the group's name dim before the prompt; the label of the last focus comes off first
     print -r -- ${(V)"$(FZF_PROMPT='> ' zsh -fo extendedglob prompt.$$ 1)"}
@@ -2051,7 +2051,7 @@
     zstyle ':fzf-tab:pl' prompt-group-color yes
     () {
       local binds=x
-      eval "$(sed -n '/^local -i pgc=0 pgl=0/,/^fi$/p' $ZTST_srcdir/../lib/-ftb-fzf)"
+      eval "$(sed -n '/^local -i pgc=0 pgl=0/,/^fi$/p' $ZTST_srcdir/../lib/helpers/-ftb-fzf)"
       print -r -- ${(V)"$(FZF_PROMPT='> ' zsh -fo extendedglob prompt.$$ 2)"}
     }
     rm -f prompt.$$
@@ -2064,7 +2064,7 @@
 >^[[32m^[[32moption^[[0m > ^[[0m
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
     local _ftb_curcontext=wf tmp_dir=$PWD ftb_preview_init=
     -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
@@ -2077,7 +2077,7 @@
       $'c1\2<\0>\0group\x001\0word\0c1'
       $'loose\2<\0>\0word\0loose'
     )
-    eval "$(sed -n '/^  if (( \$#_ftb_groups && \$#_ftb_compcap <= 5000 )); then/,/^  fi$/p' $ZTST_srcdir/../lib/-ftb-fzf)"
+    eval "$(sed -n '/^  if (( \$#_ftb_groups && \$#_ftb_compcap <= 5000 )); then/,/^  fi$/p' $ZTST_srcdir/../lib/helpers/-ftb-fzf)"
     print -rl -- ${(f)"$(<words.$$)"//$'\t'/:}
     [[ $ftb_preview_init == *ftb_list_words=*words.$$* ]] && print exported
     rm -f words.$$
@@ -2413,9 +2413,9 @@
       zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2}
     }
     zstyle ':fzf-tab:identical-colors' group-colors $'\e[0m' $'\e[0m'
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-group-colors -ftb-group-name -ftb-color
-    . $ZTST_srcdir/../lib/-ftb-generate-complist
+    . $ZTST_srcdir/../lib/helpers/-ftb-generate-complist
     zstyle -d ':fzf-tab:identical-colors' group-colors
     local -a first_fields=("${(@0)_ftb_complist[1]}")
     local -a second_fields=("${(@0)_ftb_complist[2]}")
@@ -2748,7 +2748,7 @@
 >off -1: >[all] >[one] 1
 
   (
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     autoload -Uz -- -ftb-list-width
     local a
     for a in '' '--preview=x' '--preview=x --preview-window=down' '--preview=x --preview-window=left,30' \
@@ -2762,7 +2762,7 @@
 
   () {
     local f=$ZTST_tmp/flip-header
-    fpath=($ZTST_srcdir/../lib $fpath)
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
     zmodload zsh/mapfile
     autoload -Uz -- -ftb-popup-flip-header
     print -rl -- h1 h2 h3 row1 row2 > $f
@@ -2863,7 +2863,7 @@
 
   local tdir=$PWD/tmpdir-test
   command rm -rf $tdir; mkdir -p -m 700 $tdir/xdg
-  zsh -f -c "fpath=($ZTST_srcdir/../lib \$fpath); autoload -Uz -- -ftb-tmp-dir
+  zsh -f -c "fpath=($ZTST_srcdir/../lib/helpers \$fpath); autoload -Uz -- -ftb-tmp-dir
     TMPPREFIX=$tdir/t XDG_RUNTIME_DIR=$tdir/xdg
     -ftb-tmp-dir && [[ \$REPLY == $tdir/t-fzf-tab-\$USER ]] && [[ -n \$REPLY(N/f:go=:) ]] && print made-700
     command rm -rf \$REPLY; command mkdir -m 775 \$REPLY; -ftb-tmp-dir && [[ -n \$REPLY(N/f:go=:) ]] && print tightened

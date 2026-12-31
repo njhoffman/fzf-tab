@@ -12,7 +12,7 @@
 # run as a command: the library next to it (through a link too)
 if [[ $ZSH_EVAL_CONTEXT == toplevel ]]; then
   FZF_TAB_HOME=${0:A:h:h}
-  fpath=($FZF_TAB_HOME/lib $FZF_TAB_HOME/scripts $fpath)
+  fpath=($FZF_TAB_HOME/lib/helpers $FZF_TAB_HOME/scripts $fpath)
 fi
 # its helpers, when nothing has them yet (run on its own, or a shell from before they were split off)
 (( $+functions[-ftb-popup-fit-header] )) ||

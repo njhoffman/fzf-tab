@@ -27,7 +27,7 @@ test-module:
 lint:
     #!/usr/bin/env zsh
     set -e -o extended_glob
-    for f in fzf-tab.zsh fzf-tab.plugin.zsh lib/^(*.tpl|*.tsv)(.) scripts/*(.) test/{select,select-once,ztst.zsh,runtests.zsh}; do
+    for f in fzf-tab.zsh fzf-tab.plugin.zsh lib/ftb-*(.) lib/helpers/^(*.tpl)(.) scripts/*(.) test/{select,select-once,ztst.zsh,runtests.zsh}; do
       zsh -n $f || { print -u2 "syntax: $f"; exit 1 }
     done
     sh -n test/popup-tmux

@@ -361,7 +361,7 @@ Preview of the shell's own definitions:
 # $ftb_dump_functions with $ftb_dump_functions_source and $ftb_dump_fpath, $ftb_dump_parameters.
 # Each is NUL-separated records: aliases name, kind (alias, global, suffix), value; functions
 # name, body; functions_source name, file; parameters name, type, value (cut to 300 characters
-# or 100 elements; none for typeset -H). lib/-ftb-preview-dump has the details. About 60ms with
+# or 100 elements; none for typeset -H). lib/helpers/-ftb-preview-dump has the details. About 60ms with
 # 8000 functions and 1700 parameters. Default: none
 zstyle ':fzf-tab:complete:-command-:*' preview-dump aliases functions parameters
 zstyle ':fzf-tab:complete:-command-:*' fzf-preview \

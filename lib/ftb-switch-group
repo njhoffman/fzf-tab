@@ -76,7 +76,7 @@ fi
 # print headers (all's name is active in the list as it opened)
 if (( header_lines != 0 )); then
   local header REPLY
-  fpath=(${0:A:h} $fpath)
+  fpath=(${0:A:h}/helpers $fpath)
   autoload -Uz -- -ftb-activate-name
   for header in "${(@)list[1,header_lines]}"; do
     if [[ -n $current_group ]]; then

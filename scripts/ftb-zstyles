@@ -16,7 +16,7 @@ emulate -L zsh -o extended_glob -o no_unset -o pipe_fail
 zmodload zsh/zutil
 typeset -g home=${0:A:h:h} version=
 [[ -r $home/VERSION ]] && version=$(<$home/VERSION)
-fpath=($home/lib $fpath)
+fpath=($home/lib/helpers $fpath)
 autoload -Uz -- -ftb-color
 
 # ---- help, man page and completions, all from these ----

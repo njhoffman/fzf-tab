@@ -1,7 +1,7 @@
 #!/hint/zsh
 # Show results with fzf picker
 
-FZF_TAB_HOME="${FZF_TAB_HOME:-${0:A:h}/..}"
+FZF_TAB_HOME="${FZF_TAB_HOME:-${0:A:h:h:h}}"
 
 # import math functions
 autoload -Uz zmathfunc
@@ -27,7 +27,7 @@ local tmp_dir=$REPLY
 }
 
 local ftb_preview_init
-ftb_preview_init=$(<"$FZF_TAB_HOME/lib/-ftb-preview.tpl")
+ftb_preview_init=$(<"$FZF_TAB_HOME/lib/helpers/-ftb-preview.tpl")
 # the row's file is the first argument of the sourced init ({f} in the template only, not
 # in the command line injected below)
 ftb_preview_init=${ftb_preview_init//\{f\}/\$1}

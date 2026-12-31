@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.102] - 2026-12-30
+
+### Changed
+
+- The `-ftb-*` helper functions are in `lib/helpers/`; `lib/` keeps `ftb-switch-group` and the links to
+  `scripts/` and `data/`. Shells opened before the update need to be opened again.
+
 ## [1.3.0+nj.101] - 2026-12-30
 
 ### Added

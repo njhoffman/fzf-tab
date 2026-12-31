@@ -24,18 +24,18 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
   `test/popup-tmux`, which logs `display-popup`'s arguments). With the C module built it runs
   twice, without the module (`FZF_TAB_NO_MODULE=1`) and then with it; setting `FZF_TAB_NO_MODULE`
   picks one pass.
-- `zsh -n fzf-tab.zsh lib/<file>`: syntax check of one file (`just lint` checks them all).
+- `zsh -n fzf-tab.zsh lib/helpers/<file>`: syntax check of one file (`just lint` checks them all).
 
 ## Layout
 
 - `fzf-tab.zsh`: the widget (`fzf-tab-complete`), completion capture (`-ftb-complete`), apply.
-- `lib/-ftb-fzf`: builds the fzf command line (bindings, `--expect` keys, preview from
-  `lib/-ftb-preview.tpl`); `lib/ftb-switch-group`: group switching
+- `lib/helpers/-ftb-fzf`: builds the fzf command line (bindings, `--expect` keys, preview from
+  `lib/helpers/-ftb-preview.tpl`); `lib/ftb-switch-group`: group switching
   (`active-group-style`).
-- `lib/-ftb-generate-complist` builds the list from functions that fill its locals (zsh's dynamic
+- `lib/helpers/-ftb-generate-complist` builds the list from functions that fill its locals (zsh's dynamic
   scope): `-ftb-list-colors`, `-ftb-complist-files`, `-ftb-complist-sort`, `-ftb-file-icons`,
   `-ftb-row-displays`, `-ftb-complist-display` and, a row at a time, `-ftb-complist-display-rows`.
-  `ftb-tmux-popup` does the same with `-ftb-popup-*`. Open shells load `lib/` files at their next Tab,
+  `ftb-tmux-popup` does the same with `-ftb-popup-*`. Open shells load `lib/helpers/` files at their next Tab,
   so a new helper needs an `autoload` where it is called when it is missing.
 - `data/`: tables, not code: `zstyles.tsv`, `compstyles.tsv`. `lib/zstyles.tsv` is a link for fzx.
 - `scripts/`: the public commands, which `just install` links into `~/.local/bin`: `ftb-fzf` (the
@@ -67,7 +67,7 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
 
 - `VERSION` is upstream's release plus a fork counter as semver build metadata: `1.3.0+nj.N`.
   Every finished change bumps N, with an annotated tag `vX.Y.Z+nj.N` (upstream's `vX.Y.Z` tags are
-  in the repository too; `lib/-ftb-version` reports `git describe --tags`). Merging a new upstream
+  in the repository too; `lib/helpers/-ftb-version` reports `git describe --tags`). Merging a new upstream
   release moves the base and restarts N at 1.
 - `CHANGELOG.md` (Keep a Changelog) records the fork's changes, not upstream's; `TODO.md` holds
   the fork's open work.
