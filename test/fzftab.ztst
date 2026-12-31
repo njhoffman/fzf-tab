@@ -1997,7 +1997,7 @@
   comptesteval "export POPUP_NEWPANE=1"
   comptest $'tst \t'
   [[ $(<popup.log.panes) == "new-pane -x 98 -y 30 -X 11 -Y 5 -A -P "* ]] && print float-centered
-  [[ $(<popup.log.hooks) == *"set-hook -w -t %1 window-resized["*"set-hook -u -w -t %1 window-resized["* ]] && print hook-set-and-unset
+  [[ $(<popup.log.hooks) == *"set-hook -w -t @7 window-resized["*"set-hook -u -w -t @7 window-resized["* ]] && print hook-set-and-unset
   rm -f popup.log*
   # a resize closes a popup with its query and cursor: it opens again with both
   comptesteval "unset POPUP_NEWPANE; FZF_TAB_PLACEMENT=popup; export POPUP_RELAUNCH='q2\n3\n'"

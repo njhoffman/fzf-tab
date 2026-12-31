@@ -1,7 +1,7 @@
 #!/bin/sh
 # popup-tmux: a stub tmux for ftb-tmux-popup tests. display-message prints
 # $POPUP_SCREEN (pane_top cursor_y pane_left cursor_x window_height
-# window_width status status-position); popup writes its arguments, then the
+# window_width status status-position), or the window's id, @7; popup writes its arguments, then the
 # fzf command file it was given (-E ". FILE", the last argument), to $POPUP_LOG,
 # and copies the completion rows that file reads to $POPUP_LOG.rows and
 # fzf-tab's temporary directory to $POPUP_LOG.tmp (the preview's init file
@@ -13,7 +13,7 @@
 # only, is written where a window resize would leave the query and cursor (relaunch.PID). -V reports
 # tmux $POPUP_TMUX_VERSION (3.4 by default). $POPUP_RESULT, when set, is what the popup's fzf printed.
 case $1 in
-  display-message) echo "$POPUP_SCREEN" ;;
+  display-message) case $* in *window_id*) echo @7 ;; *) echo "$POPUP_SCREEN" ;; esac ;;
   -V) echo "tmux ${POPUP_TMUX_VERSION:-3.4}" ;;
   list-commands) [ -n "$POPUP_NEWPANE" ] && echo "new-pane (newp) [-AbCdh] [-x width] [shell-command]" || exit 1 ;;
   has-session) exit 0 ;;

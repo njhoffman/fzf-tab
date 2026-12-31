@@ -229,18 +229,23 @@ fi
 # (fzf takes a --listen path as a Unix socket only when it ends in .sock, from 0.66; an older one
 # reads it as ADDR:PORT and exits, so it gets no relaunch. FZF_API_KEY is cleared for this fzf: the
 # hook's curl sends none)
-local sock=$tmp_dir/sock-$$.sock hook= resized=$tmp_dir/resized-$$
+# The hook goes by the window's id: a pane that closed with the list open could not take it off again. And it takes
+# itself off once its file is gone, for a shell that was killed before it could
+local sock=$tmp_dir/sock-$$.sock hook= resized=$tmp_dir/resized-$$ window=
 if [[ $placement == (popup|float)* && -n $commands[curl] ]] && -ftb-fzf-version 0.66; then
   fzf_opts+=(--listen=$sock)
   hook="window-resized[$(( $$ % 1000000 ))]"
+  window=$(command tmux display-message -p -t $TMUX_PANE '#{window_id}' 2>/dev/null)
+  [[ $window == @<-> ]] || window=$TMUX_PANE
   local size_fmt='#{window_width}x#{window_height}'
   local post='execute-silent(printf "%s\n%s\nv%s\n" {q} "$FZF_POS" "$FZF_PREVIEW_COLUMNS" > '${(q)tmp_dir}/relaunch.$$')+abort'
   print -r -- "zmodload zsh/zselect
-s=\$(tmux display-message -p -t ${(q)TMUX_PANE} ${(q)size_fmt})
+s=\$(tmux display-message -p -t ${(q)window} ${(q)size_fmt})
 zselect -t 30
-[[ \$s == \$(tmux display-message -p -t ${(q)TMUX_PANE} ${(q)size_fmt}) && -S ${(q)sock} ]] || exit 0
+[[ \$s == \$(tmux display-message -p -t ${(q)window} ${(q)size_fmt}) && -S ${(q)sock} ]] || exit 0
 curl -s --max-time 2 --unix-socket ${(q)sock} http://localhost -d ${(q)post} >/dev/null" > $resized
-  command tmux set-hook -w -t $TMUX_PANE $hook "run-shell -b ${(qq):-zsh -f ${(q)resized}}"
+  command tmux set-hook -w -t $window $hook \
+    "run-shell -b ${(qq):-if [ -f ${(q)resized} ]; then zsh -f ${(q)resized}; else tmux set-hook -u -w -t $window ${(qqq)hook}; fi}"
 fi
 
 # a pane's shell has tmux's environment, not this one's: PATH goes with fzf's own variables
@@ -274,7 +279,7 @@ echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_op
       # first
       TRAPINT() {
         [[ -n $pane ]] && command tmux kill-pane -t $pane 2>/dev/null
-        [[ -n $hook ]] && command tmux set-hook -u -w -t $TMUX_PANE $hook 2>/dev/null
+        [[ -n $hook ]] && command tmux set-hook -u -w -t $window $hook 2>/dev/null
         command rm -f $tmp_dir/*-$$ $sock $tmp_dir/relaunch.$$
         return $(( 128 + $1 ))
       }
@@ -300,7 +305,7 @@ echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_op
   esac
   print -r -- "$(<$tmp_dir/result-$$ 2>/dev/null)"
 } always {
-  [[ -n $hook ]] && command tmux set-hook -u -w -t $TMUX_PANE $hook 2>/dev/null
+  [[ -n $hook ]] && command tmux set-hook -u -w -t $window $hook 2>/dev/null
   command rm -f $tmp_dir/*-$$ $sock
   (( flipped )) && -ftb-popup-flip-header $header_lines $input_file
   (( $+IN_FZF_TAB )) || command rm -f $tmp_dir/completions.$$

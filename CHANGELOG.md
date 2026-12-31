@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.119] - 2026-12-31
+
+### Fixed
+
+- Closing a pane while its popup list is open no longer leaves a tmux hook that fails with 127 at every later resize of the
+  window.
+
 ## [1.3.0+nj.118] - 2026-12-31
 
 ### Added

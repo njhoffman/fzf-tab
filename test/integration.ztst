@@ -268,6 +268,22 @@
 >LINE:tst :
 >LINE:tst blue::
 
+  # the hook is the window's: a list whose shell is killed leaves one that takes itself off, once the shell's file
+  # is gone (the next list of any shell removes it)
+  hooks() { inner show-hooks -w -t $hookwin | command grep -c 'window-resized\[' }
+  hookwin=$(inner display-message -p -t p '#{window_id}') hooktty=$(inner display-message -p -t p '#{pane_tty}')
+  set_style "':fzf-tab:*' fzf-command ftb-tmux-popup"
+  keys 'tst ' Tab; shows '*fruit*color*' && hooks
+  inner show-hooks -w -t $hookwin | command grep -q -- "-t $hookwin " && print by the window
+  inner split-window -d -t p 'command sleep 300'; command pkill -9 -t ${hooktty#/dev/}
+  command sleep 0.3; command rm -f $itmp/z-fzf-tab-*/resized-*
+  for n in {1..50}; do [[ $(hooks) == 0 ]] && break; inner resize-window -t $hookwin -x $(( 80 + n % 2 )); command sleep 0.1; done
+  print left: $(hooks)
+0:a shell killed with the popup list open leaves no window-resized hook for good
+>1
+>by the window
+>left: 0
+
 %clean
 
   if [[ -n ${itmp-} ]]; then

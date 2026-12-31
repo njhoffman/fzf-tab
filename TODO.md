@@ -365,6 +365,10 @@ stopped a single match from completing (0.234.2).
 
 ## Setup and ~/.shell's fzf-tab config
 
+- [x] **A `window-resized` hook stays on the window when the pane closes with the popup list open.** (p1) [bug]
+  (added 2026-12-31) (done 2026-12-31 10:34) It is unset through the pane, which tmux no longer finds, and every later resize then runs a
+  file that is gone (127). Use the window's id, and have the hook remove itself when its file is gone.
+
 - [x] **A setting for how much of the terminal the inline list may take.** (p2) [feature] (added 2026-12-31) (done 2026-12-31 05:40) The height is
   capped at `LINES / 3 * 2` (`lib/helpers/-ftb-fzf`, upstream's), so in a pane of 34 lines a list of 27 entries
   (`zsh-complete <Tab>`) shows about 20 and scrolls with room to spare. `fzf-min-height` does not lift the cap, and
