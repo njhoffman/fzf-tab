@@ -1,17 +1,20 @@
 # Tests for fzf tab.
 
 %prep
+  # utf8_lang: a UTF-8 locale of this machine. ZSH_TEST_LANG, the completing shell's, is that one when the suite was
+  # started in a UTF-8 locale and empty (C) when it was not: CI's containers set none, a user's shell does
   unset -m LC_\*
-  export LC_ALL=C
-  ZSH_TEST_LANG=
+  ZSH_TEST_LANG= utf8_lang=
   langs=(en_{US,GB}.{UTF-,utf}8 en.UTF-8
          $(locale -a 2>/dev/null | egrep 'utf8|UTF-8'))
   for LANG in $langs; do
     if [[ é = ? ]]; then
-      ZSH_TEST_LANG=$LANG
+      utf8_lang=$LANG
       break;
     fi
   done
+  [[ $ZTST_locale == *(utf|UTF)(-|)8* ]] && ZSH_TEST_LANG=$utf8_lang
+  export LC_ALL=C
   if [[ $OSTYPE = cygwin ]]; then
     ZTST_unimplemented="the zsh/zpty module does not work on Cygwin"
   elif ( zmodload zsh/zpty 2>/dev/null ); then
@@ -2141,6 +2144,9 @@
 >C1:{a\b}
 >C1:{a\c}
 
+#-- part: test/parallel.zsh cuts the file here (%prep, and the fpath line below, are all the tests after it need)
+
+
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#headers' -q '\"\$query\"'"
 0:upstream's debug-command for the next cases (from upstream's test file)
 
@@ -3328,7 +3334,7 @@
   chmod +x argfzf
   comptesteval "zstyle -d ':fzf-tab:*' debug-command; zstyle ':fzf-tab:*' fzf-command $PWD/argfzf; unset FZF_TMUX_HEIGHT"
   comptesteval '_tst() { compadd alpha beta gamma }'
-  for setup in '' 'fzf-bindings ctrl-x:abort' 'fzf-bindings-default ctrl-a:accept' 'fzf-pad 9' 'fzf-min-height 12' 'fzf-min-height 900'; do
+  for setup in '' 'fzf-bindings ctrl-x:abort' 'fzf-bindings-default ctrl-a:accept' 'fzf-pad 9' 'fzf-min-height 12' 'fzf-min-height 900' 'fzf-max-height 3' 'fzf-max-height 75%'; do
     [[ -n $setup ]] && comptesteval "zstyle ':fzf-tab:*' $setup"
     comptest $'\C-utst \t' >/dev/null
     print -r -- "[$setup] $(grep -E '^--(bind=[a-z]|height)' argfzf.log | tr '\n' ' ')"
@@ -3337,13 +3343,15 @@
   comptesteval "zstyle -d ':fzf-tab:*' fzf-command"
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   rm -f argfzf argfzf.log argfzf.rows
-0:fzf-bindings adds to fzf-tab's bindings, fzf-bindings-default replaces them; fzf-pad and fzf-min-height set the height (at most 2/3 of the terminal)
+0:fzf-bindings adds to fzf-tab's bindings, fzf-bindings-default replaces them; fzf-pad and fzf-min-height set the height (at most 2/3 of the terminal, or fzf-max-height)
 >[] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof --height=5 
 >[fzf-bindings ctrl-x:abort] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof,ctrl-x:abort --height=5 
 >[fzf-bindings-default ctrl-a:accept] --bind=ctrl-a:accept --height=5 
 >[fzf-pad 9] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof --height=12 
 >[fzf-min-height 12] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof --height=12 
 >[fzf-min-height 900] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof --height=16 
+>[fzf-max-height 3] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof --height=3 
+>[fzf-max-height 75%] --bind=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof --height=5 
 
   comptesteval '_tst() { local -a d=(same-one same-two); compadd -d d -- ab1 ab2 }'
   for qs in '' 'input' 'input prefix' 'prefix input longest' 'first'; do
@@ -3422,8 +3430,9 @@
     local dir=$ZTST_tmp/info
     mkdir -p $dir
     print -r -- "i_version=9 i_opts_file=$dir/rc i_own=(alt-c 'insert the query as it is')
-      i_binds=('ctrl-g:first,ctrl-a:first' 'alt-c:abort' 'f3:execute(a, b) + c)+down' 'ctrl-g:last' 'up:up' 'start:down' ',:toggle' 'f4:reload:x,y')" > $dir/info-data.5
-    print -rl -- '# open it: elsewhere' '--bind=f3:execute(a, b) + c)+down' > $dir/rc
+      i_binds=('ctrl-g:first,ctrl-a:first' 'alt-c:abort' 'f3:execute(a, b) + c)+down' 'ctrl-g:last' 'up:up' 'start:down' ',:toggle' 'f4:reload:x,y'
+        'f6:execute-silent[echo a,b:c]+down,f7:become{x, y}' 'f8:reload|a) , b|+up,alt-1,alt-2:execute<z>')" > $dir/info-data.5
+    print -rl -- '# open it: elsewhere' '--bind=f3:execute(a, b) + c)+down' '# two keys' '--bind=alt-1,alt-2:execute<z>' > $dir/rc
     print keys > $dir/info.5
     NO_COLOR=1 FZF_PREVIEW_COLUMNS=60 zsh -f $ZTST_srcdir/../lib/ftb-info 5 $dir | sed 's/ *$//' | grep .
     # without NO_COLOR the same text
@@ -3440,8 +3449,12 @@
 >Marks ----------------------------------------------------
 >   ,   mark or unmark the row
 >Other ----------------------------------------------------
->   f3   open it: elsewhere
->   f4   read the list again
+>   f3              open it: elsewhere
+>   f4              read the list again
+>   f6              execute-silent[echo a,b:c]+down
+>   f7              open in place of the list
+>   f8              reload|a) , b|+up
+>   alt-1   alt-2   two keys
 >same layout
 
   {
@@ -3511,11 +3524,11 @@
 >C0:{[0m[<HS>mbnote#[0m}
 >C0:{[0m[<FF>mcnote[0m}
 
-  if [[ -z $ZSH_TEST_LANG ]]; then
+  if [[ -z $utf8_lang ]]; then
     ZTST_skip="no UTF-8 locale"
   else
     (
-      unset LC_ALL; LANG=$ZSH_TEST_LANG
+      unset LC_ALL; LANG=$utf8_lang
       fpath=($ZTST_srcdir/../lib/helpers $fpath)
       autoload -Uz -- -ftb-mark-same
       local s=$'\2' n=$'\0' e
@@ -3609,6 +3622,93 @@
 >line: {tst pear/}{}
 >0
 >line: {tst zeta }{}
+
+  # both paths: a letter with byte 0x83 in its UTF-8 (zsh's own escape), a suffix alias after the name patterns, and
+  # =PATTERN=COLOR before the type colors (its first color; without one, only for parts of the name, not at all)
+  mkdir -p lcfirst/data && : > $'lcfirst/n\xc4\x83b' && : > lcfirst/note.md && : > lcfirst/o.txt && : > lcfirst/plain
+  comptesteval '_tst() { _files }; alias -s md=true txt=true'
+  comptesteval "zstyle ':completion:*:default' list-colors 'di=<DI>' 'fi=<FF>' 'sa=<SA>' '*b=<B>' '*.md=<MD>'"
+  comptest $'tst lcfirst/\t' | grep '^C0' | grep -v data | sed -e $'s/n\xc4\x83b/NAME/' -e "s/n[$]'304'[$]'203'b/NAME/" | LC_ALL=C sort
+  comptesteval "zstyle ':completion:*:default' list-colors 'di=<DI>' 'fi=<FF>' '=(d|p)*=<FIRST>=<PART>' '=(#b)(n)*==<P1>=<P2>'"
+  comptest $'tst lcfirst/\t' | grep '^C0' | grep 'data\|plain'
+  comptesteval "zstyle -d ':completion:*:default' list-colors; unalias -s md txt"
+0:list-colors: a name with byte 0x83, a suffix alias, and =PATTERN=COLOR entries, with or without the module
+>C0:{[0m[<B>mNAME[0m}
+>C0:{[0m[<FF>mplain[0m}
+>C0:{[0m[<MD>mnote.md[0m}
+>C0:{[0m[<SA>mo.txt[0m}
+>C0:{[0m[<FIRST>mdata[0m/}
+>C0:{[0m[<FIRST>mplain[0m}
+
+  # each group in the order its completer gave: -V and -o nosort as it came, -o numeric and reverse; the sort style
+  # for a tag comes that way too, and one without a tag is for the groups with none of their own
+  comptesteval '_tst() { local expl; compadd -X vgroup -J vv -V vv v2 v1; compadd -X ngroup -J nn -o numeric n10 n9; compadd -X rgroup -J rr -oreverse r1 r2; _wanted tagged expl tagged compadd t2 t1; compadd -X plain -J pp p10 p9 }'
+  comptesteval "zstyle ':completion:*:tagged' sort false; zstyle ':fzf-tab:*' group-order vgroup ngroup rgroup tagged plain"
+  comptest $'tst \t' | grep '^C'
+  comptesteval "zstyle ':completion:*:*:tst:*' sort numeric"
+  comptest $'tst \t' | grep '^C4'
+  comptesteval "zstyle -d ':completion:*:*:tst:*' sort; zstyle -d ':completion:*:tagged' sort; zstyle -d ':fzf-tab:*' group-order"
+0:sort: each group in its own order (-V, -o, the sort style by tag), and the sort style's numeric
+>C1:{v2}
+>C1:{v1}
+>C2:{n9}
+>C2:{n10}
+>C3:{r2}
+>C3:{r1}
+>C4:{p10}
+>C4:{p9}
+>C0:{t2}
+>C0:{t1}
+>C4:{p9}
+>C4:{p10}
+
+  (
+    # (the locale's characters: two columns each)
+    unset LC_ALL; LANG=${utf8_lang:-C}
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
+    autoload -Uz -- $ZTST_srcdir/../lib/helpers/-ftb-^(*.tpl)(:t)
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:$_ftb_curcontext" ${@:2} }
+    typeset -a _ftb_groups=('[abcd]' '[abcdef]') _ftb_hidden_groups _ftb_row_headers _ftb_compcap _ftb_group_colors=(1 2)
+    [[ -n $utf8_lang ]] && _ftb_groups[1]=$'[\u6587\u4ef6]'
+    COLUMNS=100
+    -ftb-generate-header
+    print -r -- ${${${_ftb_header_widths[2]}#* }} ${${_ftb_header_widths[2]}% *} $_ftb_header_need
+  )
+0:a group's name in wide characters takes two columns for each
+>6 9 31
+
+  (
+    local dir=$ZTST_tmp/info2
+    mkdir -p $dir
+    print -r -- "i_version=9" > $dir/info-data.6
+    print debug > $dir/info.6
+    FZF_API_KEY=secret NO_COLOR=1 FZF_PREVIEW_COLUMNS=70 zsh -f $ZTST_srcdir/../lib/ftb-info 6 $dir > $dir/out
+    grep API $dir/out; grep -c secret $dir/out $dir/report.txt | sed 's/.*://'
+  )
+0:the debug page says that $FZF_API_KEY is set, not what it is
+>  FZF_API_KEY                (set)
+>0
+>0
+
+  # the runner: a test that fails does not end the file, and the failures are listed again
+  mkdir -p runner && (
+    cd runner
+    print -r -- $'%test\n\n  print one\n0:one\n>ONE\n\n  false\n0:two\n\n  print three\n0:three\n>three\n\n  print four\n0:four\n>FOUR\n\n%clean\n  : > $ZTST_testdir/cleaned' > a.ztst
+    ZTST_verbose=1 zsh +Z -f $ZTST_srcdir/ztst.zsh a.ztst 2>&1 | grep -E '^(Was testing|Test successful|a.ztst: [0-9]|  (one|two|four)$)'
+    print status $pipestatus[1]; [[ -e cleaned ]] && print cleaned
+  )
+  rm -rf runner
+0:the test runner goes on after a failure and lists the failures at the end
+>Was testing: one
+>Was testing: two
+>Test successful.
+>Was testing: four
+>a.ztst: 3 failed:
+>  one
+>  two
+>  four
+>status 1
+>cleaned
 
 %clean
 

@@ -233,6 +233,24 @@ zstyle ':fzf-tab:*' group-header-preset focus-brackets-bold
 zstyle ':fzf-tab:*' group-header-brackets focus
 ```
 
+Sorting: a group is listed in the order its completer asks for (`compadd -V` and `-o nosort` keep the
+completer's own, `-o match`, `numeric` and `reverse` say how to sort), which is also how a `sort` zstyle for one
+tag arrives. The `sort` zstyle without a tag does the rest: `false` keeps the whole list as it came.
+
+```zsh
+zstyle ':completion:*:git-log:*:commits' sort false
+zstyle ':completion:*:*:make:*' sort numeric
+```
+
+Height:
+
+```zsh
+# the most lines the list takes in the terminal: a number, or a part of the terminal's height. Default: two
+# thirds, as upstream. A shorter list takes only what it needs, border, group lines and a preview below counted
+# in, and a list that did not fit grows with the terminal (a pane made taller)
+zstyle ':fzf-tab:*' fzf-max-height 80%
+```
+
 Group order and colors, and the description:
 
 ```zsh
@@ -450,7 +468,8 @@ zstyle ':fzf-tab:*' fzf-flags '--preview-window=right,50%,<40(down,30%)'
 zstyle ':fzf-tab:*' preview-fit-header yes
 # keys that show a page in the preview window, and the row's preview again: the keys in force that are not
 # fzf's defaults (a comment above a --bind in fzf's options file describes it), and what the list was made
-# from: the row's match, context, groups, the zstyles set for it, fzf's state
+# from: the row's match, context, groups, the zstyles set for it, fzf's state (and as text, for a bug report:
+# the page's last line names the file)
 zstyle ':fzf-tab:*' help-key f1
 zstyle ':fzf-tab:*' debug-key f2
 # a function that says which rows have a preview worth showing: it puts their entries of _ftb_compcap in
@@ -469,7 +488,8 @@ fzf reads `--preview-window`'s `<N(...)` alternative again each time. This needs
 (`--listen` on a Unix socket; before it a popup just keeps its size), and puts the cursor back once
 every row is read from 0.74 (`result-final`; before it on the first result). A list reopened this
 way, or by placement-toggle or placement-cycle, never picks its lone match itself (`--select-1`)
-and shows every group again.
+and shows every group again. A preview hidden by hand stays
+hidden, and one that was shown is shown.
 
 `FZF_TAB_PLACEMENT=popup` or `inline` (or any placements entry) picks the place for one completion over `fzf-command`,
 for a widget of its own on another key:
@@ -508,7 +528,10 @@ Both ways show a file row the same:
   it (`/` `*` `@` `|` `=` `#` `%`). A plain file gets none.
 - **Symlink target**: a symlink is followed by ` -> TARGET`, with or without `list-colors`.
 - **Colors**, with `list-colors` set, as zsh's own list takes them:
-  - The type's color, then the first name pattern in the list that matches, then `fi`.
+  - The type's color, then the first name pattern in the list that matches, then `sa` for a name with a
+    suffix alias (`alias -s`), then `fi`.
+  - A `=PATTERN=COLOR` entry comes before them all. Of several colors (`=(#b)(a)*=31=32`) the first is used, for
+    the whole name; an entry whose first is empty, which only colors parts of the name, is left out.
   - Colors for types the list leaves out come from complist's defaults.
   - A symlink's name is in `ln`; a broken one is in `or`, which falls back to `ln`'s color.
   - With `ln=target`, a symlink is colored as its target.

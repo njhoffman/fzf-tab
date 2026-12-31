@@ -7,6 +7,35 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.115] - 2026-12-31
+
+### Added
+
+- `fzf-max-height`: how much of the terminal the list may take, in lines or percent, in place of two thirds.
+- debug-key's page is saved as text too, for a bug report; its last line names the file.
+- `fzf-tab-debug` with a numeric argument traces every fzf-tab function.
+- `just test-fast`: the tests in parallel parts, in one or more locales.
+
+### Changed
+
+- Each group is listed in the order its completer asks for (`compadd -V`, `-o nosort`, `numeric`, `reverse`), so a
+  `sort` zstyle for one tag works. Before, every group was sorted by name unless `sort` was off for the whole list.
+- Long lists with descriptions line up faster (`align-descriptions`), and `desc-log` no longer reads the rows of groups it has.
+
+### Fixed
+
+- The list is as high as it needs to be: a border, a second group line or a preview below no longer takes rows from it
+  while there is room. When the terminal gets taller, a list that did not fit grows.
+- The `sort` zstyle's `match`, `numeric` and `reverse` turned sorting off.
+- list-colors: `=PATTERN=COLOR` entries color files. With the C module, a file with a suffix alias keeps its
+  pattern's color, and patterns match names with letters such as `ă`; without it, `sa` is known.
+- A list opened again in another place, or after a resize, keeps the preview hidden when you hid it.
+- help-key and debug-key show their page when no row matches.
+- The keys page reads bindings with an argument in `[ ]`, `{ }` and fzf's other pairs, and the comment of a binding for several keys.
+- The debug page no longer shows `$FZF_API_KEY`.
+- Group names in wide characters line up in the group line.
+- `ftb-tmux-popup` no longer runs a `tmux` or `cat` function of yours.
+
 ## [1.3.0+nj.114] - 2026-12-31
 
 ### Fixed

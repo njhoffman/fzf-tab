@@ -48,7 +48,7 @@ ftb_preview_init=${ftb_preview_init//__FTB_WORDS_DUMP__/$(typeset -p words)$'\n'
 ftb_preview_init+=$'\n'
 
 local default_binds=tab:down,btab:up,change:top,ctrl-space:toggle,bspace:backward-delete-char/eof,ctrl-h:backward-delete-char/eof
-local fzf_command fzf_flags fzf_preview debug_command tmp switch_group fzf_pad fzf_min_height binds
+local fzf_command fzf_flags fzf_preview debug_command tmp switch_group fzf_pad fzf_min_height fzf_max_height binds
 local ret=0
 
 -ftb-zstyle -s fzf-command fzf_command || fzf_command=fzf
@@ -61,6 +61,16 @@ local ret=0
 -ftb-zstyle -a switch-group switch_group || switch_group=(F1 F2)
 -ftb-zstyle -s fzf-pad fzf_pad || fzf_pad=2
 -ftb-zstyle -s fzf-min-height fzf_min_height || fzf_min_height=0
+# fzf-max-height: lines, or a part of the terminal's (80%). Default: two thirds
+-ftb-zstyle -s fzf-max-height fzf_max_height
+local fit_height=66%
+[[ $fzf_max_height == (<1->%|<1->) ]] && fit_height=$fzf_max_height
+case $fzf_max_height in
+  (<1->%) (( fzf_max_height = LINES * ${fzf_max_height%\%} / 100 )) ;;
+  (<1->) ;;
+  (*) (( fzf_max_height = LINES / 3 * 2 )) ;;
+esac
+(( fzf_max_height > LINES )) && fzf_max_height=$LINES
 local focus_reporting
 -ftb-zstyle -s focus-reporting focus_reporting || focus_reporting=off
 
@@ -311,6 +321,35 @@ fi
 local out query=$_ftb_query relaunch=$tmp_dir/relaunch.$$
 local -a out_lines restore_pos=() reopen=() rewrap=() tty_size
 local untrack
+# whether the preview was hidden or shown when a list closed to open again (hidden, shown, empty: not known), and
+# what puts it back. The placement keys note it in preview-state.$$, for which they are bindings that print what
+# --expect would, not --expect keys; a popup's resize has it in relaunch.$$
+local preview_state= place_keys=
+local -a preview_back=() place_binds=()
+if [[ -n $fzf_preview ]] && -ftb-fzf-version 0.53; then
+  for tmp in $placement_toggle $placement_cycle; do
+    place_binds+=(--bind="$tmp:become(printf v%s \"\$FZF_PREVIEW_COLUMNS\" > ${(q)tmp_dir}/preview-state.$$; printf '%s\\n' {q} ${(qq)tmp})")
+  done
+else
+  place_keys=${placement_toggle:+,$placement_toggle}${placement_cycle:+,$placement_cycle}
+fi
+# preview_was STATE: v and the preview's columns, none when it was hidden: by the user, unless preview-plain hid it
+# (plain.$$); a page of ftb-info opened it only for itself when info-hidden.$$ is there
+preview_was() {
+  [[ $1 == v* ]] || return 0
+  preview_state=hidden preview_back=(--bind=start:+hide-preview)
+  if [[ -e $tmp_dir/plain.$$ ]] || [[ $1 == v?* && ! -e $tmp_dir/info-hidden.$$ ]]; then
+    preview_state=shown preview_back=()
+    [[ "$fzf_flags" == *--preview-window=(|*,)hidden* ]] && preview_back=(--bind=start:+show-preview)
+  fi
+}
+# the height: a longer list has fzf fit it (~), which counts the border, the group lines and a preview below, and
+# does it again when the terminal's height changes. A short one, one fzf-min-height makes taller, or another
+# fzf-command's is as many lines as its rows and fzf-pad
+if [[ -z $FZF_TMUX_HEIGHT && $inline_command == ftb-fzf ]] && (( lines > 10 && lines > fzf_min_height )) &&
+   -ftb-fzf-version 0.34; then
+  FZF_TMUX_HEIGHT="~$fit_height"
+fi
 local -i pass=0
 # fzf's version, read now so ftb-tmux-popup's subshell finds it cached; and no relaunch file left
 # by a list an interrupt orphaned
@@ -353,7 +392,7 @@ while true; do
     (( use_tmux_popup )) && rewrap+=(--bind="start:+transform:$tmp start ${(q)reload_command}\ 0")
   fi
   # (the preview starts hidden on a plain first row, and was not the user's to hide)
-  (( plain_first )) && : >| $tmp_dir/plain.$$ || command rm -f $tmp_dir/plain.$$
+  (( plain_first )) && [[ $preview_state != hidden ]] && : >| $tmp_dir/plain.$$ || command rm -f $tmp_dir/plain.$$
   ret=0
   { print -n -- '\e[?1004l' >/dev/tty } 2>/dev/null
   out=$(FZF_DEFAULT_OPTS=$fzf_default_opts FZF_DEFAULT_OPTS_FILE=$fzf_default_opts_file SHELL=$ZSH_NAME ${(z)fzf_command} \
@@ -362,9 +401,9 @@ while true; do
     --bind="${switch_group[1]}:${untrack}reload($reload_command -1),${switch_group[2]}:${untrack}reload($reload_command 1)${jump_bind/\{UNTRACK\}/$untrack}" \
     --cycle \
     --delimiter='\x00' \
-    --expect=${(j:,:)continuous_triggers},${back_triggers:+${(j:,:)back_triggers},}$print_query,$accept_line${placement_toggle:+,$placement_toggle}${placement_cycle:+,$placement_cycle} \
+    --expect=${(j:,:)continuous_triggers},${back_triggers:+${(j:,:)back_triggers},}$print_query,$accept_line$place_keys \
     --header-lines=$header_lines \
-    --height=${FZF_TMUX_HEIGHT:=$(( min(max(lines, fzf_min_height), LINES / 3 * 2)  ))} \
+    --height=${FZF_TMUX_HEIGHT:=$(( min(max(lines, fzf_min_height), fzf_max_height)  ))} \
     --layout=reverse \
     --multi \
     --nth=2 \
@@ -375,7 +414,7 @@ while true; do
     ${fzf_preview:+--preview=. ${(q)tmp_dir}/ftb_preview_init.$$ {f}$'\n'$fzf_preview} \
     $no_preview \
     $rewrap \
-    $fzf_flags $info_binds $reopen $restore_pos < $tmp_dir/completions.$$)
+    $fzf_flags $info_binds $place_binds $reopen $restore_pos $preview_back < $tmp_dir/completions.$$)
   ret=$?
 
   [[ $focus_reporting == restore ]] && (( ! ${_ftb_focus_held:-0} )) && { print -n -- '\e[?1004h' >/dev/tty } 2>/dev/null
@@ -385,12 +424,17 @@ while true; do
   fi
 
   restore_pos=()
+  if [[ -s $tmp_dir/preview-state.$$ ]]; then
+    preview_was "$(<$tmp_dir/preview-state.$$)"
+    command rm -f $tmp_dir/preview-state.$$
+  fi
   # closed by a window resize (ftb-tmux-popup's hook): the same placement again, sized for the
   # window now, with the query and the cursor where they were
   if [[ -s $relaunch ]]; then
     local -a saved=("${(@f)$(<$relaunch)}")
     command rm -f $relaunch
     query=$saved[1]
+    preview_was "${saved[3]-}"
     # (result-final, once the rows are all read, is fzf 0.74's; before it the first result)
     if [[ $saved[2] == <1-> ]]; then
       local ev=result
@@ -435,6 +479,7 @@ while true; do
 done
 print -r -- $out
 } always {
+  unfunction preview_was 2>/dev/null
   (( plain_pid )) && kill $plain_pid 2>/dev/null
   command rm $tmp_dir/*.$$ 2>/dev/null
 }

@@ -22,6 +22,8 @@ compdef _mix mix
 # a list long enough for preview-plain to look at its rows in the background; every row but the first has more
 _many() { compadd -V many -- {1000..2200} }
 compdef _many many
+_tall() { local expl; _wanted tall expl tall compadd -V tall -- {01..27}row }
+compdef _tall tall
 but-first() { reply=("${(@)_ftb_compcap:#1000$'\2'*}") }
 # (the preview of the group long alone has more)
 only-long() { reply=("${(@M)_ftb_compcap:#*$'\0'tag$'\0'long$'\0'*}") }

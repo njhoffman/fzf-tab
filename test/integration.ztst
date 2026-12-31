@@ -191,6 +191,50 @@
 >a long list
 >no preview: page
 
+  # the list opened again in another place keeps a preview hidden by hand hidden, and one that was open open
+  set_style "':fzf-tab:complete:mix:*' fzf-preview 'print see:\$word'"
+  set_style "':fzf-tab:*' fzf-flags '--preview-window=right,50%' --bind=f5:toggle-preview"
+  set_style "':fzf-tab:*' placements inline split:down,60%"; set_style "':fzf-tab:*' placement-cycle f9"
+  keys 'mix ' Tab; shows '*see:a*'; keys F9; shows '*mix*see:a*' && print open: open
+  keys F5; gone '*see:*'; keys F9; command sleep 1; shows '*fourth word*' && gone '*see:*' && print hidden: hidden
+  keys F5; shows '*see:a*' && print and shown again by its key
+  # a page when nothing matches
+  set_style_later() { keys Escape; gone '*word*'; keys C-u; set_style "$1" }
+  set_style_later "':fzf-tab:*' help-key f7"; set_style "':fzf-tab:*' debug-key f8"
+  keys 'mix ' Tab; shows '*see:a*'; keys zzz; shows '*0/4*'; keys F7; shows '*Keys in this list*' && print keys with no row
+  keys F8; shows '*under the cursor*' && gone '*Keys in this*' && print debug with no row
+  command sleep 0.5; [[ "$(<$itmp/z-fzf-tab-$USER/report.txt)" == *'rows shown'*' 4'* ]] && print the page as text
+  keys Escape; gone '*0/4*'; keys C-u
+  set_style "-d ':fzf-tab:complete:mix:*' fzf-preview"
+  for style in fzf-flags placements placement-cycle help-key debug-key; do set_style "-d ':fzf-tab:*' $style"; done
+0:a reopened list keeps the preview hidden or open; the pages show with no row too
+>open: open
+>hidden: hidden
+>and shown again by its key
+>keys with no row
+>debug with no row
+>the page as text
+
+  # the height follows the list, with what is around it, and the terminal
+  tall() { outer resize-window -y $1; inner resize-window -y $(( $1 - 1 )); }
+  set_style "':fzf-tab:*' fzf-max-height 85%"
+  set_style "':fzf-tab:*' fzf-flags --border=rounded"
+  keys 'tall ' Tab; shows '*01row*' && gone '*27row*' && print 30 lines: cut off
+  tall 46; shows '*01row*27row*' && print 45 lines: all of it
+  tall 31; shows '*01row*' && gone '*27row*' && print 30 again
+  keys Escape; gone '*01row*'; keys C-u
+  tall 56; command sleep 0.5
+  set_style "':fzf-tab:complete:tall:*' fzf-preview 'print see:\$word'"; set_style "':fzf-tab:*' fzf-flags '--preview-window=down,30%'"
+  keys 'tall ' Tab; shows '*01row*27row*see:01row*' && print a preview below: all of it
+  keys Escape; gone '*01row*'; keys C-u
+  tall 31; command sleep 0.5
+  set_style "-d ':fzf-tab:complete:tall:*' fzf-preview"; set_style "-d ':fzf-tab:*' fzf-flags"; set_style "-d ':fzf-tab:*' fzf-max-height"
+0:the list's height: its rows, border and preview, again when the terminal's height changes
+>30 lines: cut off
+>45 lines: all of it
+>30 again
+>a preview below: all of it
+
 %clean
 
   if [[ -n ${itmp-} ]]; then

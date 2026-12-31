@@ -15,10 +15,10 @@ builtin unalias -m '[^+]*'
   setopt localoptions no_posix_strings
   # parse all options
   local -A apre hpre dscrs _oad _mesg
-  local -a isfile _opts __ expl
+  local -a isfile _opts __ expl _order _unsorted
   zparseopts -a _opts P:=apre p:=hpre d:=dscrs X+:=expl O:=_oad A:=_oad D:=_oad f=isfile \
              i: S: s: I: x:=_mesg r: R: W: F: M+: E: q e Q n U C \
-             J:=__ V:=__ a=__ l=__ k=__ o::=__ 1=__ 2=__
+             J:=__ V:=_unsorted a=__ l=__ k=__ o::=_order 1=__ 2=__
 
   # store $curcontext for further usage
   _ftb_curcontext=${curcontext#:}
@@ -53,6 +53,10 @@ builtin unalias -m '[^+]*'
 
   # keep order of group description
   [[ -n $expl ]] && _ftb_groups+=$expl
+  # and the order it is to be listed in: -V and -o nosort keep the completer's, -o match,numeric,reverse say how to
+  # sort (_description's -o has the sort style for the tag). (A blank for no group: no key is empty)
+  (( $#_unsorted )) && _order=(-onosort)
+  (( $#_order )) && _ftb_group_order+=("${expl:- }" "${${(j::)_order}#-o}")
 
   # store these values in _ftb_compcap
   local -a _ftb_compcap_keys=(apre hpre PREFIX SUFFIX IPREFIX ISUFFIX)
@@ -216,6 +220,8 @@ builtin unalias -m '[^+]*'
   local -Ua _ftb_groups
   # the groups the header leaves out (show-group brief or none), by index
   local -a _ftb_hidden_groups
+  # each group's order, by its header, where compadd was given one (-ftb-complist-sort)
+  local -A _ftb_group_order
   local choice choices _ftb_curcontext print_query accept_line bs=$'\2' nul=$'\0'
   local -a _ftb_complist
   local -a continuous_triggers back_triggers
@@ -480,6 +486,8 @@ _fzf-tab-apply() {
   fi
 }
 
+# fzf-tab-debug: a completion with its trace in a log. With a numeric argument (Esc 1, then its key) every
+# -ftb- function is traced too, which makes the log of a long list many megabytes
 fzf-tab-debug() {
   (( $+_ftb_debug_cnt )) || typeset -gi _ftb_debug_cnt
   # per user, next to -ftb-fzf's completion files
@@ -488,11 +496,13 @@ fzf-tab-debug() {
   local debuglog="$REPLY/debug-$$-$(( ++_ftb_debug_cnt )).log"
 
   local -i debug_fd=-1 IN_FZF_TAB=1
+  local -a traced=(-ftb-complete _fzf-tab-apply fzf-tab-complete)
+  (( ${+NUMERIC} )) && traced+=(${(k)functions[(I)-ftb-*]})
   {
     exec {debug_fd}>&2 2>| $debuglog
     local -a debug_indent; debug_indent=( '%'{3..20}'(e. .)' )
     local PROMPT4 PS4="${(j::)debug_indent}+%N:%i> "
-    functions -t -- -ftb-complete  _fzf-tab-apply fzf-tab-complete
+    functions -t -- $traced
     {
       echo $ZSH_NAME $ZSH_VERSION
       echo fzf-tab: $(-ftb-version)
@@ -504,7 +514,7 @@ fzf-tab-debug() {
       zle -M "fzf-tab-debug: Trace output left in $debuglog"
     fi
   } always {
-    functions +t -- -ftb-complete _fzf-tab-apply fzf-tab-complete
+    functions +t -- $traced
     (( debug_fd != -1 )) && exec 2>&$debug_fd {debug_fd}>&-
   }
 }
@@ -855,7 +865,7 @@ typeset -ga _ftb_group_colors=(
   # A module built for another zsh is not even tried: zsh does not check, and could crash on it. One
   # older than its source still works, its version being the one needed. Out of date either way, it is
   # rebuilt (-ftb-module-rebuild); meanwhile the pure-zsh code does the work of one not loaded
-  typeset -g _ftb_module_version=0.2.2
+  typeset -g _ftb_module_version=0.2.3
   local -a module=($FZF_TAB_HOME/modules/Src/aloxaf/fzftab.(so|bundle)(N))
   if [[ ${FZF_TAB_NO_MODULE:-0} != 1 ]] && (( $#module )); then
     local built=

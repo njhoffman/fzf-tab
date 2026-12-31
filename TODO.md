@@ -499,23 +499,23 @@ stopped a single match from completing (0.234.2).
 
 ## Preview and its pages
 
-- [ ] **The list opened again forgets a hidden preview.** (p2) [bug] (added 2026-12-31) Hide the preview, press placement-cycle: it is
+- [x] **The list opened again forgets a hidden preview.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 05:19) Hide the preview, press placement-cycle: it is
   shown again in the new place (reproduced, inline to split). `-ftb-fzf` starts fzf from the zstyles each time. A
   popup's resize and placement-toggle open the list the same way, and a layout picked with change-preview-window should
   be lost too (not tried). Pass on what `$FZF_PREVIEW_COLUMNS` and the layout were, as the query is.
-- [ ] **help-key and debug-key show an empty window when no row matches.** (p3) [bug] (added 2026-12-31) With `0/2` rows F2 opens the
+- [x] **help-key and debug-key show an empty window when no row matches.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 05:19) With `0/2` rows F2 opens the
   preview blank: fzf runs no preview without a row. That is when the keys are wanted most. Try
   `transform-header`, or a preview command that needs no row.
-- [ ] **The keys page splits a binding at a comma inside `[ ]` or `{ }`.** (p3) [bug] (added 2026-12-31) `bind_split` (`lib/ftb-info`)
+- [x] **The keys page splits a binding at a comma inside `[ ]` or `{ }`.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 05:19) `bind_split` (`lib/ftb-info`)
   knows only `( )`: `ctrl-y:execute-silent[echo a,b:c]+down` shows as `ctrl-y` and a made-up key `b`. fzf takes other
   pairs too (`man fzf`, "ACTION ARGUMENT"). Also there: the comment above `--bind=alt-x,alt-y:...` in the options
   file is lost, as `described` is keyed by the whole `alt-x,alt-y`.
-- [ ] **debug-key's page shows $FZF_API_KEY.** (p3) [bug] (added 2026-12-31) `page_debug` (`lib/ftb-info`, "fzf") lists every
+- [x] **debug-key's page shows $FZF_API_KEY.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 05:19) `page_debug` (`lib/ftb-info`, "fzf") lists every
   exported `FZF_*` but two; `FZF_API_KEY` is the password of fzf's `--listen`, and this page is what gets
   screenshotted for a bug report. Reproduced with a made-up key. Show `set` instead of its value.
-- [ ] **A key on the debug page that saves a report.** (p3) [feature] (added 2026-12-31) The page has what a bug report needs, but only on
+- [x] **A key on the debug page that saves a report.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 05:19) The page has what a bug report needs, but only on
   screen. Write its plain text beside `fzf-tab-debug`'s log and say where, without values that can be private.
-- [ ] **`fzf-tab-debug` traces three functions.** (p3) [feature] (added 2026-12-31) `fzf-tab.zsh:495` turns on `functions -t` for
+- [x] **`fzf-tab-debug` traces three functions.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 05:19) `fzf-tab.zsh:495` turns on `functions -t` for
   `-ftb-complete`, `_fzf-tab-apply` and `fzf-tab-complete`; most of the work has since moved to `lib/helpers/`. Trace
   those too, or take them as an argument.
 
@@ -570,7 +570,7 @@ stopped a single match from completing (0.234.2).
 
 ## Colors
 
-- [ ] **`=PATTERN=COLOR` entries of list-colors never color a file.** (p2) [bug] (added 2026-12-31) In zsh's own list a
+- [x] **`=PATTERN=COLOR` entries of list-colors never color a file.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 05:19) In zsh's own list a
   leading `=` marks a pattern, tried before the type colors, and it can give several colors (`=(#b)(r)*=0=32`:
   `getcoldef` and `putfilecol` in `Src/Zle/complist.c`). `-ftb-list-colors:12` keeps the `=` as part of the
   pattern, so with `=data=31` and `di=34` the directory `data` comes out in 34. The C module compiles the entry
@@ -588,12 +588,12 @@ stopped a single match from completing (0.234.2).
 
 ## C module
 
-- [ ] **With the module, a file with a suffix alias loses its color.** (p2) [bug] (added 2026-12-31) `alias -s md=nvim` and
+- [x] **With the module, a file with a suffix alias loses its color.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 05:19) `alias -s md=nvim` and
   `*.md=35`: `note.md` is 35 without the module and in zsh's own list, uncolored with it.
   `colorize_from_mode` (`modules/Src/fzftab.c`, "Check for suffix alias") returns `sa` before the name patterns are
   tried; zsh tries it after them. The zsh path has no `sa` at all. Move the check after
   `colorize_from_name`, add `sa` to `-ftb-file-color`, test both.
-- [ ] **With the module, name patterns miss names with some non-ASCII characters.** (p2) [bug] (added 2026-12-31) `*b=31` colors
+- [x] **With the module, name patterns miss names with some non-ASCII characters.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 05:19) `*b=31` colors
   `xb` but not `ăb` (bytes C4 83); the zsh path colors both. `fzf_tab_colorize` unmetafies the name and gives it to
   `pattry`, which expects zsh's metafied form and takes byte 0x83 for its escape. A name that ends in that
   byte may also be read past its end (from reading, not shown). Give `pattry` the metafied name.
@@ -610,10 +610,10 @@ stopped a single match from completing (0.234.2).
 
 ## Group switching
 
-- [ ] **Group names in wide characters misalign the group line.** (p3) [bug] (added 2026-12-31) `-ftb-generate-header:88,127`
+- [x] **Group names in wide characters misalign the group line.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 05:19) `-ftb-generate-header:88,127`
   count characters, not columns: `[文件文件]` before `[abcdefgh]` gets 15 columns, not 11. The width
   used for wrapping and by preview-fit-header is short by as much. Use `${(m)#...}`; test with CJK names.
-- [ ] **Only sort true and false are followed, and not per tag.** (p2) [bug] (added 2026-12-31) zsh's `sort` style also takes
+- [x] **Only sort true and false are followed, and not per tag.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 05:19) zsh's `sort` style also takes
   `match`, `numeric` and `reverse` (`_description:38-44`): `-ftb-complist-sort:7` takes each for false, so the list
   comes unsorted. A `sort false` for one tag (`:completion:*:branches`) is not seen, the lookup has no
   tag, and a group added with `compadd -V` or `-o nosort` is sorted all the same (nothing reads them). Keep each
@@ -638,15 +638,15 @@ stopped a single match from completing (0.234.2).
 
 ## Tests, docs and CI
 
-- [ ] **CI stops at the first failing test, so macOS is unchecked past it.** (p1) [test] (added 2026-12-31) macOS has failed on
+- [x] **CI stops at the first failing test, so macOS is unchecked past it.** (p1) [test] (added 2026-12-31) (done 2026-12-31 05:19) macOS has failed on
   every push since 80c0d93 (2026-12-30). nj.113 stopped at line 662 of 3614 of `fzftab.ztst` (BSD `sed`,
   fixed in nj.114), and the older runs' logs are gone, so the tests after it have no known macOS result
   since 267aa9c. Let `test/ztst.zsh` go on after a failure (a switch, or always) and list the failures at the end, then
   look at the next macOS run.
-- [ ] **CI tests one locale, and does not lint.** (p2) [test] (added 2026-12-31) The containers have no UTF-8 locale and a
+- [x] **CI tests one locale, and does not lint.** (p2) [test] (added 2026-12-31) (done 2026-12-31 05:19) The containers have no UTF-8 locale and a
   developer's shell has one: nj.112 passed here and failed there. Run the suite with `LC_ALL=C` and `C.UTF-8` in one
   Linux job and in `just test`, and add `just lint`'s checks to a workflow.
-- [ ] **`just test` in parallel parts.** (p3) [chore] (added 2026-12-31) The 190 tests are one file, run twice in a row. Split in
+- [x] **`just test` in parallel parts.** (p3) [chore] (added 2026-12-31) (done 2026-12-31 05:19) The 190 tests are one file, run twice in a row. Split in
   two and run with the end-to-end tests at once, all 5 parts take about 90 s on a loaded machine. Later tests use
   functions and `fpath` set up by earlier ones: move that to `%prep`, then split the file by topic.
 - [x] **CI's zsh jobs fail before testing, and old zsh versions are broken.** (p1) [bug] (added 2026-12-30) (done 2026-12-30 20:51)
@@ -674,14 +674,10 @@ stopped a single match from completing (0.234.2).
 
 ## Performance
 
-- [ ] **preview-plain makes a list of up to 1000 rows wait a second.** (p1) [perf] (added 2026-12-31) `-ftb-plain-rows` is
-  quadratic: 0.13 s of CPU at 300 rows, 1.1 at 1000, 4.0 at 2000 (half of them with a preview). Lists over 1000 rows
-  do it in the background, shorter ones wait. The pattern passes alone take 180 ms at 1000, so the rest is in
-  what follows them or in the function's heap: time it by stage, then lower the limit or fix the loop. `~/.shell` uses it.
-- [ ] **align-descriptions takes a second on 5,000 described rows.** (p2) [perf] (added 2026-12-31) 0.18 s of CPU at 1000 rows, 0.96
+- [x] **align-descriptions takes a second on 5,000 described rows.** (p2) [perf] (added 2026-12-31) (done 2026-12-31 05:19) 0.18 s of CPU at 1000 rows, 0.96
   at 5000 (`-ftb-align-descriptions`, the last substitution and the loop over names). A list with few
   descriptions is fast already. `~/.shell` has it on.
-- [ ] **desc-log goes through every row of every list.** (p3) [perf] (added 2026-12-31) `-ftb-log-descs` loops over the rows, 0.54 s
+- [x] **desc-log goes through every row of every list.** (p3) [perf] (added 2026-12-31) (done 2026-12-31 05:19) `-ftb-log-descs` loops over the rows, 0.54 s
   of CPU at 5000, also when the list's groups are all logged for that command. Look the groups up first and
   skip their rows. `~/.shell` sets it.
 - [x] **fzf's version is read again for every list.** (p3) [perf] (added 2026-12-30) (done 2026-12-30 00:54) `-ftb-fzf-version` caches in
@@ -696,7 +692,11 @@ stopped a single match from completing (0.234.2).
 
 ## Setup and ~/.shell's fzf-tab config
 
-- [ ] **`ftb-tmux-popup` runs the user's `tmux` and `cat` functions.** (p3) [bug] (added 2026-12-31) It runs as a function in the
+- [x] **A setting for how much of the terminal the inline list may take.** (p2) [feature] (added 2026-12-31) (done 2026-12-31 05:40) The height is
+  capped at `LINES / 3 * 2` (`lib/helpers/-ftb-fzf`, upstream's), so in a pane of 34 lines a list of 27 entries
+  (`zsh-complete <Tab>`) shows about 20 and scrolls with room to spare. `fzf-min-height` does not lift the cap, and
+  `FZF_TMUX_HEIGHT` replaces the height, short lists too. A zstyle `fzf-max-height`: lines or a percentage.
+- [x] **`ftb-tmux-popup` runs the user's `tmux` and `cat` functions.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 05:19) It runs as a function in the
   completing shell, and `scripts/ftb-tmux-popup:118,292` call `cat` and `tmux popup` without `command`, unlike its
   other calls.
 - [x] **zinit loads a separate clone, not this checkout.** (p2) [chore] (added 2026-12-30) (done 2026-12-30 00:37)

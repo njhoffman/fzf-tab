@@ -29,6 +29,7 @@ fzf-bindings	list	-	-	fzf --bind entries added to fzf-tab's own	upstream
 fzf-bindings-default	list	-	-	fzf --bind entries in place of fzf-tab's own	upstream
 fzf-command	text	fzf ftb-tmux-popup	fzf	the command that shows the list	upstream
 fzf-flags	list	-	-	flags added to fzf's command line	upstream
+fzf-max-height	text	-	-	the most lines the list takes in the terminal, or its part of the terminal's height (without it, two thirds)	fork
 fzf-min-height	number	-	0	the list's smallest height	upstream
 fzf-pad	number	-	2	lines added to the list's height for fzf's own	upstream
 fzf-preview	command	-	-	the preview, run for the highlighted row	upstream

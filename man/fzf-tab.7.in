@@ -104,6 +104,7 @@ zstyle ':fzf-tab:complete:*' fzf-bindings \
 @use-fzf-default-opts
 Off, both FZF_DEFAULT_OPTS and the file FZF_DEFAULT_OPTS_FILE names are cleared. On, their `--history`
 and `--preview` are still turned off, since some options break the list.
+@fzf-max-height
 @fzf-min-height
 @fzf-pad
 4 with fzf's `--border`.
