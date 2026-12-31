@@ -1683,7 +1683,7 @@
     () { . $ZTST_srcdir/../lib/helpers/-ftb-generate-complist
       print -rl -- ${(V)${_ftb_complist//$'\0'/|}} }
     # with list-colors the / comes with a reset of its own, which would undo the name's color
-    # (-ftb-colorize as it is for a directory, without zstat and the ls-colors library)
+    # (-ftb-colorize as it is for a directory, without zstat)
     zstyle ':completion:*' list-colors 'di=32'
     -ftb-colorize() { dpre=$'\e[0m\e[32m' }
     () { . $ZTST_srcdir/../lib/helpers/-ftb-generate-complist

@@ -436,9 +436,9 @@ every word on `fzf-completion`.
 
 ## Binary module
 
-By default, fzf-tab uses [zsh-ls-colors](https://github.com/xPMo/zsh-ls-colors) to parse and apply ZLS_COLORS if you have set the `list-colors` tag.
+By default, fzf-tab applies the colors of the `list-colors` tag with zsh code, part of it from [zsh-ls-colors](https://github.com/xPMo/zsh-ls-colors).
 
-However, it is a pure zsh script and is slow if you have too many files to colorize.
+However, that is slow if you have too many files to colorize.
 fzf-tab is shipped with a binary module to speed up this process. You can build it with `build-fzf-tab-module`, then it will be enabled automatically.
 
 In this fork, `FZF_TAB_NO_MODULE=1` (set before fzf-tab loads) keeps the built module unloaded, for the pure zsh path; the test runner uses it to run the suite both ways.

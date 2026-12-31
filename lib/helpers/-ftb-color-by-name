@@ -1,5 +1,5 @@
 #!/hint/zsh
-# Same as fzf-tab-lscolors::from-name, but takes the first name pattern in list-colors' order that
+# REPLY = the color of the first name pattern in list-colors' order that
 # matches, as zsh's own list and the C module do: the file name's extensions (each after a dot of
 # its name) looked up in $extrank, then the patterns of $otherpats that come before the best of
 # those. Status 0 when one matches, its color possibly empty. Set up by -ftb-generate-complist, whose bulk lookup for file lists works the same way.

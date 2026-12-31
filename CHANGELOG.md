@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.103] - 2026-12-30
+
+### Removed
+
+- The bundled zsh-ls-colors library: the one function fzf-tab used, for colors by file type without the
+  C module, is in `-ftb-mode-color`, with the same colors.
+
 ## [1.3.0+nj.102] - 2026-12-30
 
 ### Changed

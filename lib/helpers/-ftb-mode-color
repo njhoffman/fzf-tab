@@ -2,8 +2,10 @@
 # -ftb-mode-color MODE: REPLY = list-colors' color for a file of this st_mode that is not a symlink,
 # and status 0 when its type or permissions give it one: complist's keys, as the C module takes
 # them. A key set to nothing (`di=`) is found, with an empty REPLY: no color, and the name patterns
-# and fi are not tried (fzf-tab-lscolors::from-mode cannot tell it from a missing key, and gives
-# such a directory the ex color for its x bits). Status 1: none, the name decides.
+# and fi are not tried. Status 1: none, the name decides.
+# The colors of a mode are taken as zsh-ls-colors' from-mode does (https://github.com/xPMo/zsh-ls-colors,
+# whose license is in LICENSE.zsh-ls-colors): the type's, then setuid, setgid, sticky and
+# other-writable, joined; the ex color only with none of these.
 emulate -L zsh -o cbases -o octalzeroes
 local -i m=$1
 local key
@@ -23,5 +25,17 @@ if [[ -n $key ]] && (( $+modecolors[$key] )) && [[ -z $modecolors[$key] ]]; then
   REPLY=
   return 0
 fi
-REPLY=
-fzf-tab-lscolors::from-mode "" $m
+local -a codes=()
+[[ -n $key && $key != (su|sg|ex) ]] && codes=(${modecolors[$key]-})
+(( m & 04000 )) && codes+=(${modecolors[su]-})
+(( m & 02000 )) && codes+=(${modecolors[sg]-})
+if (( (m & 0170000) != 0100000 )); then
+  case $(( m & 01002 )) in
+    $(( 01000 )) ) codes+=(${modecolors[st]-}) ;;
+    $(( 00002 )) ) codes+=(${modecolors[ow]-}) ;;
+    $(( 01002 )) ) codes+=(${modecolors[tw]-}) ;;
+  esac
+fi
+(( ! $#codes && (m & 0111) )) && codes=(${modecolors[ex]-})
+REPLY=${(j:;:)codes}
+[[ -n $REPLY ]]

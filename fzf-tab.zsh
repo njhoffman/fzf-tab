@@ -811,7 +811,7 @@ typeset -ga _ftb_group_colors=(
   # test runner runs both; also for comparing the two)
   if [[ ${FZF_TAB_NO_MODULE:-0} != 1 && -n $FZF_TAB_HOME/modules/Src/aloxaf/fzftab.(so|bundle)(#qN) ]]; then
     module_path+=("$FZF_TAB_HOME/modules/Src")
-    zmodload aloxaf/fzftab # if this fails, we fall back to ls-colors.zsh below
+    zmodload aloxaf/fzftab # if this fails, the pure-zsh code does its work
 
     if [[ $FZF_TAB_MODULE_VERSION != "0.2.2" ]]; then
       zmodload -u aloxaf/fzftab
@@ -824,8 +824,6 @@ typeset -ga _ftb_group_colors=(
       fi
     fi
   fi
-  # Only needed when the module is not available (or failed to load).
-  [[ $FZF_TAB_MODULE_VERSION = "0.2.2" ]] || source "$FZF_TAB_HOME"/lib/zsh-ls-colors/ls-colors.zsh fzf-tab-lscolors
 }
 
 enable-fzf-tab
