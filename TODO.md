@@ -544,6 +544,35 @@ stopped a single match from completing (0.234.2).
   and the notice's flag must be set in the shell (the old code fails there; under debug-command the
   old `-ftb-fzf` never read the version, so the count alone would not tell them apart).
 
+## Public scripts and checks
+
+- [ ] **`ftb-tmux-popup` run by path fails.** (p2) [bug] (added 2026-12-30) README says it works outside fzf-tab; it exits 1.
+  `lib/ftb-tmux-popup:22-28` autoloads `-ftb-tmp-dir` from fpath, which a separate zsh does not have:
+  "-ftb-tmp-dir: function definition file not found". Only the autoloaded function works. Suggested:
+  put its own directory on fpath first when run as a script.
+- [ ] **`ftb-tmux-popup` without piped input.** (p2) [feature] (added 2026-12-30) As `fzf` does, walk the directory.
+  It always runs `cat > completions.$$` outside fzf-tab, so with a terminal on stdin it waits for input.
+  Suggested: with a terminal on stdin, no input file (fzf's walker, `FZF_DEFAULT_COMMAND` passed on), at a
+  fixed size (80% by 70%, as float's), since there are no rows to measure.
+- [ ] **`ftb-tmux-popup` on its own ignores `FZF_DEFAULT_OPTS`.** (p3) [bug] (added 2026-12-30) `ftb-fzf` honors it.
+  `use-fzf-default-opts` defaults to no there too. Suggested: outside fzf-tab, honor fzf's defaults.
+- [ ] **Public scripts apart from the library.** (p3) [refactor] (added 2026-12-30) `ftb-fzf`, `ftb-tmux-popup` to `scripts/`.
+  Each both an autoloaded function (its zstyles) and an executable; `lib/` keeps the internal ones.
+- [ ] **A zstyle checker.** (p2) [feature] (added 2026-12-30) For `:fzf-tab:` and `:completion:`, from `lib/zstyles.tsv`.
+  Unknown styles, values that do not fit their KIND, malformed patterns, the same pattern and style
+  assigned twice (`zstyle -L` keeps only the last, so assignments must be recorded as they load, with
+  file and line). A prototype on the live config found 3 unknown completion styles and 1 double one.
+
+## Refactoring
+
+- [ ] **Split `-ftb-generate-complist`.** (p3) [refactor] (added 2026-12-30) 660 lines: colors, rows, sort, icons, row sources.
+  The type and pattern tables (lines 21-66), `file-icon-command` (333-378) and `group-row-source` (379 on)
+  stand apart already. Time 5,000 and 12,000 rows before and after: the heap notes in it matter.
+- [ ] **Split `ftb-tmux-popup`.** (p3) [refactor] (added 2026-12-30) Its size and position, the preview-window flip and the placements.
+  320 lines in one function; only the size has direct tests of its own.
+- [ ] **fzf's defaults read twice.** (p3) [refactor] (added 2026-12-30) `lib/-ftb-fzf:235-243` and `lib/ftb-tmux-popup:183-187`.
+  The same `use-fzf-default-opts` lookup and two variables; one helper would do.
+
 ## Setup and ~/.shell's fzf-tab config
 
 - [x] **zinit loads a separate clone, not this checkout.** (p2) [chore] (added 2026-12-30) (done 2026-12-30 00:37)
