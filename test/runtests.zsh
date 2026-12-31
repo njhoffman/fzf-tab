@@ -15,6 +15,12 @@ if [[ -z $FZF_TAB_NO_MODULE ]] && (( $#built )); then
   passes=(1 0)
 fi
 
+# No test may reach the user's own tmux: popup tests that lost their stand-in tmux once opened popups in
+# the session the suite was started from. The default socket is looked up in an empty directory instead
+# (integration.ztst names its servers' sockets).
+unset TMUX TMUX_PANE
+export TMUX_TMPDIR=$(command mktemp -d) || exit 1
+
 integer success failure skipped retval
 local pass
 for file in ${@:1}; do
@@ -40,4 +46,5 @@ $success successful test script${${success:#1}:+s}, \
 $failure failure${${failure:#1}:+s}, \
 $skipped skipped
 **************************************"
+command rm -rf -- $TMUX_TMPDIR
 return $(( failure ? 1 : 0 ))
