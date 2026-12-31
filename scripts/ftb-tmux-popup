@@ -115,7 +115,7 @@ if (( ! $+IN_FZF_TAB )); then
     own_list=1
     input_file=
   else
-    cat > $input_file
+    command cat > $input_file
   fi
 fi
 
@@ -230,7 +230,7 @@ if [[ $placement == (popup|float)* && -n $commands[curl] ]] && -ftb-fzf-version 
   fzf_opts+=(--listen=$sock)
   hook="window-resized[$(( $$ % 1000000 ))]"
   local size_fmt='#{window_width}x#{window_height}'
-  local post='execute-silent(printf "%s\n%s\n" {q} "$FZF_POS" > '${(q)tmp_dir}/relaunch.$$')+abort'
+  local post='execute-silent(printf "%s\n%s\nv%s\n" {q} "$FZF_POS" "$FZF_PREVIEW_COLUMNS" > '${(q)tmp_dir}/relaunch.$$')+abort'
   print -r -- "zmodload zsh/zselect
 s=\$(tmux display-message -p -t ${(q)TMUX_PANE} ${(q)size_fmt})
 zselect -t 30
@@ -289,7 +289,7 @@ echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_op
       if [[ $tmux_version == next-* ]] || { autoload -Uz is-at-least && is-at-least 3.3 ${tmux_version%%[a-z]#}; }; then
         border=(-b $popup_border_style -S $popup_border_color)
       fi
-      tmux popup -x $popup_x -y $popup_y $border \
+      command tmux popup -x $popup_x -y $popup_y $border \
            -w $popup_width -h $popup_height \
            -d $PWD -E ". ${(q)tmp_dir}/fzf-$$" || ret=$?
       ;;

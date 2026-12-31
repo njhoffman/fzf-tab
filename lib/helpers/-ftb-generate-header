@@ -84,8 +84,11 @@ if -ftb-zstyle -t group-header-count; then
 fi
 
 # calculate the max column width (of the names the header shows, with their counts)
+# (columns, not characters: a CJK one takes two)
+local -a label_widths=()
+for i in "${(@)labels}"; do label_widths+=(${(m)#i}); done
 for (( i = 1; i <= $#labels; i++ )); do
-  (( $#labels[i] + ${#counts[i]-} > mlen )) && mlen=$(( $#labels[i] + ${#counts[i]-} ))
+  (( label_widths[i] + ${#counts[i]-} > mlen )) && mlen=$(( label_widths[i] + ${#counts[i]-} ))
 done
 mlen+=1
 
@@ -124,7 +127,7 @@ for (( i = 1; i <= $#labels; i++ )); do
   # (all in the terminal's own color, or group-color-map's for the pattern all)
   if (( g )); then color=${group_colors[g]-} color2=${group_colors2[g]-}; else color=$all_color color2=; fi
   count=${counts[i]-}
-  local -i shown=$(( $#labels[i] + $#count ))
+  local -i shown=$(( label_widths[i] + $#count ))
   # the name, after the spaces that center it in its column
   pad_left=0 width=$mlen
   if [[ $layout == compact ]]; then

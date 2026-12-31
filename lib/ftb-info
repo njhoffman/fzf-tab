@@ -23,7 +23,7 @@ local r=$'\e[0m' head=$'\e[1;38;5;75m' cap=$'\e[1;38;5;252;48;5;237m' dim=$'\e[3
 # title NAME [NOTE]: a section's heading, a dim note, a line to the edge
 title() {
   local text="$1${2:+  $2}"
-  integer left=$(( cols - ${(m)#text} - 3 ))
+  integer left=$(( (cols > 120 ? 80 : cols) - ${(m)#text} - 3 ))
   (( left < 0 )) && left=0
   print -r -- "$head$1$r${2:+  $dim$2$r} $dim${(pl:left::$rule:):-}$r"
 }
@@ -31,9 +31,11 @@ title() {
 # ---- keys ----
 
 # bind_split SPEC: --bind's KEY[,KEY]:ACTIONS[,...] in reply, as KEY ACTIONS pairs. An action's argument in
-# ( ) ends, as fzf reads it, at the first ) before a + or , or the end; one after a : takes the rest
+# ( ), or another of fzf's pairs ([ ], { }, < >, or one of ~!@#$%^&*;/| on both sides), ends, as fzf reads it, at
+# the first closing one before a + or , or the end; one after a : takes the rest
 bind_split() {
-  local rest=$1 key keys actions arg
+  local rest=$1 key keys actions arg close
+  local -A closing=('(' ')' '[' ']' '{' '}' '<' '>')
   reply=()
   while [[ -n $rest ]]; do
     if [[ $rest == (#b)(,|:)(:|,[^:]#:)* && $match[1] == [,:] && $rest[2] == : ]]; then
@@ -44,13 +46,14 @@ bind_split() {
     fi
     actions=
     while [[ -n $rest ]]; do
-      if [[ $rest == (#b)(+|)([a-z0-9-]##)\(* ]]; then
-        actions+=$match[1]$match[2]
-        rest=${rest#$match[1]$match[2]}
+      if [[ $rest == (#b)(+|)([a-z0-9-]##)([\(\[\{\<\~\!@\#\$%\^\&\*\;/\|])* ]]; then
+        close=${closing[$match[3]]:-$match[3]}
+        actions+=$match[1]$match[2]$match[3]
+        rest=${rest#$match[1]$match[2]?}
         # (the shortest: # and not ##)
-        arg=${(M)rest#*\)([+,]|(#e))}
+        arg=${(M)rest#*$close([+,]|(#e))}
         [[ -n $arg ]] || { actions+=$rest rest=; break }
-        [[ $arg == *[+,] && $arg != *\) ]] && arg=${arg[1,-2]}
+        [[ $arg == *[+,] && $rest[$#arg-1] == $close ]] && arg=${arg[1,-2]}
         actions+=$arg rest=${rest[$#arg+1,-1]}
       elif [[ $rest == (#b)(+|)([a-z0-9-]##):* ]]; then
         actions+=$rest rest=
@@ -98,9 +101,9 @@ typeset -gA action_words=(
 says() {
   local part
   local -a out=()
-  if [[ $1 == *\(* || $1 == *:* ]]; then
-    part=${1%%[\(:]*}
-    [[ -n ${action_words[$part]-} && $1 != *\)+* ]] && REPLY=${action_words[$part]} || REPLY=$1
+  if [[ $1 == *[^a-z0-9+-]* && $1 != backward-delete-char/eof ]]; then
+    part=${1%%[^a-z0-9-]*}
+    [[ -n ${action_words[$part]-} && $1 != *[^a-z0-9-]+* && $1 != $part+* ]] && REPLY=${action_words[$part]} || REPLY=$1
     return
   fi
   for part in ${(s:+:)1}; do
@@ -165,7 +168,8 @@ page_keys() {
     elif [[ $line == [[:space:]]#--bind[=[:space:]]##* ]]; then
       text=${${line##[[:space:]]#--bind[=[:space:]]##}#[\'\"]}
       key=${text%%:*}
-      [[ -n $about ]] && described[$key]=$about
+      # (each of its keys: a comma alone is one)
+      [[ -n $about ]] && for key in ${(s:,:)key} "$key"; do described[$key]=$about; done
       about=
     else
       about=
@@ -236,7 +240,7 @@ page_debug() {
   row "zsh tag" "${ftb_tag-}"
   [[ -n ${realpath-} ]] && row file "$realpath"
   # (ctxt: the row's entry, from the preview's own setup)
-  entry=("${(@kv)ctxt}")
+  (( $#ctxt )) && entry=("${(@kv)ctxt}")
   for k in ${(ok)entry}; do
     # (< marks an entry's start)
     [[ $k == (word|group|tag|context|realdir|\<) || -z ${entry[$k]} ]] && continue
@@ -272,6 +276,8 @@ page_debug() {
   title fzf "as this preview gets it"
   row version "$(fzf --version 2>/dev/null)"
   for k in ${(ok)parameters[(I)FZF_*]}; do
+    # (--listen's password)
+    [[ $k == FZF_API_KEY ]] && { row $k "${FZF_API_KEY:+(set)}"; continue }
     [[ $parameters[$k] == *export* && $k != (FZF_DEFAULT_OPTS|FZF_PREVIEW_LABEL) ]] && row $k "${${(P)k}//$'\e'\[[0-9;]#m}"
   done
   print
@@ -282,7 +288,16 @@ page_debug() {
     zstat -A size +size -- $f 2>/dev/null
     row ${f:t:r} "${size[1]-} bytes"
   done
+  [[ -n ${report-} ]] || row "this page as text" "$_i_dir/report.txt"
+}
+
+# the debug page as plain text, values whole, for a bug report: report.txt, the last one looked at
+save_report() {
+  local report=1 r= head= cap= dim= label= value= num= path_c= ok= bad=
+  integer cols=300
+  page_debug >| $_i_dir/report.txt
 }
 
 page_$page
+[[ $page == debug ]] && save_report 2>/dev/null
 return 0
