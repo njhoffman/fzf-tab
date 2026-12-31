@@ -8,9 +8,9 @@ local -Ua duplicate_groups=()
 (( $#_ftb_compcap == 0 )) && return
 
 # (a shell from before these were split off does not have them yet)
-(( $+functions[-ftb-list-colors] )) ||
+(( $+functions[-ftb-mark-groups] )) ||
   autoload -Uz -- -ftb-list-colors -ftb-complist-files -ftb-complist-sort -ftb-file-icons \
-    -ftb-row-displays -ftb-complist-display -ftb-complist-display-rows
+    -ftb-row-displays -ftb-complist-display -ftb-complist-display-rows -ftb-mark-groups
 
 -ftb-zstyle -s show-group show_group || show_group=full
 -ftb-zstyle -s default-color default_color || default_color=''
@@ -129,6 +129,7 @@ if (( $#_ftb_groups > 9 )); then
   done
   indexed_candidates=("${(@)indexed_candidates/(#b)(#s)(<1->)$bs/$prefixes[$match[1]]}")
 fi
+(( $#_ftb_groups > 1 )) && -ftb-mark-groups
 typeset -gUa _ftb_complist=("${(@)indexed_candidates}")
 if (( $#rm_keys )); then
   (( ${+_ftb_row_map} )) || typeset -gA _ftb_row_map

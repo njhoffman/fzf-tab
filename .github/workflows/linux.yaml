@@ -28,10 +28,10 @@ jobs:
         run: |
           if [ "${{ matrix.os }}" = "ubuntu:latest" ]; then
             apt-get update
-            apt-get install -y zsh git curl build-essential autoconf libncurses-dev
+            apt-get install -y zsh git curl build-essential autoconf libncurses-dev tmux
           elif [ "${{ matrix.os }}" = "archlinux:latest" ]; then
             pacman -Syu --noconfirm
-            pacman -S --noconfirm zsh base-devel git
+            pacman -S --noconfirm zsh base-devel git tmux
           fi
 
       # a real fzf for the test that runs fzf-tab's arguments through it (fzf --filter); the
@@ -52,12 +52,12 @@ jobs:
           fzf --version
 
       - name: test completion
-        run: cd test && zsh -f runtests.zsh fzftab.ztst
+        run: cd test && zsh -f runtests.zsh fzftab.ztst integration.ztst
 
       - name: build binary module
         run: zsh -fc 'source ./fzf-tab.zsh && build-fzf-tab-module'
 
       # (the module's pass only: the step above ran the pure-zsh one)
       - name: test binary module
-        run: cd test && FZF_TAB_NO_MODULE=0 zsh -f runtests.zsh fzftab.ztst
+        run: cd test && FZF_TAB_NO_MODULE=0 zsh -f runtests.zsh fzftab.ztst integration.ztst
 

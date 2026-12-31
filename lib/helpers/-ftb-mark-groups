@@ -1,0 +1,20 @@
+#!/hint/zsh
+# -ftb-mark-groups (from -ftb-generate-complist): in indexed_candidates, a row whose text another group
+# has too ends in its group's number, as that many zero-width spaces, so that a pick says which one it
+# was. (fzf --ansi leaves the N\b before a row out of what it prints; the last field is shown, not
+# searched.) Without a UTF-8 locale the rows stay as they are: a pick is then the first of its text.
+
+emulate -L zsh -o extended_glob
+local nul=$'\0' bs=$'\b' zw=$'\xe2\x80\x8b' text
+(( $#zw == 1 )) || return 0
+
+local -a texts=("${(@)${(@)${(@)indexed_candidates%$nul*}#*$nul}##([0-9]$bs)##}")
+(( $#texts > ${#${(@u)texts}} )) || return 0
+local -A seen=() twice=()
+for text in "${(@)texts}"; do
+  (( $+seen[$text] )) && twice[$text]=1
+  seen[$text]=1
+done
+local -a numbers=("${(@)${(@)${(@M)indexed_candidates##([0-9]$bs|<->$bs)##}//$bs}:-0}")
+local -i i=0
+indexed_candidates=("${(@)indexed_candidates/(#m)(#s)*(#e)/$MATCH${twice[${texts[++i]}]:+${(pl:$(( 10#$numbers[i] ))::$zw:)}}}")

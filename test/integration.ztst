@@ -1,0 +1,100 @@
+# fzf-tab in a real shell, with the real fzf in a real tmux (servers of their own, on sockets here).
+# fzftab.ztst replaces fzf and tmux and checks the parts; these check that the parts work together.
+
+%prep
+
+  if ! (( $+commands[tmux] && $+commands[fzf] )); then
+    ZTST_unimplemented="needs tmux and fzf"
+  elif [[ $(command fzf --version) != (0.<53->|<1->.<->)* ]]; then
+    ZTST_unimplemented="needs fzf 0.53 or newer"
+  else
+    mkdir int.tmp && cd int.tmp
+    # (short paths: a socket's name has a limit)
+    itmp=$(command mktemp -d /tmp/ftbi.XXXXXX)
+    mkdir -p work/dir1/sub work/dir2 && : > work/dir1/file1 && : > work/notes.md
+    export HISTFILE= SHELL_HISTORY=off
+    # (ztst.zsh sets the C locale; a terminal has a UTF-8 one)
+    export LC_ALL=${${(M)${(f)"$(command locale -a 2>/dev/null)"}:#(#i)(C|en_US).utf(-|)8}[1]:-C.UTF-8}
+    # the shell under test (integration.zshrc) runs in inner; outer shows it as a terminal does, popups too
+    inner() { env -u TMUX -u TMUX_PANE tmux -u -S $itmp/in -f /dev/null "$@" }
+    outer() { env -u TMUX -u TMUX_PANE tmux -u -S $itmp/out -f /dev/null "$@" }
+    # the shell under test, in inner; outer shows it as a terminal does, popups too
+    # wait until the terminal shows PATTERN, at most 15 s
+    shows() {
+      local -i n
+      for n in {1..150}; do [[ "$(outer capture-pane -p)" == ${~1} ]] && return 0; command sleep 0.1; done
+      print -r -- "never showed $1:"; outer capture-pane -p | command grep .
+      return 1
+    }
+    gone() {
+      local -i n
+      for n in {1..150}; do [[ "$(outer capture-pane -p)" != ${~1} ]] && return 0; command sleep 0.1; done
+      print -r -- "still shows $1:"; outer capture-pane -p | command grep .
+      return 1
+    }
+    keys() { outer send-keys "$@" }
+    # the command line, printed by the shell and taken off the screen
+    line() {
+      keys C-x C-l; shows '*LINE:*:*' || return 1
+      print -r -- ${${(M)${(f)"$(outer capture-pane -p)"}:#*LINE:*}/#*LINE:/LINE:}
+      keys C-l; gone '*LINE:*' || return 1
+    }
+    set_style() { keys " zstyle $1; clear; print se''t" Enter; shows '*set*'; keys C-l; gone '*set*' }
+    inner new-session -d -x 90 -y 30 -s p "zsh -f" &&
+      outer new-session -d -x 90 -y 31 "env -u TMUX -u TMUX_PANE tmux -u -S $itmp/in attach -t p" && shows '*[%#]*' &&
+      keys " INT_TMP=$itmp INT_WORK=${(q)PWD}/work; source ${(q)ZTST_srcdir}/integration.zshrc" Enter && shows '*ready*' && { keys C-l; gone '*ready*' } ||
+      ZTST_unimplemented="tmux does not start here"
+  fi
+
+%test
+
+  keys 'tst ' Tab; shows '*fruit*color*blue*' && keys blu && gone '*apple*' && keys Enter && gone '*fruit*' && line
+0:Tab opens fzf in place, typing filters, Enter inserts the match with its suffix
+>LINE:tst blue::
+
+  keys 'tst ' Tab; shows '*fruit*color*' && keys Escape && gone '*fruit*' && line
+0:Escape leaves the line as it was
+>LINE:tst :
+
+  keys 'tst ' Tab; shows '*fruit*color*' && keys C-Space && shows '*\(1\)*' && keys Down C-Space && shows '*\(2\)*' && keys Enter && gone '*fruit*' && line
+0:Ctrl-Space marks two rows, Enter inserts both
+>LINE:tst apple= apricot=:
+
+  # F2 to the first group, then the second: only its rows are left, the word both groups have among them
+  keys 'tst ' Tab; shows '*fruit*color*blue*' && keys F2 && gone '*blue*' && keys F2 && shows '*blue*' && gone '*apple*' && keys Enter && gone '*fruit*' && line
+0:switching to the second group and picking a word the first has too gives that group's suffix
+>LINE:tst blackberry::
+
+  keys 'ls ' Tab; shows '*notes.md*' && keys dir1 && gone '*dir2*' && keys / && shows '*file1*' && keys file1 && gone '*sub*' && keys Enter && gone '*1/1*' && line
+0:the continuous trigger goes on into the directory
+>LINE:ls dir1/file1 :
+
+  set_style "':fzf-tab:*' split-switches yes"
+  keys 'sw -' Tab; shows '*-h, --help  -- show help*' && keys Enter && gone '*zap*' && line
+  set_style "-d ':fzf-tab:*' split-switches"
+0:a switch's two forms in one row
+>LINE:sw --help :
+
+  set_style "':fzf-tab:complete:tst:*' fzf-preview 'print -r -- see:\$word:\$group'"
+  keys 'tst ' Tab; shows '*see:apple:*fruit*' && keys blu && shows '*see:blue:*color*' && keys Escape && gone '*fruit*' && line
+  set_style "-d ':fzf-tab:complete:tst:*' fzf-preview"
+0:the preview command gets the row's word and group, and follows the cursor
+>LINE:tst :
+
+  set_style "':fzf-tab:*' fzf-command ftb-tmux-popup"
+  keys 'tst ' Tab; shows '*(╭|┌)*fruit*color*' && keys blu && gone '*apple*' && keys Enter && gone '*fruit*' && line
+  keys 'tst ' Tab; shows '*fruit*color*' && keys Escape && gone '*fruit*' && line
+  set_style "-d ':fzf-tab:*' fzf-command"
+  print -rl -- $itmp/z*/*-<->(N:t)
+0:the tmux popup: the same list in a window over the line, its pick, Escape, and no files left behind
+>LINE:tst blue::
+>LINE:tst :
+>
+
+%clean
+
+  if [[ -n ${itmp-} ]]; then
+    inner kill-server 2>/dev/null
+    outer kill-server 2>/dev/null
+    command rm -rf -- $itmp
+  fi

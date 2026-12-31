@@ -37,9 +37,9 @@ for i in {1..$#lines}; do
     print -r -- ${lines[i]//$'\0'}"<EC>" >&2
 done
 
-# as fzf --ansi prints a selection: without its color escapes
+# as fzf --ansi prints a selection: without its color escapes and any character before a backspace
 if [[ $range != QUERY ]]; then
     for i in ${(s:,:)range}; do
-        print -r -- ${lines[i]//$'\033'\[[0-9;]#m}
+        print -r -- ${${lines[i]//$'\033'\[[0-9;]#m}//?$'\b'}
     done
 fi

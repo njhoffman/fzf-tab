@@ -8,20 +8,20 @@ tp := if path_exists(env_var("HOME") / ".shell/scripts/test-progress") == "true"
 default:
     @just --list --unsorted
 
-# Run the test suite: without the C module, then with it when it is built.
+# Run the test suite, and the end-to-end tests (real fzf and tmux): without the C module, then with it when it is built.
 [working-directory: 'test']
 test:
-    {{ tp }} zsh -f ./runtests.zsh fzftab.ztst
+    {{ tp }} zsh -f ./runtests.zsh fzftab.ztst integration.ztst
 
 # Run the suite once, on the pure-zsh path (no C module).
 [working-directory: 'test']
 test-zsh:
-    FZF_TAB_NO_MODULE=1 {{ tp }} zsh -f ./runtests.zsh fzftab.ztst
+    FZF_TAB_NO_MODULE=1 {{ tp }} zsh -f ./runtests.zsh fzftab.ztst integration.ztst
 
 # Run the suite once, with the C module (build it first: just build-module).
 [working-directory: 'test']
 test-module:
-    FZF_TAB_NO_MODULE=0 {{ tp }} zsh -f ./runtests.zsh fzftab.ztst
+    FZF_TAB_NO_MODULE=0 {{ tp }} zsh -f ./runtests.zsh fzftab.ztst integration.ztst
 
 # Check the zsh sources' syntax (zsh -n).
 lint:

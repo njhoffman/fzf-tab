@@ -24,6 +24,9 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
   `test/popup-tmux`, which logs `display-popup`'s arguments). With the C module built it runs
   twice, without the module (`FZF_TAB_NO_MODULE=1`) and then with it; setting `FZF_TAB_NO_MODULE`
   picks one pass.
+- `test/integration.ztst`: end to end, a real zsh, fzf and tmux (servers of their own, on sockets in
+  `/tmp/ftbi.*`), typed into with `send-keys`; `integration.zshrc` is that shell's. What fzf prints or
+  strips shows only here.
 - `zsh -n fzf-tab.zsh lib/helpers/<file>`: syntax check of one file (`just lint` checks them all).
 
 ## Layout

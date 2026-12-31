@@ -7,6 +7,18 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.105] - 2026-12-30
+
+### Added
+
+- End-to-end tests (`test/integration.ztst`): a shell in tmux with the real fzf, part of `just test`
+  and CI; skipped where tmux or fzf is missing.
+
+### Fixed
+
+- A word listed in two groups, again: 1.3.0+nj.104's fix did nothing with the real fzf, which does not
+  print the group's number. Such rows now end in invisible marks (in a UTF-8 locale).
+
 ## [1.3.0+nj.104] - 2026-12-30
 
 ### Added

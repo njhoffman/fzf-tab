@@ -2848,13 +2848,16 @@
 >C0:{-z          -- zap}
 
   # (the third row is the second group's `one`; then the same with ten groups, ids of two digits)
+  # (in a UTF-8 locale: the rows' group marks need one)
+  comptesteval 'LC_ALL=${${(M)${(f)"$(command locale -a 2>/dev/null)"}:#(C|en_US).(utf8|UTF-8)}[1]:-C.UTF-8}'
   comptesteval "zstyle ':completion:*:descriptions' format '[%d]'; zstyle ':completion:*' group-name ''"
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 3 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   comptesteval '_tst() { local expl; _wanted a expl first compadd -S= one two; _wanted b expl second compadd -S: one three }'
-  comptest $'tst \t'
+  comptest $'tst \t' | command sed $'s/\xe2\x80\x8b//g'
   comptesteval '_tst() { local expl g; _wanted a expl first compadd -S= one two; _wanted b expl second compadd -S: one three; for g in {c..j}; do _wanted $g expl group$g compadd $g; done }'
-  comptest $'\C-utst \t'
+  comptest $'\C-utst \t' | command sed $'s/\xe2\x80\x8b//g'
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptesteval 'unset LC_ALL; LC_ALL=C; unset LC_ALL'
   comptesteval "zstyle -d ':completion:*:descriptions' format; zstyle -d ':completion:*' group-name"
 0:a word in two groups: the row picked decides, with that group's suffix
 >line: {tst one:}{}
@@ -2877,6 +2880,67 @@
 >C4:{·h}
 >C1:{·i}
 >C2:{·j}
+
+  # options a user may set in their shell reach none of fzf-tab's own code: a pick goes in, and
+  # nothing is printed
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 2 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  () {
+    local o
+    comptesteval '_tst() { compadd -S= alpha beta }'
+    for o in no_unset glob_subst noclobber warn_create_global ksh_glob null_glob csh_null_glob rc_expand_param no_multibyte ksh_typeset; do
+      comptesteval "setopt $o"
+      print -r -- "$o ${(j: :)${(f)"$(comptest $'\C-utst \t')"}}"
+      comptesteval "unsetopt $o"
+    done
+  }
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+0:the shell's options do not reach fzf-tab: no_unset, glob_subst, noclobber and others, one at a time
+>no_unset line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+>glob_subst line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+>noclobber line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+>warn_create_global line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+>ksh_glob line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+>null_glob line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+>csh_null_glob line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+>rc_expand_param line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+>no_multibyte line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+>ksh_typeset line: {tst beta=}{} QUERY:{} C0:{alpha} C0:{beta}
+
+  comptesteval '_tst() { compadd alpha beta }' 'TMPPREFIX=$PWD/dbg'
+  comptesteval 'bindkey "^I" dbg-report; dbg-report() { print -lr "<WIDGET><fzf-tab-complete>"; zle fzf-tab-debug; print -lr - "<LBUFFER>$LBUFFER</LBUFFER>" "<RBUFFER>$RBUFFER</RBUFFER>"; zle clear-screen; zle -R }; zle -N dbg-report'
+  comptest $'tst \t' | grep '^line'
+  comptesteval 'print -u2 back >| $PWD/dbg.out 2>&1; bindkey "^I" fzf-tab-complete-with-report'
+  () {
+    local -a logs=(dbg*/debug-*.log)
+    print -r -- $#logs log, stderr $(<dbg.out)
+    grep -q '^zsh ' $logs[1] && grep -q '^fzf-tab: ' $logs[1] && print header
+    grep -q -- '-ftb-complete:[0-9]*>' $logs[1] && grep -q '_fzf-tab-apply:[0-9]*>' $logs[1] && print trace
+  }
+  comptesteval 'unset TMPPREFIX; TMPPREFIX=/tmp/zsh'
+0:fzf-tab-debug completes as usual, leaves a trace of it in a file, and gives stderr back
+>line: {tst alpha }{}
+>1 log, stderr back
+>header
+>trace
+
+  (
+    fpath=($ZTST_srcdir/../lib/helpers $fpath)
+    autoload -Uz -- -ftb-float-geometry
+    local REPLY s
+    for s in center,80%,70% center,50% left,30 right,30% top,10 bottom,40% 60,20 '' bogus,9999,9999; do
+      -ftb-float-geometry "$s" 120 40; print -r -- "${s:-(none)}: $REPLY"
+    done
+  )
+0:float: where a floating pane goes and its size, for each place
+>center,80%,70%: -x 98 -y 30 -X 11 -Y 5
+>center,50%: -x 62 -y 22 -X 29 -Y 9
+>left,30: -x 32 -y 40 -X 0 -Y 0
+>right,30%: -x 38 -y 40 -X 82 -Y 0
+>top,10: -x 120 -y 12 -X 0 -Y 0
+>bottom,40%: -x 120 -y 18 -X 0 -Y 22
+>60,20: -x 62 -y 22 -X 29 -Y 9
+>(none): -x 62 -y 22 -X 29 -Y 9
+>bogus,9999,9999: -x 120 -y 40 -X 0 -Y 0
 
   () {
     emulate -L zsh

@@ -367,17 +367,12 @@ builtin unalias -m '[^+]*'
       fi
       choices[1]=()
 
-      # (the group number a row starts with, a \b after each digit, 0\b1\b with ten groups, kept for
-      # _fzf-tab-apply: a word can be in two groups)
-      () {
-        emulate -L zsh -o extended_glob
-        local row
-        _ftb_choice_groups=()
-        for row in "${(@)choices[2,-1]}"; do
-          row=${${(M)row##([0-9]$'\b')##}//$'\b'}
-          _ftb_choice_groups+=("${row##0#}")
-        done
-      }
+      # (a text two groups have ends in its group's number, for _fzf-tab-apply: -ftb-mark-groups)
+      local zw=$'\xe2\x80\x8b' row
+      for row in "${(@)choices[2,-1]}"; do
+        row=${(M)${row##*$nul}%%$zw##}
+        _ftb_choice_groups+=("${${(M)${#row}:#<1->}:-}")
+      done
       choices=("${(@)${(@)choices%$nul*}#*$nul}")
 
       unset CTXT

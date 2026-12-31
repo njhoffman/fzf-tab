@@ -522,6 +522,46 @@ stopped a single match from completing (0.234.2).
   goes on to `cnorm`; a real Ctrl-C during a 5 s completer (private tmux) logs `civis cnorm` too.
   Upstream's lines left as they are; a test (`kill -INT` in the completer, `echoti` logged) guards it.
 
+- [~] **list-cache: a function that can load a saved list instead of completing.** (p2) [feature] (added 2026-12-30)
+  Built by the zsh-complete session on branch `list-cache` (b609e6d) for `apt show` (82,000 rows). To
+  do here: merge it, with `(@M)` for `(M)` in `-ftb-list-save`'s count (before zsh 5.8 no match counts as
+  1, so nothing would be saved), the combine-switches step inside its block, version and changelog.
+- [ ] **Two matches with the same shown text are one row.** (p3) [bug] (added 2026-12-30) `compadd -d` with the same
+  description for `x` and `y`: the list has one row for both (`_ftb_complist` is unique), and `y`
+  cannot be picked; zsh's own menu shows both. Reproduced. Rows need something hidden to tell them apart,
+  which `_fzf-tab-apply` reads.
+
+## File rows
+
+- [ ] **list-colors patterns are matched against the path, zsh's own list against the name.** (p3) [bug] (added 2026-12-30)
+  `disk*=31` colors `disk1` in the current directory, but not after `ls sub/`, where the row's
+  path `sub/disk1` is tried (both with and without the C module). Seen while testing nj.104. Fix: the
+  last component, unless the pattern has a `/`; check complist's rule first.
+
+- [ ] **The C module and the zsh code color some modes differently.** (p3) [bug] (added 2026-12-30) A file only its
+  group can run is `ex` without the module and `fi` with it (it looks at the owner's bit alone);
+  sticky and other-writable directories (`st`, `ow`, `tw`) are always `di` in the module, and both codes
+  joined in `-ftb-mode-color`, where zsh's own list takes one. Fix: complist's order in both, and a
+  test with one file of each mode.
+
+## Colors
+
+- [ ] **`bright-default` gives SGR 99, which is no color.** (p3) [bug] (added 2026-12-30) `lib/helpers/-ftb-color`
+  computes it from `default`'s 39; `ftb-zstyles` accepts it too. Fix: reject it, as an unknown word.
+
+## C module
+
+- [ ] **A module that does not load asks to rebuild at every start.** (p2) [bug] (added 2026-12-30) With a
+  `fzftab.so` this zsh cannot load (built for another version, say after a zsh upgrade), sourcing prints
+  two errors and then waits at `rebuild now?[Y/n]` in every new shell; the comment there says the
+  plain-zsh code takes over. Reproduced with a broken file. Fix: no question when the load failed, one
+  line naming `build-fzf-tab-module`; the question only for an old module that did load.
+- [ ] **The module's build trusts what it downloads.** (p3) [chore] (added 2026-12-30) `-ftb-build-module` fetches
+  two zsh 5.9 patches with `curl -s` on each build, with no check that they arrived whole; without
+  network the build fails even with the source already there. It also reconfigures zsh each time (a
+  minute or more, against 2 s for `make fzftab.so` alone). Fix: the patches in the repository, applied
+  once, and only the module rebuilt when the tree is configured.
+
 ## Group switching
 
 - [x] **A group switch reads backslashes in rows: `\c` cuts the list off.** (p2) [bug] (added 2026-12-30) (done 2026-12-30 00:37)
@@ -550,6 +590,22 @@ stopped a single match from completing (0.234.2).
   Done (nj.104): archive.debian.org's sources for the old images, fzf at a fixed version on Ubuntu, a
   limit on each job, and what the jobs then showed on zsh 5.3 to 5.8 fixed. macOS's job got no runner
   from GitHub (rerun 2026-12-30). A push has yet to show the jobs green.
+- [x] **End-to-end tests with the real fzf and tmux.** (p2) [test] (added 2026-12-30) (done 2026-12-30 21:11) `test/fzftab.ztst` replaces
+  fzf and tmux, so nothing checks that the parts work together: keys, the popup, group switching, the
+  preview. `test/integration.ztst`: a shell in a tmux server of its own, driven by keys.
+  Done (nj.105): eight tests, 8 s, in `just test` and CI. They found that nj.104's group of a picked row
+  never reached fzf-tab (fzf leaves out what stands before a backspace); `test/select` now does as fzf.
+- [x] **Tests for the lines none runs.** (p2) [test] (added 2026-12-30) (done 2026-12-30 21:11) Found with line traces of the whole suite
+  (direct calls and completions).
+  Done (nj.105): `fzf-tab-debug`, the float's place and size, and the shell options a user may set, which
+  had no test. The traces miss anonymous functions, so they give candidates, not a percentage.
+- [ ] **POSIX_STRINGS breaks the list.** (p3) [bug] (added 2026-12-30) With `setopt posix_strings`
+  in the shell, `-ftb-generate-query` stops at `bad set of key/value pairs` and a pick
+  inserts nothing: `-ftb-compadd` runs with the user's options, where `$'\0'` is then empty. Few set these in
+  an interactive shell. Fix: `no_posix_strings` beside its other localoptions.
+- [ ] **One command for the old zsh versions.** (p3) [test] (added 2026-12-30) CI is the only place zsh 5.3 to 5.8
+  run, and its jobs were broken unnoticed since about nj.81. A `just test-zsh VERSION...` recipe: the
+  zsh.yaml images built locally, the suite in each, both passes.
 
 ## Performance
 
