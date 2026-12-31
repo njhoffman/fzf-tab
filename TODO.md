@@ -548,6 +548,10 @@ stopped a single match from completing (0.234.2).
 
 ## Colors
 
+- [x] **A color for the name all, and a pattern's color out of the cycle whatever its attributes.** (p3) [feature] (added 2026-12-30) (done 2026-12-30 22:15)
+  `group-color-map`'s pattern `all` colors the header's `all`. The cycle leaves out a color some pattern
+  has, but `#00afaf bold` in a pattern left a plain `#00afaf` in it.
+
 - [x] **`bright-default` gives SGR 99, which is no color.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 21:38) `lib/helpers/-ftb-color`
   computes it from `default`'s 39; `ftb-zstyles` accepts it too. Fix: reject it, as an unknown word.
 

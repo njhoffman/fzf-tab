@@ -96,7 +96,8 @@ if [[ -n $fzf_preview ]]; then reply+=(--preview=x); else reply+=(--no-preview);
 -ftb-list-width $COLUMNS "${(@)reply}" "${(@)fzf_flags}"
 local -i room=$(( REPLY - 5 ))
 
--ftb-group-colors     # sets group_colors (group-colors, group-color-map)
+local all_color=$'\033[39m'
+-ftb-group-colors     # sets group_colors (group-colors, group-color-map) and all_color
 # group-header-layout: columns (default), every name in a column as wide as the
 # longest; or compact, one space on each side of every name (two between names).
 # group-header-align (columns only): left (default) or center in the column.
@@ -127,8 +128,8 @@ local -i g
 local color color2 count
 for (( i = 1; i <= $#labels; i++ )); do
   g=$numbers[i]
-  # (all in the terminal's own color)
-  if (( g )); then color=${group_colors[g]-} color2=${group_colors2[g]-}; else color=$'\033[39m' color2=; fi
+  # (all in the terminal's own color, or group-color-map's for the pattern all)
+  if (( g )); then color=${group_colors[g]-} color2=${group_colors2[g]-}; else color=$all_color color2=; fi
   count=${counts[i]-}
   local -i shown=$(( $#labels[i] + $#count ))
   if (( len && len + shown > room )); then

@@ -7,6 +7,17 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.108] - 2026-12-30
+
+### Added
+
+- The pattern `all` in `group-color-map` colors the group line's name `all`.
+
+### Fixed
+
+- A color `group-color-map` assigns is left out of the cycle whatever its attributes: `#00afaf bold` in a
+  pattern still left `#00afaf` for other groups.
+
 ## [1.3.0+nj.107] - 2026-12-30
 
 ### Added

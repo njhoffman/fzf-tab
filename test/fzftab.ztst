@@ -1429,11 +1429,19 @@
     zstyle ':fzf-tab:cdedup' group-color-map option red file green value yellow
     -ftb-group-colors
     print -r -- ${(V)group_colors}
+    # the same color with other attributes, on either side
+    zstyle ':fzf-tab:cdedup' group-colors '#00afaf' 'bold #0087ff' 'italic 34' yellow
+    zstyle ':fzf-tab:cdedup' group-color-map x 'dim #00afaf' all '#0087ff | red' y 34
+    local all_color
+    -ftb-group-colors
+    print -r -- ${(V)group_colors} all ${(V)all_color}
     zstyle -d ':fzf-tab:cdedup' group-color-map
+    zstyle -d ':fzf-tab:cdedup' group-colors
   )
-0:group-color-map: a color a pattern assigns leaves the cycle; one taking every color keeps it
+0:group-color-map: a color a pattern assigns leaves the cycle, whatever the attributes; one taking every color keeps it; all's color
 >^[[32m ^[[0m^[[31m ^[[32m ^[[33m
 >^[[0m^[[32m ^[[0m^[[31m ^[[0m^[[33m ^[[31m
+>^[[33m ^[[33m ^[[33m ^[[33m all ^[[0m^[[38;2;0;135;255m
 
   (
     fpath=($ZTST_srcdir/../lib/helpers $fpath)
@@ -2700,13 +2708,16 @@
     -ftb-generate-header; print -r -- \"\$_ftb_headers\"
     _ftb_groups=('-- ab --' '-- cd --')
     -ftb-generate-header; print -r -- \"\$_ftb_headers\"
+    zstyle ':fzf-tab:*' group-color-map all red '*' green
+    -ftb-generate-header; print -r -- \"\$_ftb_headers\"; zstyle -d ':fzf-tab:*' group-color-map
     zstyle ':fzf-tab:*' group-all no
     -ftb-generate-header; print -r -- \"\$_ftb_headers\" \$#_ftb_header_all
     _ftb_groups=(); -ftb-generate-header; print -r -- none: \$#_ftb_headers" | command sed $'s/\e\\[00m/|/g; s/\e/^[/g'
-0:group-all: the header starts with all, in the format of the other names and active; no takes it out
+0:group-all: the header starts with all, in the format of the other names and active, in group-color-map's color for all; no takes it out
 >^[[39m ^[[22;1m[all]^[[22m |<1> [ab] |<2> [abcdef] |<3> [abc] |
 >^[[39m ^[[22;1m[all]^[[22m |<1>  ab  |<2>  abcdef  |<3>  abc  |
 >^[[39m ^[[22;1m[-- all --]^[[22m |<1>  -- ab --  |<2>  -- cd --  |
+>^[[0m^[[31m ^[[22;1m[-- all --]^[[22m |^[[0m^[[32m  -- ab --  |^[[0m^[[32m  -- cd --  |
 ><1>  -- ab --  |<2>  -- cd --  | 0
 >none: 0
 

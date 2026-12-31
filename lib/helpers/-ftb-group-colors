@@ -3,8 +3,9 @@
 # group-colors zstyle (or the built-in list) by position, then group-color-map's PATTERN STYLE
 # pairs, which win over the position: each group takes the first pattern matching its name
 # (-ftb-group-name: command, external command, option, ...; STYLE as -ftb-color takes it).
-# A color some pattern assigns is taken out of the cycle, so no other group repeats it, and the
-# cycle starts over for groups past its end (group N+T takes color N).
+# A color some pattern assigns is taken out of the cycle, whatever attributes (bold, dim) either has, so
+# no other group repeats it, and the cycle starts over for groups past its end (group N+T takes color N).
+# The pattern `all`, written so, colors the header's name all (-ftb-generate-header), in all_color.
 # Each group's second color goes in group_colors2 (empty for none): a map STYLE written
 # "STYLE | STYLE2", or group-colors-secondary (by place in the cycle). It colors the words after
 # the first of a multi-word name (`recommend add`, `docker command`).
@@ -16,7 +17,7 @@ emulate -L zsh -o extended_glob
 local REPLY name pat c
 local -a map
 local -i i j ix
-local -a secondary
+local -a secondary match mbegin mend
 -ftb-zstyle -a group-colors group_colors || group_colors=($_ftb_group_colors)
 -ftb-zstyle -a group-colors-secondary secondary
 # style words to escape sequences (an entry with an escape in it is one already)
@@ -35,17 +36,27 @@ for (( i = 1; i <= $#secondary; i++ )); do
 done
 -ftb-zstyle -a group-color-map map
 local -a mapped=() cycle=() cycle2=()
-local bare reset=$'\e[0m'
+local reset=$'\e[0m'
+# (the color alone of an escape sequence, in REPLY: its SGR code without the attributes' codes)
+-ftb-color-only() {
+  local m
+  REPLY=${1#$reset}
+  for m in '38;2;<->;<->;<->' '38;5;<->' '[39][0-79]'; do
+    [[ $1 == (#b)*(\[|\;)(${~m})(\;*|)m* ]] && { REPLY=$match[2]; return }
+  done
+}
 for (( j = 2; j <= $#map; j += 2 )); do
-  -ftb-color ${map[j]%%\|*} && mapped+=($REPLY)
+  -ftb-color ${map[j]%%\|*} && { -ftb-color-only $REPLY; mapped+=($REPLY) }
+  [[ ${(L)map[j-1]} == all ]] && -ftb-color ${map[j]%%\|*} && all_color=$reset$REPLY
 done
 for (( i = 1; i <= $#group_colors; i++ )); do
   c=$group_colors[i]
-  bare=${c#$reset}
-  (( $mapped[(Ie)$bare] )) && continue
+  -ftb-color-only $c
+  (( $mapped[(Ie)$REPLY] )) && continue
   cycle+=($c)
   cycle2+=("${secondary[i]-}")
 done
+unfunction -- -ftb-color-only
 # (a map that takes every cycle color leaves the cycle as it was)
 (( $#cycle )) || { cycle=($group_colors) cycle2=("${(@)secondary}") }
 group_colors2=()

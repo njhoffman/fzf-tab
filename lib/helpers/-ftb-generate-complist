@@ -1,6 +1,6 @@
 #!/hint/zsh
 
-local show_group default_color prefix tmp REPLY bs=$'\b'
+local show_group default_color prefix tmp REPLY all_color bs=$'\b'
 local -a list_colors group_colors group_colors2 tcandidates reply match mbegin mend
 local -i  same_word=1 colorful=0
 local -Ua duplicate_groups=()
