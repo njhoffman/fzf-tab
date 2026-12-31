@@ -7,6 +7,24 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.123] - 2026-12-31
+
+### Fixed
+
+- One word with other text around it is a row of its own (upstream #624): man's `1 page` and `5 page` always gave `1 page`,
+  and two matches that differ only in their suffix were one row.
+- `dd if=dir/<Tab>`, `--file=dir/<Tab>` and the like: directories get their `/` and color, and the preview the right
+  path (upstream #619).
+- What was typed is the list's first query only when every row has it (upstream #614). A list whose rows leave it out
+  (`prefix-hidden`, a completer's own texts, corrections of a typo) opened filtered to nothing, or to some of its rows.
+- A row with color codes or control characters in its description can be picked; they are taken out of the row.
+- The C module: a `^B` in a description made it read past its array, and a `compadd -Q` word with a lone quote printed errors
+  in place of the list.
+- `placement-toggle` and `placement-cycle` with `prefix-edit` and a preview: they closed the list.
+- `prefix-mode word` completes files that start with a dot (`ls .ba<Tab>`).
+- `prefix-edit-key` set to Ctrl-W, Ctrl-U, Alt-Backspace, Left or Home does that key's own work while the prefix is edited.
+- `list-cache`: a list from the cache has the zstyles of its own context again (since nj.118 it had the general ones).
+
 ## [1.3.0+nj.122] - 2026-12-31
 
 ### Fixed

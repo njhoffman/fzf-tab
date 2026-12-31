@@ -5,7 +5,7 @@
 #   _ftb_line_rest  the end of it that is the word being typed: a path's last segment, the value after a = : , or @,
 #                   a switch with its dashes
 #   _ftb_line_keep  $PREFIX without that word, which prefix-mode word completes instead. A switch leaves its dash
-#                   (completers offer switches only after one), and so does a leading ~ + % ! ^
+#                   (completers offer switches only after one), a dotfile its dot, and so does a leading ~ + % ! ^
 # A word with a glob, a parameter or a command substitution in it is not taken apart: rest is empty.
 
 emulate -L zsh -o extended_glob
@@ -43,5 +43,7 @@ if [[ -z $keep ]]; then
     ([~+%!^]*) keep=$rest[1] _ftb_line_rest=${rest[2,-1]} ;;
   esac
 fi
+# (files that start with a dot are offered only after one)
+[[ $rest == .* ]] && keep+=.
 _ftb_line_keep=$keep
 return 0

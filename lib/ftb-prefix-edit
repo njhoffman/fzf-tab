@@ -1,7 +1,7 @@
 #!/hint/zsh
 # ftb-prefix-edit PID DIR EVENT [KEY]: for prefix-edit's bindings (-ftb-prefix-edit): prints the fzf actions for
 #   start   the list opened: the prefix after the prompt, or edit mode
-#   key     prefix-edit-key: edit mode, when the query is empty. A key that edits text (KEY) does that otherwise
+#   key     prefix-edit-key: edit mode, when the query is empty. A key that edits text (KEY) does that otherwise, in edit mode too
 #   enter   editing: back to filtering, or, when the prefix changed, closes for new completions. Else picks
 #   esc     editing: back to filtering, the prefix as it was. Else closes
 #   timer   editing: closes for new completions when the prefix changed, which open in edit mode again
@@ -53,8 +53,7 @@ case $event in
       print -r -- "$REPLY${pe_hook:++unbind($pe_hook)}"
     fi ;;
   (key)
-    [[ -e $state ]] && return
-    if [[ -n $FZF_QUERY ]]; then
+    if [[ -n $FZF_QUERY || -e $state ]]; then
       case $key in
         (ctrl-w) print unix-word-rubout; return ;;
         (ctrl-u) print unix-line-discard; return ;;
@@ -63,6 +62,7 @@ case $event in
         (home|ctrl-a) print beginning-of-line; return ;;
       esac
     fi
+    [[ -e $state ]] && return
     print -r -- "$FZF_QUERY" > $state
     edit_mode
     print -r -- "$REPLY+change-query:$pe_shown" ;;

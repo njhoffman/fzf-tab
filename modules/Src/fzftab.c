@@ -629,13 +629,21 @@ static int bin_fzf_tab_candidates_generate(char* nam, char** args, Options ops, 
         // extract all the variables what we need
         char** compcap = sepsplit(ftb_compcap[i], soh, 1, 0);
         char* desc = compcap[0];
-        char** info = sepsplit(compcap[1], nul, 1, 0);
+        // (fork) an entry cut short by a \2 in its text: no fields, or half of a pair at the end
+        char** info = sepsplit(compcap[0] && compcap[1] ? compcap[1] : "", nul, 1, 0);
+        if (!desc)
+            desc = "";
 
-        for (j = 0; info[j]; j += 2) {
+        for (j = 0; info[j] && info[j + 1]; j += 2) {
             if (!strcmp(info[j], "word")) {
                 word = info[j + 1];
                 // unquote word
+                // (fork) as zsh's (Q) flag: a lone quote is no error
+                int old_errflag = errflag, old_noerrs = noerrs;
+                noerrs = 1;
                 parse_subst_string(word);
+                noerrs = old_noerrs;
+                errflag = old_errflag | (errflag & ERRFLAG_INT);
                 remnulargs(word);
                 untokenize(word);
             } else if (!strcmp(info[j], "group")) {

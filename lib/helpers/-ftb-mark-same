@@ -1,12 +1,13 @@
 #!/hint/zsh
-# -ftb-mark-same (from -ftb-complete, before -ftb-generate-complist): two different words of a group
+# -ftb-mark-same (from -ftb-complete, before -ftb-generate-complist): two different words of a group, or a word with
+# other text put around it (-ftb-insertion),
 # with the same shown text (compadd -d, one description for both) are two rows, as in zsh's own list.
 # The later one's text in _ftb_compcap ends in its number, in binary, as zero-width characters (U+200C
 # for 0, U+2060 for 1; -ftb-mark-groups' are U+200B): the rows differ, and look the same. The same
 # word twice stays one row. Without a UTF-8 locale nothing is marked, and such rows are one.
 
 emulate -L zsh -o extended_glob
-local nul=$'\0' stx=$'\2' soh=$'\1' etx=$'\3' zero=$'\xe2\x80\x8c' one=$'\xe2\x81\xa0' entry text word g key mark
+local nul=$'\0' stx=$'\2' soh=$'\1' etx=$'\3' zero=$'\xe2\x80\x8c' one=$'\xe2\x81\xa0' entry text word g key mark REPLY
 (( $#zero == 1 && $#_ftb_compcap > 1 )) || return 0
 
 local -a at=()
@@ -36,7 +37,14 @@ for i in $at; do
   entry=$_ftb_compcap[i] g=0
   text=${entry%%$stx*}
   [[ $entry == *${nul}group${nul}<->${nul}* ]] && g=${${entry##*${nul}group${nul}}%%${nul}*}
-  word=${entry##*${nul}word$nul} key=$g$soh$text
+  key=$g$soh$text
+  if (( $+functions[-ftb-insertion] )); then
+    -ftb-insertion "$entry"
+    word=$REPLY
+  else
+    # (a shell from before it)
+    word=${entry##*${nul}word$nul}
+  fi
   if (( ! $+marks[$key$soh$word] )); then
     mark=
     if (( ${count[$key]:-0} )); then

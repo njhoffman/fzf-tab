@@ -377,7 +377,7 @@
   comptesteval "zstyle ':fzf-tab:*' query-string input"
   comptest $'\C-utst alpxa\t' | grep QUERY
   comptesteval "zstyle ':completion:*' completer _complete; zstyle -d ':fzf-tab:*' query-string"
-0:_approximate: a typo completes, the query is the typed word without zsh's (#a1) and the pick replaces it
+0:_approximate: a typo completes, the typed word is no query, which would hide the corrections, and the pick replaces it
 >line: {tst alpba }{}
 >QUERY:{alp}
 >DESCRIPTION:{corrections}
@@ -385,7 +385,7 @@
 >C1:{·alpba}
 >C1:{·alpha}
 >C2:{·alpxa}
->QUERY:{alpxa}
+>QUERY:{}
 
   comptesteval '_tst() { compadd alpha beta }'
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -q zzz -e alt-enter"
@@ -3364,7 +3364,7 @@
     comptest $'\C-utst ab\t' | grep QUERY | sed "s/^/[$qs] /"
   done
   comptesteval "zstyle -d ':fzf-tab:*' query-string"
-  # the common prefix of names a pattern could misread, and rows without one (the typed word)
+  # the common prefix of names a pattern could misread, and rows without one (no query: the typed word would hide them)
   local names
   for names in "'a\\b1' 'a\\b22' 'a\\b'" "'~x[1' '~x[2'" "'(p*q' '(p*r' '(p*'" "日本語 日本 日木" "éa éb" "x😀 x😁" "ab b"; do
     comptesteval "_tst() { local -a d=($names); compadd -d d -- \${(@)d/(#m)*/w\$((++n))} }; typeset -i n=0"
@@ -3372,8 +3372,8 @@
   done
 0:query-string: the rows' common prefix (prefix) or the typed word (input), the first not empty, or the longest
 >[] QUERY:{same-}
->[input] QUERY:{ab}
->[input prefix] QUERY:{ab}
+>[input] QUERY:{}
+>[input prefix] QUERY:{same-}
 >[prefix input longest] QUERY:{same-}
 >[first] QUERY:{}
 >QUERY:{a\b}
@@ -3382,7 +3382,7 @@
 >QUERY:{日}
 >QUERY:{é}
 >QUERY:{x}
->QUERY:{w}
+>QUERY:{}
 
   : > dis1.txt; : > dis2.txt
   comptesteval '_tst() { _files -g "dis*" }'
@@ -4028,6 +4028,148 @@
 >git:blame  -
 >git  -
 >1^git 1^git:x 1^git_y 2^ab
+
+  # what one pick puts in the line, affixes and all (-ftb-insertion; upstream PR #624)
+  comptesteval '_tst() { compadd -X "local head" topic; compadd -X head topic }'
+  comptest $'tst top\t'
+  comptesteval '_tst() { compadd -X tag -M "r:|/=* r:|=*" v1.0.0; compadd -X tag v1.0.0 }'
+  comptest $'tst v1.0\t'
+  # (telling such rows apart takes marks, which need a UTF-8 locale)
+  if [[ -n $ZSH_TEST_LANG ]]; then
+    comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 2 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+    comptesteval '_tst() { compadd -J one -X one -s _suffix1 result; compadd -J two -X two -s _suffix2 result }'
+    comptest $'tst \t' | grep '^line'
+    comptesteval '_tst() { compadd -J s1 -X section1 -P "1 " page; compadd -J s5 -X section5 -P "5 " page }'
+    comptest $'tst \t' | grep '^line'
+    comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+    comptesteval '_tst() { compadd -J s1 -X section1 -P "1 " page; compadd -J s5 -X section5 -P "5 " page }'
+    comptest $'tst \t' | grep '^line'
+  else
+    print -rl -- 'line: {tst result_suffix2 }{}' 'line: {tst 5 page }{}' 'line: {tst 1 page }{}'
+  fi
+0:one word with other text around it is another pick; the same insertion twice is one, inserted at once
+>line: {tst topic }{}
+>line: {tst v1.0.0 }{}
+>line: {tst result_suffix2 }{}
+>line: {tst 5 page }{}
+>line: {tst 1 page }{}
+
+  # within a group the rows look the same, but for a mark that needs a UTF-8 locale
+  (
+    source $ZTST_srcdir/../fzf-tab.zsh 2>/dev/null
+    fpath=($ZTST_srcdir/../lib/helpers $fpath); autoload -Uz -- -ftb-mark-same
+    LC_ALL=$utf8_lang
+    e() { print -rn -- $'page\2<\0>\0hpre\0-p'$1$'\0group\0001\0args\0'$2$'\0word\0page' }
+    _ftb_compcap=("$(e '' $'-s\1_a')" "$(e '' $'-s\1_b')" "$(e '' $'-s\1_a\1-X\1x')")
+    -ftb-mark-same
+    print -r -- ${#${(u)_ftb_compcap%%$'\2'*}} different texts
+  )
+0:equal words of one group with other suffixes are marked as two rows
+>2 different texts
+
+  # the directory of a file match: compadd's -W, or -p (upstream PR #619)
+  comptesteval 'dirs-of() { print -rl -- ${(u)${(@)${(@)_ftb_compcap##*$nul"realdir"$nul}%%$nul*}} > dirs.out }
+  nul=$'"'\\\\0'"''
+  comptesteval "zstyle ':fzf-tab:*' debug-command dirs-of"
+  comptesteval 'mkdir -p "dir with =eq" && touch "dir with =eq"/file{1,2}'
+  comptest $'dd if=dir\\ with\\ =eq/\t' >/dev/null; cat dirs.out
+  comptesteval '_tst() { compset -P "*="; compadd -f -p dir1/ -- file1 file2 }'
+  comptest $'tst file=\t' >/dev/null; cat dirs.out
+  comptesteval '_tst() { compset -P "*="; compadd -fW "" -p dir1/ -- file1 file2 }'
+  comptest $'tst file=\t' >/dev/null; print -r -- "[$(<dirs.out)]"
+  comptesteval '_tst() { compadd -f -p "~/" -- file1 file2 }'
+  comptest $'tst ~/file\t' >/dev/null; [[ $(<dirs.out) == $HOME/ ]] && print home
+  comptesteval 'rm -r "dir with =eq" dirs.out; unfunction dirs-of; unset nul'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptest $'dd if=di\t' | grep -v DESC | sed 's/^C1/C0/'
+0:the directory of a file match does not take in what is before it in the word (dd if=)
+>dir with =eq/
+>dir1/
+>[]
+>home
+>line: {dd if=dir1/}{}
+>QUERY:{dir}
+>C0:{dir1/}
+>C0:{dir2/}
+
+  # the typed text is the query only when every row has it, as fzf matches it (upstream PR #614)
+  comptesteval "zstyle ':fzf-tab:*' query-string input"
+  comptesteval '_tst() { local -a names=(dir/ other/) paths=(dir/dir/ dir/other/); _describe directories names paths }'
+  comptest $'tst dir/\t' | grep QUERY
+  comptesteval 'zstyle ":completion:*:options" prefix-hidden true'
+  comptesteval '_tst() { local -a opts=(--a --b); _describe -o options opts }'
+  comptest $'tst --\t' | grep QUERY
+  comptesteval 'zstyle -d ":completion:*:options" prefix-hidden'
+  comptesteval '_tst() { compadd -M "m:{a-zA-Z}={A-Za-z} l:|=* r:|=*" BarFoo foo1 }'
+  comptest $'tst foo\t' | grep QUERY
+  comptest $'tst FOO\t' | grep QUERY
+  comptesteval '_tst() { compadd -M "r:|-=*" git-log gerrit-last }'
+  comptest $'tst g-l\t' | grep QUERY
+  comptesteval "zstyle -d ':fzf-tab:*' query-string"
+0:a query that would hide rows is not used
+>QUERY:{}
+>QUERY:{}
+>QUERY:{foo}
+>QUERY:{}
+>QUERY:{g-l}
+
+  # descriptions with color codes and control characters
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 3 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptesteval '_tst() { local -a d=("plain" $'\''\e[31mred\e[0m one'\'' $'\''irc \2bold\2 bs\bq'\''); compadd -d d -- aa bb cc }'
+  comptest $'tst \t'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptesteval '_tst() { compadd -Q -- "it'"'"'s" fine }'
+  comptest $'tst \t'
+0:a description's color codes and control characters go; a word with a lone quote is listed
+>line: {tst bb }{}
+>QUERY:{}
+>C0:{irc bold bsq}
+>C0:{plain}
+>C0:{red one}
+>line: {tst fine }{}
+>QUERY:{}
+>C0:{fine}
+>C0:{it's}
+
+  comptesteval "zstyle ':fzf-tab:*' prefix-mode word"
+  mkdir -p pmdot/sub && : > pmdot/.bashrc && : > pmdot/.bash_history && : > pmdot/plain && : > pmdot/sub/.bax && : > pmdot/sub/.bay
+  comptesteval 'cd pmdot'
+  comptest $'ls .ba\t' | grep '^[QC]' | sed -e $'s/\e\\[[0-9;]*m//g' -e 's/^C1/C0/'
+  comptest $'ls sub/.ba\t' | grep '^[QC]' | sed -e $'s/\e\\[[0-9;]*m//g' -e 's/^C1/C0/'
+  comptesteval "cd ..; rm -r pmdot; zstyle -d ':fzf-tab:*' prefix-mode"
+0:prefix-mode word: a dotfile keeps its dot for the completers
+>QUERY:{.ba}
+>C0:{.bash_history}
+>C0:{.bashrc}
+>QUERY:{.ba}
+>C0:{.bax}
+>C0:{.bay}
+
+  # a cached list has the styles of the context it was saved in
+  comptesteval "tst-cache() { [[ \$words[1] == tst ]] && -ftb-list-\${\${1/get/load}/put/save} $PWD/saved.list }"
+  comptesteval "zstyle ':fzf-tab:*' list-cache tst-cache; zstyle ':fzf-tab:complete:tst:argument-1' fzf-flags -n 2"
+  comptesteval '_tst() { _arguments "1:one:(apple pear)" }'
+  comptest $'tst \t' | grep '^line'
+  comptest $'tst \t' | grep '^line'
+  comptesteval "zstyle -d ':fzf-tab:*' list-cache; zstyle -d ':fzf-tab:complete:tst:argument-1' fzf-flags; unfunction tst-cache"
+  rm -f saved.list
+0:list-cache: the context's own styles for a cached list
+>line: {tst pear }{}
+>line: {tst pear }{}
+
+  (
+    print -r -- "pe_shown='tst ' pe_cmd='tst a' pe_from='tst ' pe_query=a pe_names= pe_hook= pe_enter=0 pe_columns=80" > prefix-edit.8
+    : > prefix-editing.8
+    for key in ctrl-w ctrl-u alt-bspace left home ctrl-e; do print -r -- "$key: $(FZF_QUERY=tst zsh -f $ZTST_srcdir/../lib/ftb-prefix-edit 8 $PWD key $key)"; done
+  )
+  rm -f prefix-edit.8 prefix-editing.8
+0:prefix-edit-key does its own work while the prefix is edited
+>ctrl-w: unix-word-rubout
+>ctrl-u: unix-line-discard
+>alt-bspace: backward-kill-word
+>left: backward-char
+>home: beginning-of-line
+>ctrl-e: 
 
 %clean
 

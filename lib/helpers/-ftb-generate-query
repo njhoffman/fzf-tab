@@ -72,6 +72,22 @@ for qtype in $query_string; do
       descs=("${(@M)descs:#*${(b)tmp}*}")
       (( $#descs )) || tmp=${tmp##*/}
     fi
+    # not a query that hides rows: a text can leave out what was typed (prefix-hidden, _describe's own texts), or
+    # differ in case (upstream PR #614). Each row is to have its characters in order, as fzf matches them: in
+    # any case unless one of the query's is upper case
+    # (every row starting with it, the usual case, is told at once)
+    if [[ -n $tmp ]] && () { setopt localoptions extendedglob no_multibyte
+        [[ -n ${_ftb_compcap[(r)^(${(b)tmp}*)]} ]] }; then
+      () {
+        setopt localoptions extendedglob
+        local typed=${${(Q)tmp}//[[:space:]\\]} pat
+        local -a chars=("${(@s::)typed}")
+        pat="*${(j:*:)${(@b)chars}}*"
+        [[ $typed == *[[:upper:]]* ]] || pat="(#i)$pat"
+        local -a texts=("${(@)_ftb_compcap%%$'\2'*}")
+        (( ${texts[(i)^(${~pat})]} <= $#texts )) && tmp=
+      }
+    fi
   fi
   if (( $query_string[(I)longest] )); then
     (( $#tmp > $#_ftb_query )) && _ftb_query=$tmp

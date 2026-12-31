@@ -330,8 +330,9 @@ local untrack
 local preview_state= place_keys=
 local -a preview_back=() place_binds=()
 if [[ -n $fzf_preview ]] && -ftb-fzf-version 0.53; then
-  for tmp in $placement_toggle $placement_cycle; do
-    place_binds+=(--bind="$tmp:become(printf v%s \"\$FZF_PREVIEW_COLUMNS\" > ${(q)tmp_dir}/preview-state.$$; printf '%s\\n' {q} ${(qq)tmp})")
+  # (ftb-place:NAME, not the key: with prefix-edit the line can be a row's)
+  for tmp in ${placement_toggle:+"${placement_toggle}:toggle"} ${placement_cycle:+"${placement_cycle}:cycle"}; do
+    place_binds+=(--bind="${tmp%:*}:become(printf v%s \"\$FZF_PREVIEW_COLUMNS\" > ${(q)tmp_dir}/preview-state.$$; printf '%s\\n' {q} ftb-place:${tmp##*:})")
   done
 else
   place_keys=${placement_toggle:+,$placement_toggle}${placement_cycle:+,$placement_cycle}
@@ -440,7 +441,7 @@ while true; do
     out_lines=("${(@f)out}")
     case ${out_lines[2]-} in
       (ftb-key:<->) out_lines[2]=$edit_keys[${out_lines[2]#*:}] ;;
-      (ftb-prefix:*) ;;
+      (ftb-prefix:*|ftb-place:*) ;;
       (*) (( $#out_lines > 1 )) && out_lines[2]=('' "$out_lines[2]") ;;
     esac
     out=${(pj:\n:)out_lines}
@@ -473,6 +474,8 @@ while true; do
     continue
   fi
   out_lines=("${(@f)out}")
+  [[ ${out_lines[2]-} == ftb-place:toggle ]] && out_lines[2]=$placement_toggle
+  [[ ${out_lines[2]-} == ftb-place:cycle ]] && out_lines[2]=$placement_cycle
   # the placement-toggle key: the same list, with its query, inline or in a popup (from a split or
   # a float: inline)
   if [[ -n $placement_toggle && $out_lines[2] == "$placement_toggle" ]]; then

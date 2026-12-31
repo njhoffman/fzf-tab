@@ -268,6 +268,17 @@
 >LINE:tst :
 >LINE:tst blue::
 
+  # prefix-edit and the placement key with a preview (whose binding prints the key itself)
+  set_style "':fzf-tab:*' prefix-edit yes"; set_style "':fzf-tab:*' placement-toggle alt-t"; set_style "':fzf-tab:*' fzf-preview 'print pre\$word'"
+  keys 'tst ap' Tab; shows '*preapple*' && keys M-t && shows '*[╭┌]*preapple*' && print in the popup
+  keys M-t; gone '*[╭┌]*preapple*' && shows '*preapple*' && print in place
+  keys Escape; gone '*preapple*' && line
+  set_style "-d ':fzf-tab:*' prefix-edit"; set_style "-d ':fzf-tab:*' placement-toggle"; set_style "-d ':fzf-tab:*' fzf-preview"
+0:prefix-edit: the placement key opens the list elsewhere, with a preview too
+>in the popup
+>in place
+>LINE:tst ap:
+
   # the hook is the window's: a list whose shell is killed leaves one that takes itself off, once the shell's file
   # is gone (the next list of any shell removes it)
   hooks() { inner show-hooks -w -t $hookwin | command grep -c 'window-resized\[' }

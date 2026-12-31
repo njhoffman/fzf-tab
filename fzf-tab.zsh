@@ -15,9 +15,9 @@ builtin unalias -m '[^+]*'
   setopt localoptions no_posix_strings
   # parse all options
   local -A apre hpre dscrs _oad _mesg
-  local -a isfile _opts __ expl _order _unsorted
+  local -a isfile _opts __ expl _order _unsorted fpre
   zparseopts -a _opts P:=apre p:=hpre d:=dscrs X+:=expl O:=_oad A:=_oad D:=_oad f=isfile \
-             i: S: s: I: x:=_mesg r: R: W: F: M+: E: q e Q n U C \
+             i: S: s: I: x:=_mesg r: R: W+:=fpre F: M+: E: q e Q n U C \
              J:=__ V:=_unsorted a=__ l=__ k=__ o::=_order 1=__ 2=__
 
   # store $curcontext for further usage
@@ -132,9 +132,14 @@ builtin unalias -m '[^+]*'
   # tells a subcommand from a switch or a value without reading the group's name
   [[ -n ${curtag-} ]] && __tmp_value+=$'\0tag\0'$curtag
   if [[ -n $isfile ]]; then
-    # NOTE: need a extra ${} here or ~ expansion won't work
-    __tmp_value+=$'\0realdir\0'${${(Qe)~${:-$IPREFIX$hpre}}}
+    # where compadd looks for the files: under the first -W (empty too), else under -p. Not IPREFIX, which can
+    # hold more than a path (dd's if=; upstream PR #619)
+    local _ftb_dir=${fpre[2]-${(Q)hpre[-p]-}}
+    # (a ~ or ~user in front, by a completer that gives no -W)
+    [[ $_ftb_dir == \~* ]] && _ftb_dir=${~${_ftb_dir%%/*}}${_ftb_dir#${_ftb_dir%%/*}}
+    __tmp_value+=$'\0realdir\0'$_ftb_dir
   fi
+  (( $#fpre )) && _opts+=("${(@)fpre[1,2]}")
   _opts+=("${(@kv)apre}" "${(@kv)hpre}" $isfile)
   __tmp_value+=$'\0args\0'${(pj:\1:)_opts}
 
@@ -146,6 +151,18 @@ builtin unalias -m '[^+]*'
   # an empty description shows the word and a description's newlines go, as the zsh loop below
   # makes them; done here so the C module (upstream's, which keeps both) builds the same rows
   # (vectorized: a loop over the indices is quadratic on a list of thousands)
+  # and its color codes and control characters: fzf prints a picked row without them, which then is not found, and
+  # \2 and \0 part an entry's fields (a tab stays). A word shown as it is, not quoted, can have some too
+  () {
+    # (joined, and by bytes: a row at a time was several times slower)
+    setopt localoptions extendedglob no_ksh_arrays no_multibyte
+    local ctl=$'\x01-\x08\x0b-\x1f\x7f\0' all
+    (( $#__dscr )) && all=${(j::)__dscr} || all=${(j::)__hits}
+    [[ $all == [^${~ctl}]# ]] && return 0
+    (( $#__dscr )) || __dscr=("${(@)__hits}")
+    __dscr=("${(@)__dscr//$'\e'\[[0-9;:]#m}")
+    __dscr=("${(@)__dscr//[${~ctl}]}")
+  }
   if (( $#__dscr )); then
     __dscr=("${(@)__dscr//$'\n'}")
     if (( $#__dscr < $#__hits || ${__dscr[(I)]} )); then
@@ -174,6 +191,19 @@ builtin unalias -m '[^+]*'
 
   # tell zsh that the match is successful
   builtin compadd "$@"
+}
+
+# -ftb-insertion ENTRY: what an entry of _ftb_compcap puts in the line, in REPLY: its word with what compadd was
+# given to go around it. Two entries with the same one are the same pick (upstream PR #624)
+-ftb-insertion() {
+  setopt localoptions no_ksh_arrays
+  local -A v=("${(@0)${1#*$'\2'}}")
+  local -a args=("${(@ps:\1:)v[args]-}")
+  local -A affix=()
+  set -- "${args[@]}"
+  zparseopts -A affix -E i: I: s: S: P: p: U Q q e f n C r: R: W: F: M+:
+  REPLY="${v[IPREFIX]-}"$'\0'"${affix[-i]-}${affix[-P]-}${affix[-p]-}"$'\0'"${v[word]-}"
+  REPLY+=$'\0'"${affix[-s]-}"$'\0'"${+affix[-S]}${affix[-S]-}${affix[-I]-}"$'\0'"${v[ISUFFIX]-}"
 }
 
 -ftb-zstyle() {
@@ -260,7 +290,8 @@ builtin unalias -m '[^+]*'
   local prefix_mode= saved_prefix=$PREFIX saved_word=${words[CURRENT]-}
   local saved_insert=${compstate[insert]-} saved_list=${compstate[list]-}
   local -i word_mode=0
-  [[ $compstate[context] == command ]] && _ftb_curcontext="complete:${words[1]:t}:" || _ftb_curcontext="complete:-$compstate[context]-:"
+  # (a cached list has its own)
+  (( _ftb_list_cached )) || { [[ $compstate[context] == command ]] && _ftb_curcontext="complete:${words[1]:t}:" || _ftb_curcontext="complete:-$compstate[context]-:" }
   if (( IN_FZF_TAB )); then
     (( $+functions[-ftb-line-parts] )) || autoload -Uz -- -ftb-line-parts
     -ftb-line-parts
@@ -617,7 +648,7 @@ _fzf-tab-apply() {
         PREFIX= SUFFIX=
         builtin compadd -A parts ${affix[-Q]+-Q} -- "${v[hpre]-}" "${affix[-s]-}"
         local tail=${affix[-S]-}
-        if (( $+v[realdir] && ! $+affix[-S] )) && [[ -d ${affix[-W]:-$v[realdir]}${(Q)v[word]} ]]; then
+        if (( $+v[realdir] && ! $+affix[-S] )) && [[ -d $v[realdir]${(Q)v[word]} ]]; then
           tail=/
         fi
         joined+="$pre${v[apre]-}$parts[1]$word$parts[2]$tail$suf$sep"

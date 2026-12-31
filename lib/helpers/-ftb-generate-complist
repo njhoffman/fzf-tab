@@ -67,6 +67,15 @@ elif (( $+builtins[fzf-tab-candidates-generate] )); then
 else
   -ftb-complist-files
 fi
+# (every row the same word: one row, unless what goes around the word differs, man's `1 page` and `5 page`)
+if (( same_word && $#_ftb_compcap > 1 && $+functions[-ftb-insertion] )); then
+  -ftb-insertion "$_ftb_compcap[1]"
+  local first_insertion=$REPLY
+  for tmp in "${(@)_ftb_compcap[2,-1]}"; do
+    -ftb-insertion "$tmp"
+    [[ $REPLY == "$first_insertion" ]] || { same_word=0; break }
+  done
+fi
 (( same_word )) && tcandidates[2,-1]=()
 
 -ftb-complist-sort

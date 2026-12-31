@@ -46,7 +46,7 @@ same 88 and 27, none new; the items below came out of it.
   apply; eight tests to take along. Mind the fork's `prefix-mode word`, which replays the line too.
   Done (nj.121): as upstream, its eight tests with it. `prefix-mode word` takes the last word inside the quotes, and
   `-ftb-line-parts` the line as the widget saw it: inside a closed quote zsh completes on one without the quotes.
-- [ ] **Equal words with different affixes: only the first can be picked (upstream #624).** (p2) [bug] (added 2026-12-31)
+- [x] **Equal words with different affixes: only the first can be picked (upstream #624).** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:53)
   When every match is the same word the list collapses to one and the first is inserted without asking, though
   the `-P`/`-s` differ: man's `1 page` and `5 page` always give `1 page`; and two equal words with
   other suffixes within one group make one row (both verified). Equal words in different groups, and equal `-d`
@@ -54,16 +54,19 @@ same 88 and 27, none new; the items below came out of it.
   insertion, word and affixes, before it drops a row, and finds the picked row by a hidden index in a fourth field. The
   index would touch every reader of the row format here (`lib/helpers/`, `ftb-switch-group`, `ftb-info`, the popup's
   width, the list cache): the comparison alone may be enough.
-- [ ] **`dd if=dir/<Tab>` and other prefixed operands get no `/`, color or preview path (upstream #619).** (p2) [bug] (added 2026-12-31)
+  Done (nj.123): -ftb-insertion compares the word with the text compadd puts around it, before the list is cut to one row and in -ftb-mark-same. Telling two such rows apart takes a UTF-8 locale.
+- [x] **`dd if=dir/<Tab>` and other prefixed operands get no `/`, color or preview path (upstream #619).** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:53)
   `fzf-tab.zsh:119` builds `realdir` from `$IPREFIX$hpre`, so `if=` (or `--file=`) becomes part of the path:
   directories show without a `/` and `$realpath` is wrong (verified). It also evaluates that text with `(e)`.
   Upstream follows `compadd -f`: the first `-W` value, empty included, else `-p` unquoted; `-W` is then
   replayed in the apply. Five tests to take along (issues #254, #273).
-- [ ] **The typed text is put in the query though no row shows it (upstream #614).** (p2) [bug] (added 2026-12-31)
+  Done (nj.123): realdir is compadd's first `-W`, else `-p` unquoted; `-W` is replayed.
+- [x] **The typed text is put in the query though no row shows it (upstream #614).** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:53)
   With `prefix-hidden` options (`--` typed, rows `a`, `b`), descriptions without the typed part, or `FOO`
   against `foo1` under a case-insensitive matcher, the list opens filtered to nothing or to some of the rows
   (verified, three of upstream's tests). Upstream drops the `input` query unless every description contains it
   under smart case. `-ftb-generate-query` differs here (its file rows): merge by hand.
+  Done (nj.123): dropped unless every row has its characters in order, as fzf matches them.
 - [ ] **A Tab in the middle of a word opens the list where the common prefix could be extended (upstream #611).** (p3) [bug] (added 2026-12-31)
   `itx` with the cursor before `x`, matches `item1x item2x`: upstream's test wants the word extended to
   `item` on the first Tab and the list on the second; the fork appends (`item1x item`) (verified). Compare the
@@ -283,10 +286,11 @@ stopped a single match from completing (0.234.2).
   description for `x` and `y`: the list has one row for both (`_ftb_complist` is unique), and `y`
   cannot be picked; zsh's own menu shows both. Reproduced. Rows need something hidden to tell them apart,
   which `_fzf-tab-apply` reads.
-- [ ] **A row with color codes or a backspace in its description inserts nothing.** (p2) [bug] (added 2026-12-31) fzf prints the row
+- [x] **A row with color codes or a backspace in its description inserts nothing.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:53) fzf prints the row
   without them (verified: `\e[31mred\e[0m one` comes back as `red one`), and `_fzf-tab-apply` finds no such
   text; the preview looks it up the same way. Record stripped -> own text in `_ftb_row_map`, which both
   read, or strip them in `-ftb-compadd`.
+  Done (nj.123): color codes and control characters are taken out in -ftb-compadd.
 
 ## File rows
 
@@ -352,14 +356,16 @@ stopped a single match from completing (0.234.2).
   network the build fails even with the source already there. It also reconfigures zsh each time (a
   minute or more, against 2 s for `make fzftab.so` alone). Fix: the patches in the repository, applied
   once, and only the module rebuilt when the tree is configured.
-- [ ] **A ^B in a description makes the module read past its array.** (p2) [bug] (added 2026-12-31) `fzftab.c:634`: the entry is
+- [x] **A ^B in a description makes the module read past its array.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:53) `fzftab.c:634`: the entry is
   split at `\2`, so the text after the ^B is taken for the fields, and `j += 2` steps over the end of an odd
   number of them. It can crash the shell (seen on a pty and under ASan; direct calls survived, it depends on
   the heap). Free text such as a commit subject can hold one. Drop `\2` and NUL from descriptions in
   `-ftb-compadd`, where newlines go already, and stop at `info[j] && info[j+1]`.
-- [ ] **A `compadd -Q` word with a lone quote: errors in place of the list, with the module.** (p2) [bug] (added 2026-12-31)
+  Done (nj.123): entries without fields are read safely, and -ftb-compadd takes the character out.
+- [x] **A `compadd -Q` word with a lone quote: errors in place of the list, with the module.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:53)
   `it's` prints `unmatched '` from `parse_subst_string` (verified on the builtin; the reviewer's list did not
   open, the zsh path's does). Do as zsh's `(Q)`: `noerrs` around it and clear `errflag`.
+  Done (nj.123): unquoted with noerrs, as zsh's (Q) does.
 
 ## Group switching
 
@@ -580,11 +586,12 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   `${PWD//\#/##}` in both, and a test on the arguments `popup-tmux` logs.
   Done (nj.121): each `#` doubled, but for those right before a `[`, which tmux leaves alone (`a#[b]` would open
   elsewhere with a plain doubling). Checked on tmux 3.9-rc2 with 11 such names, popup and split.
-- [ ] **The placement keys close the list with `prefix-edit` and a preview.** (p2) [bug] (added 2026-12-31)
+- [x] **The placement keys close the list with `prefix-edit` and a preview.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:53)
   `lib/helpers/-ftb-fzf:440`: the key's `become` prints the query and the key, and the `case` for prefix-edit takes
   any second line but `ftb-key:`/`ftb-prefix:` for a picked row (reproduced: `placement-toggle alt-t`, any `fzf-preview`).
   `~/.shell` sets both placement keys, so turning `prefix-edit` on there breaks them. Fix: have the
   `become` print `ftb-place:toggle|cycle`, which no row can match; an integration test.
+  Done (nj.123): the `become` bindings print ftb-place:toggle and ftb-place:cycle; an end-to-end test.
 - [ ] **A long `TMPPREFIX` keeps the popup from opening.** (p3) [bug] (added 2026-12-31) fzf's `--listen` socket goes under it, and
   past the system's limit (about 107 bytes) fzf exits (reproduced at 100 characters). Skip `--listen` and the resize
   hook when the path is too long. Also, the sweep of old files at `-ftb-fzf:22` does not match `sock-PID.sock`, so
@@ -631,16 +638,19 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   `list-choices` opens fzf with an empty list and then prints `bad set of key/value pairs` (reproduced). Require
   `IN_FZF_TAB` and no `disabled-on any`. Decide for `disabled-on files`, known only in compadd. Tests for each.
   Done (nj.121). `disabled-on` for one argument or for files, known only in compadd, completes the whole word again.
-- [ ] **`prefix-mode word` finds no dotfiles.** (p2) [bug] (added 2026-12-31) `cat .bash<Tab>` shows 0 of 3 rows: zsh offers
+- [x] **`prefix-mode word` finds no dotfiles.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:53) `cat .bash<Tab>` shows 0 of 3 rows: zsh offers
   dotfiles only after a typed dot, and `-ftb-line-parts:37` takes it off (reproduced). Keep the dot in
   `_ftb_line_keep`, in `dir/.ba` too.
-- [ ] **`prefix-edit-key` other than Backspace is dead while the prefix is edited.** (p2) [bug] (added 2026-12-31)
+  Done (nj.123): -ftb-line-parts keeps the dot for the completers.
+- [x] **`prefix-edit-key` other than Backspace is dead while the prefix is edited.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:53)
   `lib/ftb-prefix-edit:56` returns without an action: with `ctrl-w` the word is not removed (reproduced); by the
   same line ctrl-u, alt-bspace, left and home. Run the key's own action when editing.
-- [ ] **A cached list loses its context's zstyles.** (p2) [bug] (added 2026-12-31) Since nj.118 `fzf-tab.zsh:243` sets
+  Done (nj.123): the key's own action runs in edit mode too.
+- [x] **A cached list loses its context's zstyles.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:53) Since nj.118 `fzf-tab.zsh:243` sets
   `_ftb_curcontext` after `-ftb-list-load` did, so a list from `list-cache` gets no style of `-command-` or
   `argument-1` (reproduced: `fzf-flags --prompt` on the first Tab only). Set it only when not
   `_ftb_list_cached`; a test with a context's style on a cached list.
+  Done (nj.123): _ftb_curcontext is not set over a cached list's.
 - [ ] **`print-query ''` makes every pick insert nothing.** (p3) [bug] (added 2026-12-31) The key line is empty for Enter, so it equals
   the empty style (`fzf-tab.zsh:423`, reproduced). Take `''` as off, and say so in the README.
 - [ ] **Stacked switches in word mode: an empty list.** (p3) [bug] (added 2026-12-31) `tz -xz<Tab>` (`_arguments -s`) shows 0 of 4,
