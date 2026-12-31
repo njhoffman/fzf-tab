@@ -602,6 +602,11 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
 - [ ] **`min-candidates`: zsh's own completion for a short list.** (p3) [feature] (added 2026-12-31) Below N matches, no fzf: zsh
   lists or inserts them itself (upstream issue #96; the fork guille/fzf-tab has it in 8 lines, before the
   list is built into fzf). Default off. Decide what a second Tab does: zsh's menu, or fzf after all.
+- [x] **Symbols do not count when a list is sorted.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:28) `fzx git<Tab>`, group `module[:mode`:
+  `github:code` stands between `git:grep` and `git:log`, and `git` itself near the end. In `en_US.UTF-8` the
+  collation skips `:` (and spaces), so `git:log` is compared as `gitlog`, and a name goes on into its description.
+  Done (nj.122): `-ftb-sort-rows` sorts by the name alone, up to its first space, where a symbol counts and comes before
+  digits and letters. Symbols in front (`-a`, `--all`, `.bashrc`) are skipped as before; C locales are as they were.
 - [ ] **`numericglobsort` is ignored.** (p3) [bug] (added 2026-12-31) With `setopt numericglobsort`, files `1 2 10 20` are listed
   `1 10 2 20` (verified; upstream issue #224), while `compadd -o numeric` works here since the fork reads it. Take the
   shell option as `-o numeric` for files, in both the zsh and module paths.

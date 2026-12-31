@@ -260,6 +260,8 @@ zstyle ':fzf-tab:*' group-header-brackets focus
 Sorting: a group is listed in the order its completer asks for (`compadd -V` and `-o nosort` keep the
 completer's own, `-o match`, `numeric` and `reverse` say how to sort), which is also how a `sort` zstyle for one
 tag arrives. The `sort` zstyle without a tag does the rest: `false` keeps the whole list as it came.
+In a locale that skips symbols (`en_US.UTF-8` compares `git:log` as `gitlog`) a symbol inside a name counts
+here all the same: `git`, `git:log`, `github`.
 
 ```zsh
 zstyle ':completion:*:git-log:*:commits' sort false

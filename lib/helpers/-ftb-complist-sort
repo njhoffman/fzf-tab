@@ -3,6 +3,8 @@
 # leaves the list as it came; match, numeric and reverse say how to sort. A group's own order comes first: what
 # its compadd was given (_ftb_group_order, from -ftb-compadd), which has the sort style for its tag in it.
 
+(( $+functions[-ftb-sort-rows] )) || autoload -Uz -- -ftb-sort-rows
+
 # sort and remove the duplicate group index before the displayed description.
 # Keep the leading index so group reloads do not have to use presentation colors
 # as group identity. The first field is hidden by fzf's --nth setting.
@@ -38,8 +40,8 @@ if [[ -n ${(j::)${(@)orders:#match}} ]]; then
       case $orders[g] in
         (*numeric*reverse*|*reverse*numeric*) rows=("${(@On)rows}") ;;
         (*numeric*) rows=("${(@on)rows}") ;;
-        (*reverse*) rows=("${(@O)rows}") ;;
-        (*) rows=("${(@o)rows}") ;;
+        (*reverse*) -ftb-sort-rows reverse ;;
+        (*) -ftb-sort-rows ;;
       esac
       rows=("${(@)rows/(#b)(#s)(*)$nul([^$nul]#)(#e)/$match[2]$nul$match[1]}")
     fi
@@ -50,7 +52,13 @@ else
   # (as text 10 comes before 2: with ten groups or more, zeros before the shorter numbers)
   local -i digits=${#${:-$#_ftb_groups}}
   (( digits > 1 )) && tcandidates=("${(@)tcandidates//(#b)((#s)|$nul)(<->)$bs/$match[1]${(l:digits::0:)match[2]}$bs}")
-  if (( colorful )); then
+  local -a sort_probe=(ab a:c)
+  if [[ ${${(@o)sort_probe}[1]} == ab ]]; then
+    # a locale that skips symbols (-ftb-sort-rows), which neither sort below can be told not to
+    local -a rows=("${(@)tcandidates/(#b)(#s)([^$nul]#)$nul(*)(#e)/$match[2]$nul$match[1]}")
+    -ftb-sort-rows
+    tcandidates=("${(@)rows/(#b)(#s)(*)$nul([^$nul]#)(#e)/$match[2]$nul$match[1]}")
+  elif (( colorful )); then
     # if enable list_colors, we should skip the first field
     # `sort -u` resolves equality via the host locale collation, and under
     # e.g. en_US.UTF-8 BSD sort (macOS) treats strings that differ only by a

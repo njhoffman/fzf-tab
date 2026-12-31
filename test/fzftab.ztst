@@ -4002,6 +4002,33 @@
 >4
 >
 
+  # a symbol in a name counts, also in a locale that skips it (en_US compares git:log as gitlog)
+  comptesteval '_tst() { local -a d=("git:log  -- commits" "github:code  -- search" "git  -- status" "gitlab  -- b" "git:blame  -- lines"); compadd -d d -- ${d%% *} }'
+  comptest $'tst git\t' | grep C0
+  comptesteval "zstyle ':completion:*' list-colors 'di=34'; zstyle ':completion:*' sort reverse"
+  comptest $'tst git\t' | grep -o 'git[^ ]*  -'
+  comptesteval "zstyle -d ':completion:*' list-colors; zstyle -d ':completion:*' sort"
+  (
+    fpath=($ZTST_srcdir/../lib/helpers $fpath); autoload -Uz -- -ftb-sort-rows
+    setopt extended_glob
+    LC_ALL=$utf8_lang
+    local -a rows=($'2\bab\0' $'1\bgit2\0' $'1\bgit:x\0' $'1\bgit\0' $'1\bgit_y\0')
+    # (digits against symbols: the locale's own in C.UTF-8)
+    rows=(${rows:#*git2*}); -ftb-sort-rows; print -r -- ${${rows%$'\0'}//$'\b'/^}
+  )
+0:a name comes before those that go on from it, and a symbol before a letter, in every locale
+>C0:{git  -- status}
+>C0:{git:blame  -- lines}
+>C0:{git:log  -- commits}
+>C0:{github:code  -- search}
+>C0:{gitlab  -- b}
+>gitlab  -
+>github:code  -
+>git:log  -
+>git:blame  -
+>git  -
+>1^git 1^git:x 1^git_y 2^ab
+
 %clean
 
   zmodload -ui zsh/zpty

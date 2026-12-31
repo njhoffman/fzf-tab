@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.122] - 2026-12-31
+
+### Fixed
+
+- Lists are sorted with their symbols in locales that skip them, such as `en_US.UTF-8`: `git`, `git:log`, `github`, where
+  `github` stood among the `git:` rows and `git` near the end. Symbols in front of a name (`-a`, `--all`) still do not count.
+
 ## [1.3.0+nj.121] - 2026-12-31
 
 ### Fixed

@@ -36,7 +36,7 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
   `lib/helpers/-ftb-preview.tpl`); `lib/ftb-switch-group`: group switching
   (`active-group-style`).
 - `lib/helpers/-ftb-generate-complist` builds the list from functions that fill its locals (zsh's dynamic
-  scope): `-ftb-list-colors`, `-ftb-complist-files`, `-ftb-complist-sort`, `-ftb-file-icons`,
+  scope): `-ftb-list-colors`, `-ftb-complist-files`, `-ftb-complist-sort` (with `-ftb-sort-rows`), `-ftb-file-icons`,
   `-ftb-row-displays`, `-ftb-complist-display` and, a row at a time, `-ftb-complist-display-rows`.
   `ftb-tmux-popup` does the same with `-ftb-popup-*`. Open shells load `lib/helpers/` files at their next Tab,
   so a new helper needs an `autoload` where it is called when it is missing.

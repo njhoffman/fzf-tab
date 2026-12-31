@@ -1,0 +1,22 @@
+#!/hint/zsh
+# -ftb-sort-rows [reverse]: sorts the caller's rows (TEXT\0..., the text with or without its group's index) by the
+# locale. Most locales skip symbols and spaces as they compare (git:log as gitlog, and a name goes on into its
+# description): there each row is sorted by a key made of its name, up to the first space, where a symbol comes
+# before every digit and letter and the end of the name before a symbol: git, git:log, github. Symbols in front of
+# a name still do not count (-a, --all, -b).
+
+local -a ftb_probe=(ab a:c)
+if [[ ${${(@o)ftb_probe}[1]} != ab ]]; then
+  # (C and C.UTF-8 compare every character)
+  [[ $1 == reverse ]] && rows=("${(@O)rows}") || rows=("${(@o)rows}")
+  return 0
+fi
+local -a match mbegin mend
+local MATCH bs=$'\b' nul=$'\0'
+local -i MBEGIN MEND i=0
+local -a keys=("${(@)rows/(#b)(#s)(<->$bs|)([^[:alnum:][:space:]$nul]#)([^[:space:]$nul]#)*(#e)/$match[1]$match[3]}")
+# (no symbol is a digit for the locale to skip: 0 and its code, three digits, for each)
+keys=("${(@)keys//(#m)[[:punct:]]/0$(( #MATCH + 100 ))}")
+keys=("${(@)keys/(#m)*/${MATCH}00$nul$rows[++i]}")
+[[ $1 == reverse ]] && keys=("${(@O)keys}") || keys=("${(@o)keys}")
+rows=("${(@)keys#*$nul}")
