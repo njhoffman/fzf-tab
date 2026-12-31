@@ -257,10 +257,10 @@
   keys 'tst ' Tab; shows '*fruit*color*' && keys C-e && shows '*edit prefix*' && keys 'zz' && shows '*prefix  tst zz*0/0*' && print 'none, still editing'
   keys BSpace BSpace 'bl'; shows '*prefix  tst bl*blackberry*blue*' && gone '*apple*' && keys Enter && gone '*edit prefix*' && print filtering
   keys Escape; gone '*blackberry*' && line
-  # (keys typed while the popup is closed to open again go to the shell: wait for it)
-  set_style "':fzf-tab:*' prefix-edit-delay no"; set_style "':fzf-tab:*' fzf-command ftb-tmux-popup"
-  keys 'tst ap' Tab; shows '*apricot*' && keys C-e && shows '*edit prefix*' && keys C-u 'tst bl' && shows '*edit prefix  tst bl*apricot*' && keys Enter && shows '*> tst bl*3/3*blue*' && keys ue && gone '*blackberry*' && keys Enter && gone '*color*' && line
-  set_style "-d ':fzf-tab:*' fzf-command"; set_style "-d ':fzf-tab:*' prefix-edit"; set_style "-d ':fzf-tab:*' prefix-edit-delay"
+  # (keys typed while the popup is closed to open again go to the shell: without a delay set, only enter does it)
+  set_style "-d ':fzf-tab:*' prefix-edit-delay"; set_style "':fzf-tab:*' fzf-command ftb-tmux-popup"
+  keys 'tst ap' Tab; shows '*apricot*' && keys C-e && shows '*edit prefix*' && keys C-u 'tst bl' && shows '*edit prefix  tst bl*apricot*' && command sleep 2.5 && shows '*edit prefix  tst bl*apricot*' && keys Enter && shows '*> tst bl*3/3*blue*' && keys ue && gone '*blackberry*' && keys Enter && gone '*color*' && line
+  set_style "-d ':fzf-tab:*' fzf-command"; set_style "-d ':fzf-tab:*' prefix-edit"
   set_style "-d ':fzf-tab:*' prefix-edit-key"; set_style "-d ':fzf-tab:*' continuous-trigger"
 0:prefix-edit-delay completes while the prefix is still edited, prefix-edit-key; in the popup
 >none, still editing

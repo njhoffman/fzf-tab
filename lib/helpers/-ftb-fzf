@@ -338,8 +338,8 @@ else
 fi
 # prefix-edit: the prefix after the prompt, and the keys to change it there. The keys that close the list are then
 # bindings, not --expect's (-ftb-prefix-edit)
-local -i prefix_edit=0
-local -a edit_keys=() edit_binds=() expect=() disabled=()
+local -i prefix_edit=0 edit_timer_inline=0
+local -a edit_keys=() edit_binds=() edit_timer=() timer=() expect=() disabled=()
 if (( $+_ftb_line_cmd )) && [[ $inline_command == ftb-fzf ]] && -ftb-fzf-version 0.53 &&
    { [[ -n $_ftb_edit ]] || -ftb-zstyle -t prefix-edit }; then
   prefix_edit=1
@@ -409,7 +409,8 @@ while true; do
   fi
   # (the preview starts hidden on a plain first row, and was not the user's to hide)
   (( plain_first )) && [[ $preview_state != hidden ]] && : >| $tmp_dir/plain.$$ || command rm -f $tmp_dir/plain.$$
-  disabled=()
+  timer=($edit_timer) disabled=()
+  (( edit_timer_inline )) && [[ $_ftb_placement != inline ]] && timer=()
   [[ -e $tmp_dir/prefix-editing.$$ ]] && disabled=(--disabled)
   ret=0
   { print -n -- '\e[?1004l' >/dev/tty } 2>/dev/null
@@ -432,7 +433,7 @@ while true; do
     ${fzf_preview:+--preview=. ${(q)tmp_dir}/ftb_preview_init.$$ {f}$'\n'$fzf_preview} \
     $no_preview \
     $rewrap \
-    $fzf_flags $info_binds $place_binds $edit_binds $disabled $reopen $restore_pos $preview_back < $tmp_dir/completions.$$)
+    $fzf_flags $info_binds $place_binds $edit_binds $timer $disabled $reopen $restore_pos $preview_back < $tmp_dir/completions.$$)
   ret=$?
   # (the key's line, which --expect would print, from the binding's: ftb-key:NUMBER, or empty)
   if (( prefix_edit )) && [[ -n $out ]]; then

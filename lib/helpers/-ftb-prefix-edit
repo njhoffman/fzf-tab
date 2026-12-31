@@ -1,6 +1,6 @@
 #!/hint/zsh
 # -ftb-prefix-edit: for -ftb-fzf with prefix-edit: what fzf needs to edit the prefix. Fills its caller's edit_keys
-# (the keys that close the list, which would be --expect's) and edit_binds, and writes what lib/ftb-prefix-edit
+# (the keys that close the list, which would be --expect's), edit_binds and edit_timer (the delay's), and writes what lib/ftb-prefix-edit
 # reads: prefix-edit.PID, and prefix-editing.PID when the list opens in edit mode (its text: the query to go back to).
 #
 # --expect cannot be turned off while the prefix is typed (a space or a / would close the list), so each of its
@@ -37,10 +37,12 @@ case $ekey in
 esac
 
 # prefix-edit-delay: a key nobody has, bound to the timer. Each change triggers it, which does nothing while it is
-# unbound (when not editing). fzf 0.65's trigger
--ftb-zstyle -s prefix-edit-delay delay || delay=2000
+# unbound (when not editing). fzf 0.65's trigger. Not set, there is none in the popup, a split or a float
+# (edit_timer_inline, for the caller, as the list can move): keys typed while those close and open go to the shell
+edit_timer=() edit_timer_inline=0
+-ftb-zstyle -s prefix-edit-delay delay || delay=2000 edit_timer_inline=1
 if [[ $delay == <-> ]] && -ftb-fzf-version 0.65; then
-  edit_binds+=(--bind="${hook}:bg-cancel+bg-transform(sleep $(( delay / 1000 )).${(l:3::0:)$(( delay % 1000 ))}; $run timer)"
+  edit_timer=(--bind="${hook}:bg-cancel+bg-transform(sleep $(( delay / 1000 )).${(l:3::0:)$(( delay % 1000 ))}; $run timer)"
     --bind="change:+trigger($hook)")
 else
   hook=

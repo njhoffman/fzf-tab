@@ -174,9 +174,9 @@ the command and filters nothing. Enter lists the completions of the new prefix, 
 list closed with nothing picked leaves the command line as it was before. Needs fzf 0.53.
 .TP
 \fBprefix\-edit\-delay\fR \fR(text; default: 2000; fork)
-Milliseconds without a key after which an edited prefix is completed (no: only by enter).
+Milliseconds without a key after which an edited prefix is completed (no: only by enter, as when not set in the popup).
 The list then opens with the prefix still being edited. In the popup, keys typed while it closes and opens go to the
-shell: \fBno\fR avoids that. Needs fzf 0.65; an older one waits for enter.
+shell, so not set it is \fBno\fR there, in a split and in a float. Needs fzf 0.65; an older one waits for enter.
 .TP
 \fBprefix\-edit\-key\fR \fR(a key; default: backspace; fork)
 The key that edits the prefix when the query is empty.

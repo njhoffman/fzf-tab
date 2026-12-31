@@ -3814,17 +3814,19 @@
     -ftb-fzf-version() { [[ $1 != 0.65 || -z $old ]] }
     local tmp_dir=$ZTST_srcdir/pb.tmp FZF_TAB_HOME=/H old= placement_toggle= placement_cycle=alt-p binds query
     local _ftb_line_cmd='git com' _ftb_line_rest=com _ftb_line_from='git com' _ftb_query=com _ftb_edit= _ftb_edit_text=
-    local -a edit_keys edit_binds
+    local -a edit_keys edit_binds edit_timer; local -i edit_timer_inline
     command mkdir -p $tmp_dir
     show() {
       binds=tab:down,bspace:backward-delete-char/eof
       -ftb-prefix-edit ' ' / '' alt-c enter
       print -r -- "$1: $binds"
-      print -rl -- ${${${edit_binds//$$/PID}//$tmp_dir/DIR}//${(q)commands[zsh]} -f/zsh}
+      local -a all=($edit_binds $edit_timer)
+      print -r -- "inline only: $edit_timer_inline"
+      print -rl -- ${${${all//$$/PID}//$tmp_dir/DIR}//${(q)commands[zsh]} -f/zsh}
     }
     show default
     print -r -- "${(j:|:)edit_keys}"; command head -n 1 $tmp_dir/prefix-edit.$$
-    zstyle ':fzf-tab:' prefix-edit-key ctrl-w; zstyle ':fzf-tab:' prefix-edit-delay 250; show ctrl-w | command grep -E 'ctrl-w|sleep'
+    zstyle ':fzf-tab:' prefix-edit-key ctrl-w; zstyle ':fzf-tab:' prefix-edit-delay 250; show ctrl-w | command grep -E 'ctrl-w|sleep|inline'
     zstyle ':fzf-tab:' prefix-edit-delay no; show no | command grep -c sleep
     zstyle -d ':fzf-tab:' prefix-edit-delay; old=1; show old | command grep -c sleep
     zstyle -d ':fzf-tab:' prefix-edit-key
@@ -3832,18 +3834,20 @@
   )
 0:prefix-edit's bindings, with prefix-edit-key and prefix-edit-delay
 >default: tab:down,bspace:backward-delete-char
+>inline only: 1
 >--bind=space:print(ftb-key:1)+accept
 >--bind=/:print(ftb-key:2)+accept
 >--bind=alt-c:print(ftb-key:3)+accept
 >--bind=enter:transform(zsh /H/lib/ftb-prefix-edit PID DIR enter)
 >--bind=esc:transform(zsh /H/lib/ftb-prefix-edit PID DIR esc)
 >--bind=backward-eof:transform(zsh /H/lib/ftb-prefix-edit PID DIR key)
+>--bind=start:+transform(zsh /H/lib/ftb-prefix-edit PID DIR start)
 >--bind=ctrl-alt-shift-delete:bg-cancel+bg-transform(sleep 2.000; zsh /H/lib/ftb-prefix-edit PID DIR timer)
 >--bind=change:+trigger(ctrl-alt-shift-delete)
->--bind=start:+transform(zsh /H/lib/ftb-prefix-edit PID DIR start)
 > |/|alt-c|enter
 >pe_shown='git ' pe_cmd='git com' pe_from='git com' pe_query='com'
 >ctrl-w: tab:down,bspace:backward-delete-char/eof
+>inline only: 0
 >--bind=ctrl-w:transform(zsh /H/lib/ftb-prefix-edit PID DIR key ctrl-w)
 >--bind=ctrl-alt-shift-delete:bg-cancel+bg-transform(sleep 0.250; zsh /H/lib/ftb-prefix-edit PID DIR timer)
 >0

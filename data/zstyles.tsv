@@ -66,7 +66,7 @@ popup-smart-tab	bool	-	yes	Tab and Shift-Tab move up and down as the popup's lay
 popup-smart-tab-bindings	list	-	tab:up btab:down	the bindings popup-smart-tab uses	fork
 prefix	text	· 	· 	the text before every row (with a descriptions format)	upstream
 prefix-edit	bool	-	no	the prefix after the prompt, and prefix-edit-key to change it in the list and complete that	fork
-prefix-edit-delay	text	no 2000	2000	milliseconds without a key after which an edited prefix is completed (no: only by enter)	fork
+prefix-edit-delay	text	no 2000	2000	milliseconds without a key after which an edited prefix is completed (no: only by enter, as when not set in the popup)	fork
 prefix-edit-key	key	-	backspace	the key that edits the prefix when the query is empty	fork
 prefix-mode	one	default word	default	what is completed: the line as typed, or the line without the word being typed, which is only the query	fork
 preview-colors	map	-	-	ROLE STYLE pairs for the preview's colors ($ftb_preview_colors)	fork

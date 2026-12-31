@@ -132,7 +132,7 @@ the command and filters nothing. Enter lists the completions of the new prefix, 
 list closed with nothing picked leaves the command line as it was before. Needs fzf 0.53.
 @prefix-edit-delay
 The list then opens with the prefix still being edited. In the popup, keys typed while it closes and opens go to the
-shell: `no` avoids that. Needs fzf 0.65; an older one waits for enter.
+shell, so not set it is `no` there, in a split and in a float. Needs fzf 0.65; an older one waits for enter.
 @prefix-edit-key
 A key that edits text (ctrl-w, ctrl-u, alt-bspace, left, home) does that while there is a query; any other
 edits the prefix at once.

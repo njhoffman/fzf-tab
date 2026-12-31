@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.120] - 2026-12-31
+
+### Changed
+
+- `prefix-edit-delay`, when not set, is `no` in the popup, a split and a float: keys typed while those close and open again
+  went to the shell. In the terminal it is still 2000, and a value that is set applies everywhere.
+
 ## [1.3.0+nj.119] - 2026-12-31
 
 ### Fixed
