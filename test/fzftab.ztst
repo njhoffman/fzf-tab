@@ -4351,6 +4351,68 @@
 >|--popup 70%: off
 >|--prompt --popup:: none
 
+  # a group's name of two lines, and a completion tag named group (its number is the last field named so)
+  comptesteval "zstyle ':completion:*:descriptions' format '%d'; zstyle ':completion:*' group-name ''"
+  functions[dump-groups]='print -rl -- ${(q+)_ftb_groups} ${(@)${(@)_ftb_compcap##*$'"'\0'group\$'\0'"'}%%$'"'\0'"'*} > groups.out'
+  functions[_tst]='local curtag=group; compadd -J one -X $'"'two\nlines'"' alpha beta; curtag=other; compadd -J two -X second gamma'
+  functions dump-groups _tst > grp.zsh; unfunction dump-groups _tst
+  comptesteval ". $PWD/grp.zsh; zstyle ':fzf-tab:*' debug-command dump-groups"
+  comptest $'tst \t' >/dev/null; cat groups.out
+  comptesteval "zstyle -d ':completion:*:descriptions' format; zstyle -d ':completion:*' group-name; unfunction dump-groups"
+  rm -f groups.out grp.zsh
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+0:a group's name is one line; a tag named group does not take the group's number
+>'two lines'
+>second
+>1
+>1
+>2
+
+  mkdir -p numdir && : > numdir/1 && : > numdir/2 && : > numdir/10 && : > numdir/20
+  comptesteval '_tst() { _files }'
+  comptest $'tst numdir/\t' | grep '^C' | sed -e 's/^C1/C0/' -e $'s/\e\\[[0-9;]*m//g'
+  comptesteval 'setopt numericglobsort'
+  comptest $'tst numdir/\t' | grep '^C' | sed -e 's/^C1/C0/' -e $'s/\e\\[[0-9;]*m//g'
+  comptesteval 'unsetopt numericglobsort'
+  rm -r numdir
+0:numericglobsort: files as numbers (upstream #224)
+>C0:{1}
+>C0:{10}
+>C0:{2}
+>C0:{20}
+>C0:{1}
+>C0:{2}
+>C0:{10}
+>C0:{20}
+
+  comptesteval "zstyle ':fzf-tab:*' print-query ''"
+  comptesteval '_tst() { compadd aa bb }'
+  comptest $'tst \t' | grep '^line'
+  comptesteval "zstyle -d ':fzf-tab:*' print-query"
+0:print-query '': no key, and Enter still picks
+>line: {tst aa }{}
+
+  # data/zstyles.tsv, and the README's examples by ftb-zstyles: their zstyle statements alone, as the checker runs
+  # the file it is given (the README has git clone and plugin managers too)
+  (
+    local -a rows=("${(@)${(@f)$(<$ZTST_srcdir/../data/zstyles.tsv)}:#(\#*|)}")
+    local row; for row in $rows; do (( ${#${(@ps:\t:)row}} == 6 )) || print -r -- "fields: $row"; done
+    awk '/^```/ { block = !block && /zsh/; next }
+      !block { next }
+      open || /^zstyle / { print; line = line $0; q = gsub(/\047/, "\047", line); open = (q % 2 || $0 ~ /\\$/); if (!open) line = "" }' $ZTST_srcdir/../README.md > readme.zsh
+    print -r -- "${${:-$(grep -c '^zstyle' readme.zsh)}/(#s)<50->(#e)/many}"
+    [[ $(grep -cE '^ *(git|source|zinit|antigen|autoload|ls) ' readme.zsh) == 0 ]] && print only zstyles
+    NO_COLOR=1 $ZTST_srcdir/../scripts/ftb-zstyles readme.zsh > readme.out 2>&1 && print no errors || command grep -v warning readme.out
+    print -rl -- "zstyle ':fzf-tab:*' active-group-style bold,italic" "zstyle ':fzf-tab:a:*' active-group-style bold,itlic" "zstyle ':fzf-tab:*' group-row-source-timeout .5" > readme.zsh
+    NO_COLOR=1 $ZTST_srcdir/../scripts/ftb-zstyles readme.zsh | grep -c "itlic.*is not one"
+  )
+  rm -f readme.zsh readme.out
+0:the zstyle table has six fields a row, and ftb-zstyles finds no error in the README's examples
+>many
+>only zstyles
+>no errors
+>1
+
 %clean
 
   zmodload -ui zsh/zpty

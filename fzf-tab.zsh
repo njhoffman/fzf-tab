@@ -59,13 +59,16 @@ builtin unalias -m '[^+]*'
   fi
 
   # only store the fist `-X`
-  expl=$expl[2]
+  # (one line: the header and the preview's list of groups are read by lines)
+  expl=${expl[2]//$'\n'/ }
 
   # keep order of group description
   [[ -n $expl ]] && _ftb_groups+=$expl
   # and the order it is to be listed in: -V and -o nosort keep the completer's, -o match,numeric,reverse say how to
   # sort (_description's -o has the sort style for the tag). (A blank for no group: no key is empty)
   (( $#_unsorted )) && _order=(-onosort)
+  # (files, with setopt numericglobsort: as numbers, as zsh lists them)
+  [[ -n $isfile && $options[numericglobsort] == on && ${(j::)_order} != *(nosort|numeric)* ]] && _order+=(-onumeric)
   (( $#_order )) && _ftb_group_order+=("${expl:- }" "${${(j::)_order}#-o}")
 
   # store these values in _ftb_compcap
@@ -120,6 +123,10 @@ builtin unalias -m '[^+]*'
     __tmp_value+=$'\0split\0'$_ftb_splits[(ie)$_ftb_split]
   fi
 
+  # the zsh tag they were added under ($ftb_tag: commands, options, files, values, ...), which
+  # tells a subcommand from a switch or a value without reading the group's name.
+  # (before the group: a tag named group would else be taken for its key)
+  [[ -n ${curtag-} ]] && __tmp_value+=$'\0tag\0'$curtag
   if [[ -n $expl ]]; then
     # store group index
     __tmp_value+=$'\0group\0'$_ftb_groups[(ie)$expl]
@@ -128,9 +135,6 @@ builtin unalias -m '[^+]*'
   # ($ftb_context): complete:-command-: at the command word, complete:git:argument-1,
   # complete:git:options, ...
   __tmp_value+=$'\0context\0'$_ftb_curcontext
-  # and the zsh tag they were added under ($ftb_tag: commands, options, files, values, ...), which
-  # tells a subcommand from a switch or a value without reading the group's name
-  [[ -n ${curtag-} ]] && __tmp_value+=$'\0tag\0'$curtag
   if [[ -n $isfile ]]; then
     # where compadd looks for the files: under the first -W (empty too), else under -p. Not IPREFIX, which can
     # hold more than a path (dd's if=; upstream PR #619)
@@ -493,7 +497,8 @@ builtin unalias -m '[^+]*'
       # among them) prints the key after a query nothing matches. The query is inserted for it too,
       # and the accept key then runs the line; a back key goes back without it, as it does
       local -i query_only=0
-      if [[ $choices[2] == $print_query ]] || [[ -n $choices[1] && $#choices == 1 ]]; then
+      # (print-query '': no such key, not Enter's empty line)
+      if [[ -n $print_query && $choices[2] == $print_query ]] || [[ -n $choices[1] && $#choices == 1 ]]; then
         query_only=1
       elif [[ -n $choices[1] && -n $choices[2] && $#choices == 2 ]] &&
            (( ! ${back_triggers[(Ie)$choices[2]]} )); then

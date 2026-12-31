@@ -268,8 +268,8 @@ A file each group's rows without a description are added to, per command.
 A function that can load a saved list instead of completing, and save a new one.
 Called as \fBFUNCTION get\fR before completing and \fBFUNCTION put\fR once a list is built; see README.md.
 .TP
-\fBmodule\-rebuild\fR \fR(one of auto, ask, no; default: auto)
-\-.
+\fBmodule\-rebuild\fR \fR(one of auto, ask, no; default: auto; fork)
+A C module that is out of date: build it in the background for the next shell, ask, or leave it (set before fzf\-tab loads).
 Only where the module was built before: a new shell builds it when its source is newer, or it was built
 for another zsh. A build that fails is reported once, and not tried again until one of the two changes.
 .SS "Colors and rows"

@@ -50,7 +50,7 @@ group-row-source	map	-	-	PATTERN COMMAND pairs: a matching group shows the rows 
 group-row-source-timeout	number	-	2	seconds a group-row-source COMMAND may run	fork
 help-key	key	-	-	the key that shows the keys in force in the preview, and the row's preview again	fork
 list-cache	text	-	-	a function that can load a saved list instead of completing, and save a new one	fork
-module-rebuild	one	auto ask no	auto	-	a C module that is out of date: build it in the background for the next shell, ask, or leave it (set before fzf-tab loads)	fork
+module-rebuild	one	auto ask no	auto	a C module that is out of date: build it in the background for the next shell, ask, or leave it (set before fzf-tab loads)	fork
 placement-cycle	key	-	-	the key that reopens the list in the next placement	fork
 placement-toggle	key	-	-	the key that reopens the list inline or in the popup	fork
 placements	list	inline popup split:down,40% float	inline popup	the placements placement-cycle goes through	fork

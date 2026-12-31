@@ -393,11 +393,13 @@ stopped a single match from completing (0.234.2).
   in both, and line 19's; a test with a row `a\cb` before another.
   Done (nj.87): `print -rl` in all three; the test switches to a group with `a\cb`, `t\tz\\` and a row
   after them, at 10 rows and at 10,001 (the grep branch). Before: the list ended at `-a`.
-- [ ] **A newline in a group's header puts its second line among the rows.** (p3) [bug] (added 2026-12-31) `--header-lines` counts
+- [x] **A newline in a group's header puts its second line among the rows.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 12:37) `--header-lines` counts
   headers, not lines (`-ftb-generate-header`, `-ftb-fzf:227`). Make it a space.
-- [ ] **A completion tag named `group` breaks the group counts.** (p3) [bug] (added 2026-12-31) `${entry##*\0group\0}` finds the tag's
+  Done (nj.125): made a space where the group is recorded, which the preview's groups file needs too.
+- [x] **A completion tag named `group` breaks the group counts.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 12:37) `${entry##*\0group\0}` finds the tag's
   value: the count shows 0, and desc-log and split- and combine-switches skip the group (reproduced; no completer of zsh's uses
   that tag). Write `tag` before `group`, or match a number as `-ftb-order-groups` does.
+  Done (nj.125): `tag` is written before `group`.
 
 ## Switches
 
@@ -444,12 +446,18 @@ stopped a single match from completing (0.234.2).
 - [x] **One command for the old zsh versions.** (p3) [test] (added 2026-12-30) (done 2026-12-30 21:38) CI is the only place zsh 5.3 to 5.8
   run, and its jobs were broken unnoticed since about nj.81. A `just test-zsh VERSION...` recipe: the
   zsh.yaml images built locally, the suite in each, both passes.
-- [ ] **`module-rebuild`'s row in `data/zstyles.tsv` has a stray column.** (p3) [docs] (added 2026-12-31) 7 fields, not 6, so its
+- [x] **`module-rebuild`'s row in `data/zstyles.tsv` has a stray column.** (p3) [docs] (added 2026-12-31) (done 2026-12-31 12:37) 7 fields, not 6, so its
   description in the man page is "-." (verified), and fzx reads the same file. Drop it, `just man`, and test the
   number of fields.
-- [ ] **`ftb-zstyles` calls documented values errors.** (p3) [bug] (added 2026-12-31) `active-group-style bold,italic` (verified; the
+  Done (nj.125): dropped, the man page written again; a test counts the fields of every row.
+- [x] **`ftb-zstyles` calls documented values errors.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 12:37) `active-group-style bold,italic` (verified; the
   README has it) and `group-row-source-timeout .5`. Split at commas for the two styles that take them, and run the
   checker over the README's zsh blocks in a test.
+  Done (nj.125): both taken; a test runs the checker over the README's zstyle statements (those alone: it runs the file it checks).
+- [ ] **`ftb-zstyles FILE` runs the file it checks.** (p2) [bug] (added 2026-12-31) It sources FILE with a recorder in place of
+  `zstyle`, so anything else in it runs too: the README's examples cloned fzf-tab into `~/somewhere` and
+  `~/.oh-my-zsh`, and one of them hung. Say so in the help and the README at least; better, an empty `PATH` and
+  a temporary `HOME` for a FILE argument, or its zstyle statements alone.
 - [ ] **`ftb-zstyles` accepts values that do nothing.** (p3) [feature] (added 2026-12-31) `prefix-edit-delay nope`, `align-descriptions
   maybe`, `fzf-max-height tall`, a `preview-plain` function that does not exist, `list-colors` as one `:` string
   or without `=`: all of kind `text`. Checks by name, as `placements` has.
@@ -623,9 +631,10 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   collation skips `:` (and spaces), so `git:log` is compared as `gitlog`, and a name goes on into its description.
   Done (nj.122): `-ftb-sort-rows` sorts by the name alone, up to its first space, where a symbol counts and comes before
   digits and letters. Symbols in front (`-a`, `--all`, `.bashrc`) are skipped as before; C locales are as they were.
-- [ ] **`numericglobsort` is ignored.** (p3) [bug] (added 2026-12-31) With `setopt numericglobsort`, files `1 2 10 20` are listed
+- [x] **`numericglobsort` is ignored.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 12:37) With `setopt numericglobsort`, files `1 2 10 20` are listed
   `1 10 2 20` (verified; upstream issue #224), while `compadd -o numeric` works here since the fork reads it. Take the
   shell option as `-o numeric` for files, in both the zsh and module paths.
+  Done (nj.125): files get `-o numeric`'s order with the option set.
 - [ ] **The `_match` completer finds nothing.** (p3) [bug] (added 2026-12-31) `completer _complete _match` and `tst *tab<Tab>`
   with a match `aloxaf/fzf-tab`: the line stays, no list (verified; upstream issue #155). Look at how
   `_match` sets `compstate[pattern_match]` and at the prefix the capture restores.
@@ -660,8 +669,9 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   `argument-1` (reproduced: `fzf-flags --prompt` on the first Tab only). Set it only when not
   `_ftb_list_cached`; a test with a context's style on a cached list.
   Done (nj.123): _ftb_curcontext is not set over a cached list's.
-- [ ] **`print-query ''` makes every pick insert nothing.** (p3) [bug] (added 2026-12-31) The key line is empty for Enter, so it equals
+- [x] **`print-query ''` makes every pick insert nothing.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 12:37) The key line is empty for Enter, so it equals
   the empty style (`fzf-tab.zsh:423`, reproduced). Take `''` as off, and say so in the README.
+  Done (nj.125): '' is no key.
 - [ ] **Stacked switches in word mode: an empty list.** (p3) [bug] (added 2026-12-31) `tz -xz<Tab>` (`_arguments -s`) shows 0 of 4,
   where the default mode offers what may follow (reproduced). Either complete the whole word when no row matches
   the query (a second round, which covers the dotfiles too), or keep a single-dash word whole (then `-name` switches

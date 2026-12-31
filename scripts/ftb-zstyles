@@ -392,6 +392,8 @@ check_fzf_tab() { # check_fzf_tab STYLE VALUE ...
       for v in ${(s:-:)1}; do
         one_of $v 'brackets focus no none always bold dim italic underline reverse' || report error "${(qq)v} is no part of a preset"
       done; return ;;
+    # (words, or one with commas)
+    active-group-style) check_words error any "$vals" ${(s:,:)${(j:,:)@}}; return ;;
     preview-dump) check_words error any "$vals" "$@"; return ;;
     placements)
       for v in "$@"; do
@@ -418,7 +420,7 @@ check_fzf_tab() { # check_fzf_tab STYLE VALUE ...
     bool|one|any) check_words error $kind "$vals" "$@" ;;
     number)
       if (( $# > 1 )); then report error "takes one number, has $# values"
-      elif [[ $1 != <->(|.<->) ]]; then report error "${(qq)1} is not a number"; fi ;;
+      elif [[ $1 != (<->(|.<->)|.<->) ]]; then report error "${(qq)1} is not a number"; fi ;;
     numbers)
       (( $# == vals )) || report error "takes $vals numbers, has $#"
       for v in "$@"; do [[ $v == <-> ]] || report error "${(qq)v} is not a number"; done ;;

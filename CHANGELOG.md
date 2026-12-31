@@ -7,6 +7,17 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.125] - 2026-12-31
+
+### Fixed
+
+- `setopt numericglobsort`: files are listed as numbers, 2 before 10, as zsh lists them (upstream #224).
+- `print-query ''` turns the key off. Enter was taken for it, and every pick inserted nothing.
+- A group whose name has a newline: the name is one line now. Its second line was listed among the rows.
+- A completion tag named `group` no longer hides its group from the counts, `desc-log`, `split-switches` and `combine-switches`.
+- `ftb-zstyles` takes `active-group-style bold,italic` and a number such as `.5`, both of which work.
+- The man page describes `module-rebuild`.
+
 ## [1.3.0+nj.124] - 2026-12-31
 
 ### Added
