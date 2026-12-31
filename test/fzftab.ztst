@@ -782,13 +782,18 @@
     print -r -- "PS1='> '; zmodload zsh/sched
       zstyle ':fzf-tab:*' fzf-pad 2
       late() { zstyle ':fzf-tab:*' fzf-pad 4; [[ \$ZDOTDIR == $PWD/zhome ]] && zstyle ':fzf-tab:*' own-zdotdir yes }
-      precmd_functions+=(late)" > zhome/.zshrc
+      precmd_functions+=(late)
+      # zinit's plugins still to load, seconds after the prompt
+      ZINIT_TASKS=(none) ZINIT_RUN=(plugin)
+      plugin() { zle -F \$1; zstyle ':fzf-tab:*' from-a-plugin yes; ZINIT_RUN=() }
+      exec {fd}< <(sleep 4; print); zle -F \$fd plugin" > zhome/.zshrc
     ZDOTDIR=$PWD/zhome NO_COLOR=1 $ZTST_srcdir/../scripts/ftb-zstyles --wait=20 | grep fzf-tab: | sed "s#[^ ]*/zhome/##g"
     command rm -rf zhome zs.zsh
   }
 0:ftb-zstyles with no arguments: what a fresh shell loads, after its first prompt too
 >.zshrc:3: warning: replaces the value set at .zshrc:2 ':fzf-tab:*' fzf-pad
 >.zshrc:3: error: unknown fzf-tab style ':fzf-tab:*' own-zdotdir
+>.zshrc:7: error: unknown fzf-tab style ':fzf-tab:*' from-a-plugin
 
   () {
     local z=$ZTST_srcdir/../scripts/ftb-zstyles out sw line

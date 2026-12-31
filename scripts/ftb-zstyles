@@ -199,6 +199,8 @@ __ftbz_prompt() {
   builtin print $$ >| '${(qq)tmp}'/prompt
   # (set at each prompt: a startup file may have a trap of its own)
   TRAPUSR2() {
+    # (zinit has plugins still to load, wait ice, waiting or in the batch it is loading: not yet)
+    (( ${#ZINIT_TASKS} > 1 || ${#ZINIT_RUN} )) && { : >| '${(qq)tmp}'/busy; return }
     unset HISTFILE; SAVEHIST=0
     builtin zstyle -L >| '${(qq)tmp}'/live
     builtin print -rl -- $fpath >| '${(qq)tmp}'/fpath
@@ -217,10 +219,12 @@ precmd_functions+=(__ftbz_prompt)' > $tmp/.zshenv
   while (( EPOCHREALTIME - start < max_wait )); do
     while zpty -rt ftbz chunk 2>/dev/null; do :; done
     [[ -e $tmp/done ]] && break
+    [[ -e $tmp/busy ]] && { command rm -f $tmp/busy; asked=0 changed=$EPOCHREALTIME }
     zpty -t ftbz 2>/dev/null || break
     st=(0); [[ -e $tmp/record ]] && zstat -A st +size $tmp/record
     (( st[1] != size )) && size=$st[1] changed=$EPOCHREALTIME
-    # loaded: a prompt, and no new assignment for 1.5 s
+    # loaded: a prompt, no new assignment for 1.5 s, and no plugin zinit has yet to load (on a busy machine the first
+    # comes later than that)
     if (( ! asked )) && [[ -s $tmp/prompt ]] && (( EPOCHREALTIME - changed > 1.5 )); then
       asked=1
       kill -USR2 $(<$tmp/prompt)

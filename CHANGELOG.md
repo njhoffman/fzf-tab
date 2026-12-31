@@ -7,6 +7,13 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.116] - 2026-12-31
+
+### Fixed
+
+- `ftb-zstyles` waits for the plugins zinit loads after the prompt. On a busy machine it could check a handful of zstyles
+  and report no errors.
+
 ## [1.3.0+nj.115] - 2026-12-31
 
 ### Added
