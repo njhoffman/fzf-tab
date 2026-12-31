@@ -1,38 +1,93 @@
 #!/hint/zsh
-emulate -LR zsh -o extended_glob -o err_return
+# -ftb-build-module [-b] [ZSH_VERSION]: build modules/Src/fzftab.c for this zsh and put it in
+# modules/Src/aloxaf, replacing the one there only once the new one loads. ZSH_VERSION is the zsh source
+# to build with (default: $FZF_TAB_ZSH_SRC_VERSION, else this zsh's). One build at a time.
+# -b: from -ftb-module-rebuild, in the background: the output goes to build.log there, and a build
+# that is running, or was just done, is left alone (status 3, 0).
 
+emulate -LR zsh -o extended_glob
+zmodload zsh/system || return 1
+
+local -i background=0 lock
+[[ ${1-} == -b ]] && { background=1; shift }
 local zsh_version=${1:-${FZF_TAB_ZSH_SRC_VERSION:-$ZSH_VERSION}}
+local modules=$FZF_TAB_HOME/modules ext=so jobs
+local out=$modules/Src/aloxaf tree=$modules/zsh/$zsh_version
+local new=$out/new.$$
+if [[ $OSTYPE == darwin* ]]; then
+  [[ -n ${module_path[1]}/**/*.bundle(#qN) ]] && ext=bundle
+  jobs=$(sysctl -n hw.logicalcpu)
+else
+  jobs=$(nproc)
+fi
 
-# macos check
-local ret bundle nproc
-[[ $OSTYPE == darwin* ]] && {
-  [[ -n ${module_path[1]}/**/*.bundle(#qN) ]] && bundle=true
-  nproc=$(sysctl -n hw.logicalcpu)
-} || {
-  nproc=$(nproc)
+# loads DIR: this zsh loads DIR/aloxaf's module, and it is the version fzf-tab.zsh needs (in a subshell:
+# a bad module can take the process with it)
+loads() {
+  (
+    module_path=($1)
+    zmodload -u aloxaf/fzftab
+    zmodload aloxaf/fzftab && [[ -n $FZF_TAB_MODULE_VERSION &&
+      $FZF_TAB_MODULE_VERSION == ${_ftb_module_version:-$FZF_TAB_MODULE_VERSION} ]]
+  ) &>/dev/null
 }
 
-# clone zsh source code if not exists
-[[ -d ./zsh/$zsh_version ]] || {
-  git clone --depth=1 --branch zsh-$zsh_version https://github.com/zsh-users/zsh ./zsh/$zsh_version
+mkdir -p $out $modules/zsh || return 1
+: >> $out/lock || return 1
+if ! zsystem flock -t 0 -f lock $out/lock 2>/dev/null; then
+  (( background )) && return 3
+  print "Another build is running: waiting for it."
+  zsystem flock -t 900 -f lock $out/lock || return 1
+fi
+
+{
+  if (( background )); then
+    [[ -r $out/zsh-version && $(<$out/zsh-version) == $ZSH_VERSION && ! $modules/Src/fzftab.c -nt $out/fzftab.$ext ]] &&
+      loads $modules/Src && return 0
+    exec >| $out/build.log 2>&1 </dev/null
+  fi
+
+  (
+    # (cloned beside its place, then moved: one cut short is not taken for a whole one)
+    if [[ ! -d $tree ]]; then
+      command rm -rf -- $tree.new
+      git clone --depth=1 --branch zsh-$zsh_version https://github.com/zsh-users/zsh $tree.new &&
+        command mv -- $tree.new $tree || exit 1
+    fi
+    ln -sf $modules/Src/fzftab.(c|mdd) $tree/Src/Modules/ && builtin cd -q $tree || exit 1
+
+    # a tree built before (its own zsh is there): the module alone, in seconds
+    if [[ -x Src/zsh && -e Src/Modules/Makefile ]]; then
+      command rm -f Src/Modules/fzftab.$ext
+      mkdir -p $new
+      make -C Src/Modules fzftab.$ext 2>&1 | tee $new/log
+      (( pipestatus[1] == 0 )) && exit 0
+      # (an error in the module's own source: all of zsh again would not help)
+      grep -q '^fzftab\.c:.*error' $new/log && exit 1
+      print "The module alone did not build: building all of zsh again."
+    fi
+
+    git checkout -- . || exit 1
+    local p
+    for p in $modules/patches/$zsh_version/*.patch(N); do
+      git apply --exclude=ChangeLog $p || exit 1
+    done
+    [[ -f ./configure ]] || ./Util/preconfig || exit 1
+    [[ -f ./Makefile ]] ||
+      ./configure --disable-gdbm --disable-pcre --without-tcsetpgrp --prefix=/tmp/zsh-fzf-tab-module ${${(M)ext:#bundle}:+DL_EXT=bundle} || exit 1
+    make -j$jobs
+  ) || return 1
+
+  mkdir -p $new/aloxaf && command cp $tree/Src/Modules/fzftab.$ext $new/aloxaf/ || return 1
+  if ! loads $new; then
+    print "The module was built, but zsh $ZSH_VERSION does not load it."
+    return 1
+  fi
+  # (the version after the module: between the two it is taken for an old one, and not loaded)
+  command mv -f -- $new/aloxaf/fzftab.$ext $out/fzftab.$ext &&
+    print -r -- $ZSH_VERSION >| $out/zsh-version && command rm -f -- $out/failed
+} always {
+  command rm -rf -- $new
+  unfunction loads
+  zsystem flock -u $lock
 }
-
-ln -sf $PWD/Src/fzftab.c   ./zsh/$zsh_version/Src/Modules/
-ln -sf $PWD/Src/fzftab.mdd ./zsh/$zsh_version/Src/Modules/
-
-# build zsh
-builtin cd -q ./zsh/$zsh_version
-
-git checkout -- .
-
-[[ $zsh_version != "5.9" ]] || {
-  curl -s https://github.com/zsh-users/zsh/commit/4c89849c98172c951a9def3690e8647dae76308f.patch | git apply --exclude=ChangeLog -
-  curl -s https://github.com/zsh-users/zsh/commit/ab4d62eb975a4c4c51dd35822665050e2ddc6918.patch | git apply --exclude=ChangeLog -
-}
-
-[[ -f ./configure ]] || ./Util/preconfig
-[[ -f ./Makefile ]] || ./configure --disable-gdbm --disable-pcre --without-tcsetpgrp --prefix=/tmp/zsh-fzf-tab-module ${bundle:+DL_EXT=bundle}
-make -j$nproc
-
-# we only need aloxaf/fzftab.so
-mv ./Src/Modules/fzftab.(so|bundle) $FZF_TAB_HOME/modules/Src/aloxaf/

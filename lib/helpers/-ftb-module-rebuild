@@ -1,0 +1,46 @@
+#!/hint/zsh
+# -ftb-module-rebuild: called when fzf-tab loads and its C module is out of date (built for another zsh,
+# older than its source, or one that does not load). The zstyle module-rebuild: auto (default) builds it
+# in the background, for the next shell; ask asks; no leaves it. Only in interactive shells.
+# A failed build is kept in modules/Src/aloxaf/failed (zsh's version and the source's time, then `told`
+# once a shell has said so): the same one is not tried again.
+
+emulate -L zsh -o extended_glob
+[[ -o interactive ]] || return 0
+local out=$FZF_TAB_HOME/modules/Src/aloxaf mode key
+local -a mtime failed
+zstyle -s ':fzf-tab:' module-rebuild mode || mode=auto
+
+case $mode in
+  ask)
+    local rebuild
+    print -Pn "%F{yellow}fzftab module needs to be rebuild, rebuild now?[Y/n]:%f"
+    read -q rebuild
+    [[ $rebuild == y ]] && build-fzf-tab-module ;;
+  auto|yes|true|on|1)
+    [[ -w $out ]] || return 0
+    zstat -A mtime +mtime $FZF_TAB_HOME/modules/Src/fzftab.c 2>/dev/null || return 0
+    key="$ZSH_VERSION $mtime[1]"
+    [[ -r $out/failed ]] && failed=("${(@f)$(<$out/failed)}")
+    if [[ ${failed[1]-} == $key ]]; then
+      [[ ${failed[2]-} == told ]] && return 0
+      print -r -- "fzf-tab: its C module could not be rebuilt ($out/build.log); the list works without it, build-fzf-tab-module tries again."
+      print -rl -- $key told >| $out/failed
+      return 0
+    fi
+    # (a zsh of its own: the user's functions and options stay out of it)
+    FZF_TAB_ZSH_SRC_VERSION=${FZF_TAB_ZSH_SRC_VERSION-} command nice -n 19 ${commands[zsh]:-zsh} -f -c '
+      FZF_TAB_HOME=$1 _ftb_module_version=$2
+      out=$1/modules/Src/aloxaf
+      if [[ $ZSH_VERSION != ${3%% *} ]]; then
+        print -r -- "zsh on PATH is $ZSH_VERSION, the shell is ${3%% *}" >| $out/build.log
+        print -r -- $3 >| $out/failed
+        exit 1
+      fi
+      fpath=($1/lib/helpers $fpath)
+      autoload -Uz -- -ftb-build-module
+      -ftb-build-module -b
+      (( $? == 0 || $? == 3 )) || print -r -- $3 >| $out/failed
+    ' fzf-tab-build $FZF_TAB_HOME $_ftb_module_version $key </dev/null &>/dev/null &! ;;
+esac
+return 0
