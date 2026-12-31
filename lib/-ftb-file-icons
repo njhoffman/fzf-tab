@@ -1,0 +1,49 @@
+#!/hint/zsh
+# -ftb-file-icons: fills -ftb-generate-complist's file_icons (GROUP\1TEXT -> icon) from
+# file-icon-command, a command that reads paths, one per line, and prints an icon for each (with
+# its colors), run once over the file rows; each icon goes before its row's name, outside the
+# field fzf searches. A line ICON<TAB>NAME also colors the name: NAME is the file's name in the
+# command's colors, used when it reads as the row's text once its colors are removed.
+
+local -a icon_cmd
+-ftb-zstyle -a file-icon-command icon_cmd || return 0
+
+local -a icon_paths=() icon_names=() icons=()
+# (only the rows with a realdir, without unpacking every row. With none, splitting the empty
+# list in quotes would still give one empty word, and the loop must not run then)
+local -a file_rows=("${(@M)_ftb_compcap:#*$'\0'realdir$'\0'*}")
+# (with whole-array substitutions, not a row at a time: 5,000 files, 175 ms looped; in a function of
+# its own, as the display's below)
+() {
+if (( $#file_rows )); then
+  local nl=$'\n' soh=$'\1'
+  local -i _i=0
+  # a name with a newline would shift every later line of the command's output: no icon
+  file_rows=("${(@)file_rows:#([^${stx}]#${nl}*|*${nul}word${nul}[^${nul}]#${nl}[^${nul}]#)}")
+  # keyed by group and name (\1 between: a NUL in a key does not survive a variable): a builtin
+  # . must not take the icon of the local directory .  (The group is the last \0group\0N, as
+  # in -ftb-order-groups; empty for a row without one, the rows still holding their \2)
+  icon_names=("${(@)file_rows/(#b)(#s)*${nul}group$nul(<->)(|$nul*)(#e)/$match[1]}")
+  icon_names=("${(@)icon_names/(#s)*$stx*(#e)/}")
+  local -a ks=("${(@)file_rows%%$stx*}") ws=("${(@Q)${(@)file_rows##*${nul}word$nul}}")
+  icon_names=("${(@)icon_names/(#m)*/$MATCH$soh${ks[++_i]}}")
+  # realdir, then the word unquoted (realdir is the last \0realdir\0 before args and word)
+  icon_paths=("${(@)file_rows/(#b)(#s)*${nul}realdir$nul([^$nul]#)$nul*(#e)/$match[1]}")
+  _i=0
+  icon_paths=("${(@)icon_paths/(#m)*/$MATCH${ws[++_i]}}")
+  # a directory with a trailing / (as fd prints it): prettypath stats nothing by default, and the
+  # / is how it knows to show the folder icon
+  for (( _i = 1; _i <= $#icon_paths; _i++ )); do
+    [[ $icon_paths[_i] != */ && -d $icon_paths[_i] ]] && icon_paths[_i]+=/
+  done
+fi
+}
+if (( $#icon_paths )); then
+  # its words as the zstyle gives them; one string is split as the shell would
+  (( $#icon_cmd == 1 )) && icon_cmd=(${(Q)${(z)icon_cmd}})
+  icons=("${(@f)$(print -rl -- $icon_paths | $icon_cmd 2>/dev/null)}")
+  # (in one assignment, a later row's icon over an earlier one's, as assigned one at a time)
+  local -i n=$(( $#icon_names < $#icons ? $#icon_names : $#icons ))
+  icon_names[n+1,-1]=() icons[n+1,-1]=()
+  (( n )) && file_icons=("${(@)icon_names:^icons}")
+fi

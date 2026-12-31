@@ -1,0 +1,81 @@
+#!/hint/zsh
+# -ftb-complist-display-rows: -ftb-complist-display for a list with rows from group-row-source
+# (row_display), a row at a time.
+
+local candidate group_id field rest name=
+for candidate in "${(@)tcandidates}"; do
+  # the group's number, empty for a row without one (no descriptions format)
+  group_id=${(M)candidate##<->$bs}
+  group_id=${group_id%$bs}
+  candidate=${candidate//[0-9]#$bs}
+  # (a file row's key, from its text before an icon's name colors it)
+  local file_key=
+  (( $#file_rows_seen )) && file_key=$group_id$'\1'${${candidate#*$'\0'}%%$'\0'*}
+  if (( have_row_display )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
+    field=${${candidate#*$'\0'}%%$'\0'*}
+    if (( $+row_display[$group_id$'\0'$field] )); then
+      candidate=${candidate%%$'\0'*}$'\0'$row_display[$group_id$'\0'$field]$'\e[0m\0'${candidate##*$'\0'}
+      indexed_candidates+=$group_id$bs$candidate
+      continue
+    fi
+  fi
+  if (( have_icons )) && [[ $candidate == *$'\0'*$'\0'* ]]; then
+    field=${${candidate#*$'\0'}%%$'\0'*}
+    # (the key built first: $'\1' written inside a subscript does not match)
+    local icon_key=$group_id$'\1'$field
+    if (( $+file_icons[$icon_key] )); then
+      local icon=$file_icons[$icon_key] cname=
+      # ICON<TAB>NAME: NAME is the name in the command's colors, used when it reads as the row
+      if [[ $icon == *$'\t'* ]]; then
+        cname=${icon#*$'\t'} icon=${icon%%$'\t'*}
+        # a directory's name may come with the / it was given: the row has its own
+        [[ $cname == (#b)(*)/([$'\e'\[0-9\;m]#) ]] && cname=$match[1]$match[2]
+        [[ ${cname//$'\e'\[[0-9;]#m} == $field ]] || cname=
+      fi
+      candidate=$'\e[0m'$icon$'\e[0m'$candidate
+      # the name's color again on the suffix after it (a directory's /): fzf drops colors where
+      # the name's field ends, and the / would show in fzf's own fg
+      if [[ -n $cname ]]; then
+        local cpre=${(M)cname##($'\e'\[[0-9;]#m)##}
+        # (list-colors gives the suffix a reset of its own: it goes)
+        candidate=${candidate%%$'\0'*}$'\0'${cname%%($'\e[0m'|$'\e[m')#}$'\0'$cpre${${candidate##*$'\0'}##($'\e'\[[0-9;]#m)#}$'\e[0m'
+      fi
+    fi
+  fi
+  if [[ -n $description_style$desc_prefix_style ]] || (( have_desc_prefix || have_secondary )) &&
+     [[ $candidate == *$'\0'*$'\0'* ]]; then
+    field=${${candidate#*$'\0'}%%$'\0'*}
+    name=${field%%[[:space:]]--[[:space:]]*}
+    rest=${field#$name}
+    local primary=${group_colors[${group_id:-0}]-} second=${group_colors2[${group_id:-0}]-}
+    # the second color from the name's second word on
+    if [[ -n $second && $name == (#b)([^[:space:]]##)([[:space:]]##)([^[:space:]]*) && $match[1] != *, ]] &&
+       { [[ -z $file_key ]] || (( ! $+file_rows_seen[$file_key] )) }; then
+      name=$match[1]$match[2]$second$match[3]
+      [[ -n $rest ]] || name+=$'\e[0m'
+    fi
+    if [[ -n $rest ]]; then
+      if (( have_desc_prefix )) || [[ -n $desc_prefix_style ]]; then
+        # rest: the padding, zsh's "--" and its space, the description
+        local pad=${(M)rest##[[:space:]]#} desc=${${rest##[[:space:]]#--}# } sep='-- '
+        (( have_desc_prefix )) && sep=$description_prefix
+        rest=$pad$'\e[0m'${desc_prefix_style:-${description_style:-$primary}}$sep$'\e[0m'${description_style:-$primary}$desc$'\e[0m'
+      elif [[ -n $description_style ]]; then
+        rest=$'\e[0m'$description_style$rest$'\e[0m'
+      elif [[ -n $second ]]; then
+        # (the description back in the group's own color)
+        rest=$'\e[0m'$primary$rest
+      fi
+    fi
+    # a description-prefix other than zsh's own changes the row's text: picks and the preview get
+    # the shown text back through _ftb_row_map (to its group-row-source text's row, if it has one)
+    if (( have_desc_prefix )); then
+      local oldplain=${field//$'\e'\[[0-9;]#m} newplain=$name$rest
+      newplain=${newplain//$'\e'\[[0-9;]#m}
+      [[ $newplain != $oldplain ]] && { rm_keys+=("$newplain"); rm_olds+=("$oldplain") }
+    fi
+    candidate=${candidate%%$'\0'*}$'\0'$name$rest$'\0'${candidate#*$'\0'*$'\0'}
+  fi
+  [[ $group_id == <-> ]] && candidate=$group_id$bs$candidate
+  indexed_candidates+=$candidate
+done

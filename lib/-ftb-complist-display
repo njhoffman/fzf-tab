@@ -1,0 +1,101 @@
+#!/hint/zsh
+# -ftb-complist-display: -ftb-generate-complist's tcandidates as they are shown, in indexed_candidates:
+# icons, second colors, the description's style and prefix (rm_keys and rm_olds: the texts a prefix
+# changed). -ftb-complist-display-rows does the same a row at a time, for lists with rows from
+# group-row-source; a change to one belongs in the other too.
+#
+# Done with whole-array substitutions (12k rows: 300 ms looped, 1.3 s with description-style,
+# -prefix and second colors; 5,000 files with icons: 1.25 s looped).
+# Each row is [N\b]HEAD\0[N\b]FIELD\0TAIL; FIELD is NAME, then from the first " -- " (any spaces)
+# REST. While they are styled, \3 stands between NAME and REST, and \4 starts a file row's FIELD (no
+# second color in a file's name).
+
+local mk=$'\3' fm=$'\4' rst=$'\e[0m' sep_pat='[[:space:]]--[[:space:]]'
+local -a rows
+# the group's number kept in front, every other N\b out
+rows=("${(@)tcandidates/(#b)(#s)((<->)$bs|)(*)/$match[1]${match[3]//[0-9]#$bs}}")
+if (( have_icons || $#file_rows_seen )); then
+  () {
+  local esc=$'\e' tab=$'\t' soh=$'\1' r2=$'\e[m'
+  # each icon's parts once, not per row (keyed GROUP\1TEXT, as file_icons): the icon before the
+  # row (ipre) and, when the command's colored name reads as the row's text, that name (iname)
+  # and its colors (icpre), which go again on the suffix after it
+  local -A ipre=() iname=() icpre=()
+  if (( have_icons )); then
+    local -a ik=("${(@k)file_icons}") iv=("${(@v)file_icons}") ia icn iplain inv icp
+    local -i _i=0
+    ia=("${(@)iv/(#b)(#s)([^$tab]#)(|$tab*)(#e)/$rst$match[1]$rst}")
+    ipre=("${(@)ik:^ia}")
+    # ICON<TAB>NAME: NAME, without the / a directory's may come with (the row has its own)
+    icn=("${(@)iv/(#s)[^$tab]#(#e)/}")
+    icn=("${(@)icn#*$tab}")
+    icn=("${(@)icn/(#b)(#s)(*)\/([${esc}\[0-9\;m]#)(#e)/$match[1]$match[2]}")
+    iplain=("${(@)icn//${esc}\[[0-9;]#m}")
+    ik=("${(@)ik#*$soh}")
+    # (list-colors gives the suffix a reset of its own: it goes)
+    icn=("${(@)icn%%($rst|$r2)#}")
+    # (paired by a counter: the name where its plain text is the row's, else empty)
+    inv=("${(@)iplain/(#m)*/${${(M)MATCH:#${ik[++_i]}}:+${icn[_i]}}}")
+    icp=("${(@M)icn##(${esc}\[[0-9;]#m)##}")
+    ik=("${(@k)file_icons}")
+    iname=("${(@)ik:^inv}") icpre=("${(@)ik:^icp}")
+  fi
+  rows=("${(@)rows/(#b)(#s)((<->)$bs|)([^$nul]#)$nul([^$nul]#)$nul(*)/$match[1]${ipre[${match[1]%$bs}$soh$match[4]]-}$match[3]$nul${file_rows_seen[${match[1]%$bs}$soh$match[4]]+$fm}${${iname[${match[1]%$bs}$soh$match[4]]-}:-$match[4]}$nul${${${iname[${match[1]%$bs}$soh$match[4]]-}:+${icpre[${match[1]%$bs}$soh$match[4]]}${match[5]##(${esc}\[[0-9;]#m)#}$rst}:-$match[5]}}")
+  }
+fi
+# (in a function of its own: zsh frees the heap memory of these expansions when it returns. Held
+# to the end of this one, each array of 12k rows made the next expansion slower: 4.7 s, not 1.1)
+() {
+if [[ -n $description_style$desc_prefix_style ]] || (( have_desc_prefix || have_secondary )); then
+  # NAME\3REST (REST empty without a description; with no description in the list, as in a list
+  # of files, without the pattern that finds the first " -- ": 110 ms at 5,000 rows)
+  # (a " -- " anywhere in a row, a symlink's target too: that takes the exact pattern, only slower)
+  if (( ${#${(M)rows:#*${~sep_pat}*}} )); then
+    rows=("${(@)rows/(#b)(#s)([^$nul]#$nul)([^$nul]#~*${~sep_pat}*)(${~sep_pat}[^$nul]#|)($nul*)/$match[1]$match[2]$mk$match[3]$match[4]}")
+  else
+    rows=("${(@)rows/(#b)(#s)([^${nul}]#${nul}[^${nul}]#)(${nul}*)/$match[1]$mk$match[2]}")
+  fi
+  local -a old_fields=()
+  (( have_desc_prefix )) && old_fields=("${(@M)rows:#*${mk}[^${nul}]*}")
+  if (( have_secondary )); then
+    # the second color from the name's second word on (not after a first word ending in a comma);
+    # without a description the name ends in a reset
+    local name_pat="([^[:space:]$nul$mk$fm]##~*,)([[:space:]]##)([^[:space:]$nul$mk][^$nul$mk]#)"
+    rows=("${(@)rows/(#b)(#s)(<->)$bs([^$nul]#$nul)${~name_pat}$mk($nul*)/$match[1]$bs$match[2]$match[3]$match[4]${group_colors2[$match[1]]-}$match[5]${${group_colors2[$match[1]]-}:+$rst}$mk$match[6]}")
+    rows=("${(@)rows/(#b)(#s)(<->)$bs([^$nul]#$nul)${~name_pat}$mk([^$nul]*)/$match[1]$bs$match[2]$match[3]$match[4]${group_colors2[$match[1]]-}$match[5]$mk$match[6]}")
+  fi
+  if (( have_desc_prefix )) || [[ -n $desc_prefix_style ]]; then
+    local sep='-- '
+    (( have_desc_prefix )) && sep=$description_prefix
+    # REST: the padding, zsh's "--" and its space, the description
+    rows=("${(@)rows/(#b)(#s)((<->)$bs|)([^$nul]#${nul}[^$nul$mk]#)$mk([[:space:]]#)--( |)([^$nul]#)($nul*)/$match[1]$match[3]$mk$match[4]$rst${desc_prefix_style:-${description_style:-${group_colors[${${match[1]%$bs}:-0}]-}}}$sep$rst${description_style:-${group_colors[${${match[1]%$bs}:-0}]-}}$match[6]$rst$match[7]}")
+  elif [[ -n $description_style ]]; then
+    rows=("${(@)rows/(#b)$mk([^$nul]##)$nul/$mk$rst$description_style$match[1]$rst$nul}")
+  elif (( have_secondary )); then
+    # (the description back in the group's own color)
+    rows=("${(@)rows/(#b)(#s)(<->)$bs([^$mk]#)$mk([^$nul]##)$nul/$match[1]$bs$match[2]$mk${${group_colors2[$match[1]]-}:+$rst${group_colors[$match[1]]-}}$match[3]$nul}")
+  fi
+  # (the styled rows with a description, in the same order as old_fields: their new text)
+  local -a new_fields=()
+  (( have_desc_prefix && $#old_fields )) && new_fields=("${(@M)rows:#*${mk}[^${nul}]*}")
+  rows=("${(@)rows/$mk}")
+  # a description-prefix other than zsh's own changes the row's text: picks and the preview get the
+  # shown text back through _ftb_row_map (filled in one assignment, see below)
+  if (( have_desc_prefix && $#old_fields )); then
+    old_fields=("${(@)${(@)${(@)${(@)${(@)old_fields#*$nul}%%$nul*}//$mk}//$fm}//$'\e'\[[0-9;]#m}")
+    new_fields=("${(@)${(@)${(@)${(@)${(@)new_fields#*$nul}%%$nul*}//$mk}//$fm}//$'\e'\[[0-9;]#m}")
+    if [[ $sep != '-- ' ]]; then
+      rm_keys+=("${(@)new_fields}") rm_olds+=("${(@)old_fields}")
+    else
+      # (zsh's own separator: only a row whose text changed, "--" then a tab)
+      local -i _k
+      for (( _k = 1; _k <= $#old_fields; _k++ )); do
+        [[ $new_fields[_k] == $old_fields[_k] ]] && continue
+        rm_keys+=("$new_fields[_k]"); rm_olds+=("$old_fields[_k]")
+      done
+    fi
+  fi
+fi
+}
+(( $#file_rows_seen )) && rows=("${(@)rows/$fm}")
+indexed_candidates=("${(@)rows}")

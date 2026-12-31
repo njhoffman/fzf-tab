@@ -1,0 +1,45 @@
+#!/hint/zsh
+# -ftb-list-colors: reads the caller's list_colors (complist's, one entry per word) into what
+# -ftb-colorize, -ftb-color-by-name and -ftb-complist-files look colors up in, all the caller's:
+# namecolors (name pattern -> color), patcolors, extrank, otherrank, otherpats and otheridx (the
+# patterns in list order), modecolors (file type -> color).
+
+# PATTERN=COLOR split at the last =, as the C module does, and KEY=COLOR (two letters) at the first:
+# split at every =, an empty color (`*.md=`) or a complist =PATTERN=COLOR left an odd list and
+# the assignment failed
+local -a lc_entries=(${(@s.:.)list_colors}) lc_found lc_keys lc_vals
+lc_found=("${(@M)${(@)lc_entries:#[[:alpha:]][[:alpha:]]=*}:#*=*}")
+lc_keys=("${(@)lc_found%=*}") lc_vals=("${(@)lc_found##*=}")
+namecolors=("${(@)lc_keys:^lc_vals}")
+# Name patterns in list order: the first in the list that matches a name colors it, as zsh's own
+# list and the C module take them (`*.gz` before `*.tar.gz` colors a.tar.gz as .gz). Plain "*.EXT"
+# patterns are indexed by extension (the first of each kept), so a name's extensions are looked
+# up instead of every pattern tried against every file; the other patterns are tried in list
+# order, up to the first extension match. patcolors: a pattern's color by its place in the list
+patcolors=("${(@)lc_vals}") otherpats=() otheridx=()
+# otherrank: the other patterns -> their place, for the bulk lookup's (K) subscript (every match
+# at once; a pattern given twice keeps its first place)
+extrank=() otherrank=()
+local -i pat_i
+for (( pat_i = 1; pat_i <= $#lc_keys; pat_i++ )); do
+  if [[ $lc_keys[pat_i] == '*.'[^\*\?\[\]\<\>\(\)\|\#\~\^\\/]## ]]; then
+    (( $+extrank[${lc_keys[pat_i]#\*.}] )) || extrank[${lc_keys[pat_i]#\*.}]=$pat_i
+  else
+    otherpats+=("$lc_keys[pat_i]") otheridx+=($pat_i)
+    (( $+otherrank[$lc_keys[pat_i]] )) || otherrank[$lc_keys[pat_i]]=$pat_i
+  fi
+done
+lc_found=("${(@M)lc_entries:#[[:alpha:]][[:alpha:]]=*}")
+lc_keys=("${(@)lc_found%%=*}") lc_vals=("${(@)lc_found#*=}")
+modecolors=("${(@)lc_keys:^lc_vals}")
+(( $#namecolors == 0 && $#modecolors == 0 )) && list_colors=()
+# the type colors list-colors leaves out: zsh's own list (complist) and the C module color them
+# with complist's defaults (a directory 1;31 when there is no di=)
+if (( $#list_colors )); then
+  local mkey mval
+  for mkey mval in di '1;31' ln '1;36' pi 33 so '1;35' bd '1;33' cd '1;33' su '37;41' sg '30;43' ex '1;32'; do
+    (( $+modecolors[$mkey] )) || modecolors[$mkey]=$mval
+  done
+  # a broken symlink: or, else ln's color (complist's default; ln=target: ln's default)
+  [[ -n ${modecolors[or]-} ]] || modecolors[or]=${${modecolors[ln]:#target}:-1;36}
+fi

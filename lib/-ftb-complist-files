@@ -1,0 +1,203 @@
+#!/hint/zsh
+# -ftb-complist-files: the rows of a list with files in it (or with show-group brief, which compares
+# each row's word), one at a time and without the C module: fills -ftb-generate-complist's
+# tcandidates, and its same_word, colorful and duplicate_groups. (Its heap goes when it returns.)
+
+local dsuf dpre k _v filepath first_word REPLY
+local -A word_map=()
+# list-colors for the file rows, found for all of them at once, not by a -ftb-colorize call per
+# file (5,000 files: 650 ms): one zstat over every path, from-mode once per distinct mode, then
+# -ftb-color-by-name's lookups (the first pattern in the list: by extension, then the others; fi) over the
+# whole list. A symlink (its target is resolved) keeps -ftb-colorize, and so does every row when
+# a path cannot be stat'ed. fcolors: path -> color, \1 for a symlink
+local -A fcolors=()
+local soh=$'\1'
+# with list-colors, fmode: every file row's path -> its lstat mode, in one zstat (the colors'
+# bulk lookup uses it too); fsuf: path -> LIST_TYPES' character, by distinct mode (a call per
+# path only for a symlink with ln=target). Both empty when a path cannot be stat'ed: then each
+# row is stat'ed by itself. Without list-colors each row is tested by itself (5,000 files: the
+# bulk zstat 140 ms, the tests 40)
+local -A fmode=() fsuf=()
+local fm dlink
+local -a fst
+# (a flag: $#fmode counts an associative array's entries by walking it, on every row)
+local -i have_fmode=0
+(( $#list_colors )) && () {
+  local -a frows=("${(@M)_ftb_compcap:#*${nul}realdir$nul*}") fp fw fm fc
+  (( $#frows )) || return 0
+  local -i _i=0
+  fw=("${(@Q)${(@)frows##*${nul}word$nul}}")
+  fp=("${(@)${(@)frows##*${nul}realdir$nul}%%$nul*}")
+  fp=("${(@)fp/(#m)*/$MATCH${fw[++_i]}}")
+  zstat -L -N -A fm +mode -- "${(@)fp}" 2>/dev/null || return 0
+  (( $#fm == $#fp )) || return 0
+  fmode=("${(@)fp:^fm}")
+  have_fmode=1
+  [[ $options[list_types] == on ]] || return 0
+  local m p
+  local -A mchar=()
+  for m in ${(u)fm}; do
+    -ftb-type-suffix $m
+    mchar[$m]=$REPLY
+  done
+  fc=("${(@)fm/(#m)*/${mchar[$MATCH]}}")
+  fsuf=("${(@)fp:^fc}")
+  if [[ ${modecolors[ln]-} == target ]]; then
+    for p in ${(k)fmode[(R)<->]}; do
+      (( (fmode[$p] & 8#170000) == 8#120000 )) || continue
+      -ftb-type-suffix $fmode[$p] $p
+      fsuf[$p]=$REPLY
+    done
+  fi
+}
+# (in a function of its own: its big expansions hold heap memory until it returns, which would
+# slow every expansion of the row loop below)
+(( $#list_colors && have_fmode )) && () {
+  # (an associative array's keys and values come in the same order)
+  local -a fpaths=("${(@k)fmode}") fmodes=("${(@v)fmode}") fcol=() fext=() ftype=()
+  local -i _i=0
+  if (( $#fpaths && $#fmodes == $#fpaths )); then
+    local mode
+    local -A mcolor=()
+    # (a color found empty, `di=` or `*.md=`, is $stx until the end: found, no color, no later
+    # lookup and no fi)
+    local stx=$'\2'
+    for mode in ${(u)fmodes}; do
+      (( (mode & 8#170000) == 8#120000 )) && continue
+      if -ftb-mode-color $mode; then
+        mcolor[$mode]=${REPLY:-$stx}
+      else
+        mcolor[$mode]=
+      fi
+    done
+    fcol=("${(@)fmodes/(#m)*/${mcolor[$MATCH]-$soh}}")
+    # no mode color: the first name pattern in the list that matches. frank: that pattern's
+    # place, $none for none yet. The name's extensions first, the text after its first dot, then
+    # after the next one, ... (a name without a dot has none), the earliest pattern kept
+    local -i none=$(( $#patcolors + 1 ))
+    local -a frank=("${(@)fcol/*/$none}") erank=()
+    fext=("${(@)fpaths:t}")
+    while (( ${#${(M)fext:#*.*}} )); do
+      fext=("${(@)fext/(#s)[^.]#(#e)/$soh}")
+      fext=("${(@)fext#*.}")
+      # (each extension's place, then the smaller of it and the best so far: faster than both in
+      # one; the first level's places are the best so far)
+      if (( ! $#erank )); then
+        erank=("${(@)fext/(#m)*/${extrank[$MATCH]:-$none}}")
+        frank=("${(@)erank}")
+      else
+        erank=("${(@)fext/(#m)*/${extrank[$MATCH]:-$none}}")
+        _i=0
+        frank=("${(@)frank/(#m)*/$(( erank[++_i] < MATCH ? erank[_i] : MATCH ))}")
+      fi
+    done
+    # then the other patterns: the earliest place of those that match the path, if it comes
+    # before the extensions' best. Trying them all on every path costs (5,000 files, LS_COLORS'
+    # 39: 230 ms), so the paths any of them matches are found first: a literal suffix (*README)
+    # can only match in the base name, so those go in one union over the base names, the
+    # others one by one over the paths; (K) then gives a found path's every match at once
+    if (( $#otherrank )); then
+      local lit_pat='\*[^\*\?\[\]\<\>\(\)\|\#\~\^\\/]##' p
+      local -a olit=(${(Mk)otherrank:#${~lit_pat}}) orest=(${(k)otherrank:#${~lit_pat}}) ofound=()
+      local -A ohit=()
+      if (( $#olit )); then
+        local ulit="*(${(j:|:)${(@b)${(@)olit#\*}}})"
+        fext=("${(@)fpaths:t}")
+        _i=0
+        ofound=("${(@)fext/(#m)*/${fpaths[++_i]:+}${${(M)MATCH:#${~ulit}}:+${fpaths[_i]}}}")
+        ofound=("${(@)ofound:#}")
+      fi
+      for p in "${(@)orest}"; do
+        ofound+=("${(@M)fpaths:#${~p}}")
+      done
+      for p in "${(@u)ofound}"; do
+        ohit[$p]=${${(@On)otherrank[(K)$p]}[-1]}
+      done
+      if (( $#ohit )); then
+        _i=0
+        frank=("${(@)frank/(#m)*/$(( ${ohit[${fpaths[++_i]}]:-$none} < MATCH ? ${ohit[${fpaths[_i]}]:-$none} : MATCH ))}")
+      fi
+    fi
+    # the color, for rows with none from their mode (an empty one found: $stx)
+    local -a pcol=("${(@)patcolors/(#s)(#e)/$stx}")
+    _i=0
+    fcol=("${(@)fcol/(#m)*/${frank[++_i]:+}${MATCH:-${pcol[${frank[_i]}]-}}}")
+    # a regular file no name pattern colors: fi, as in -ftb-colorize
+    if [[ -n ${modecolors[fi]-} ]]; then
+      ftype=("${(@)fmodes/(#m)*/$(( MATCH & 8#170000 ))}")
+      _i=0
+      fcol=("${(@)fcol/(#m)*/${ftype[++_i]:+}${MATCH:-${${(M)ftype[_i]:#$(( 8#100000 ))}:+${modecolors[fi]-}}}}")
+    fi
+    fcol=("${(@)fcol/(#s)$stx(#e)/}")
+    fcolors=("${(@)fpaths:^fcol}")
+  fi
+}
+for k _v in "${(@ps:\2:)_ftb_compcap}"; do
+  local -A v=("${(@0)_v}")
+  [[ $v[word] == ${first_word:=$v[word]} ]] || same_word=0
+
+  # add character and color to describe the type of the files
+  dsuf='' dpre=''
+  if (( $+v[realdir] )); then
+    filepath=$v[realdir]${(Q)v[word]}
+    fm= dlink=
+    if (( ! $#list_colors )); then
+      # no list-colors: the type's character from tests (-x: by the user, not the mode's x bits)
+      if [[ -L $filepath ]]; then
+        fst=()
+        zstat -L -A fst +link -- $filepath 2>/dev/null && dlink=$fst[1]
+        dsuf=@
+      elif [[ -d $filepath ]]; then dsuf=/
+      elif [[ -f $filepath ]]; then [[ -x $filepath ]] && dsuf='*'
+      elif [[ -p $filepath ]]; then dsuf='|'
+      elif [[ -S $filepath ]]; then dsuf='='
+      elif [[ -b $filepath ]]; then dsuf='#'
+      elif [[ -c $filepath ]]; then dsuf=%
+      fi
+      [[ $options[list_types] == on ]] || dsuf=
+    # its lstat mode: from the bulk zstat, else by itself (a missing path has none)
+    elif (( have_fmode )); then
+      fm=${fmode[$filepath]-}
+    else
+      fst=()
+      zstat -L -A fst -- $filepath 2>/dev/null && fm=$fst[3]
+    fi
+    if [[ -n $fm ]]; then
+      # list-colors (detail: zshmodules(1), The zsh/complist Module): the name's color, and a
+      # symlink's target in its own; the bulk lookup's, else -ftb-colorize's (dpre, dlink)
+      if [[ ${fcolors[$filepath]-$soh} != $soh ]]; then
+        dpre=$'\033[0m\033['$fcolors[$filepath]'m'
+      else
+        -ftb-colorize $filepath
+      fi
+      colorful=1
+      # LIST_TYPES: the type's character, as zsh's own list shows it (none for a plain file)
+      if (( have_fmode )); then
+        dsuf=${fsuf[$filepath]-}
+      elif [[ $options[list_types] == on ]]; then
+        -ftb-type-suffix $fm $filepath && dsuf=$REPLY
+      fi
+    fi
+    # then a symlink's target: always shown
+    dsuf=${dpre:+$'\033[0m'}$dsuf${dlink:+ -> $dlink}
+  fi
+
+  # add color to description if they have group index
+  if (( $+v[group] )); then
+    local color=$group_colors[$v[group]]
+    # add a hidden group index at start of string to keep group order when sorting
+    # first group index is for builtin sort, sencond is for GNU sort
+    tcandidates+=$v[group]$'\b'$color$prefix$dpre$'\0'$v[group]$'\b'$k$'\0'$dsuf
+  else
+    tcandidates+=$default_color$dpre$'\0'$k$'\0'$dsuf
+  fi
+
+  # check group with duplicate member
+  if [[ $show_group == brief ]]; then
+    if (( $+word_map[$v[word]] && $+v[group] )); then
+      duplicate_groups+=$v[group]            # add this group
+      duplicate_groups+=$word_map[$v[word]]  # add previous group
+    fi
+    word_map[$v[word]]=$v[group]
+  fi
+done
