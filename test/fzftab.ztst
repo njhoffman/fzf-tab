@@ -655,7 +655,8 @@
     for row in $'\u6587\u5b57' $'caf\u00e9s' $'cafe\u0301' $'xbc\xff'; do
       print -l a $row | ftb-tmux-popup >/dev/null 2>&1
       print -rn -- "${${${(f)"$(<popup.log)"}[1]#* -w }%% *} "
-      print -l a{1..501} $row | sed 's/^a.*/a/' | ftb-tmux-popup >/dev/null 2>&1
+      # (no sed over the rows: BSD sed, on macOS, stops at the one that is not UTF-8)
+      { repeat 501 print a; print -r -- $row } | ftb-tmux-popup >/dev/null 2>&1
       print -r -- ${${${(f)"$(<popup.log)"}[1]#* -w }%% *}
     done
   )

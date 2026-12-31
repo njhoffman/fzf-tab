@@ -7,6 +7,12 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.114] - 2026-12-31
+
+### Fixed
+
+- The test suite runs past the popup width test on macOS, whose `sed` stops at text that is not UTF-8.
+
 ## [1.3.0+nj.113] - 2026-12-31
 
 ### Fixed
