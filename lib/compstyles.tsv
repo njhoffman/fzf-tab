@@ -1,0 +1,120 @@
+# The styles zsh's completion system documents (zshcompsys(1), "Standard Styles"), for ftb-zstyles.
+# NAME<TAB>KIND<TAB>VALUES. KIND: bool, one (one of VALUES), any (any of VALUES, space-separated), or -
+# (not checked: free text, lists, patterns). In VALUES, BOOL is any boolean word and NUM a number.
+accept-exact	-	-
+accept-exact-dirs	bool	-
+add-space	any	BOOL file subst
+ambiguous	-	-
+assign-list	-	-
+auto-description	-	-
+avoid-completer	-	-
+cache-path	-	-
+cache-policy	-	-
+call-command	bool	-
+command	-	-
+command-path	-	-
+commands	-	-
+complete	bool	-
+complete-options	bool	-
+completer	-	-
+condition	-	-
+delimiters	-	-
+disabled	bool	-
+domains	-	-
+environ	-	-
+expand	any	prefix suffix
+extra-verbose	bool	-
+fake	-	-
+fake-always	-	-
+fake-files	-	-
+fake-parameters	-	-
+file-list	-	-
+file-patterns	-	-
+file-sort	-	-
+file-split-chars	-	-
+filter	-	-
+force-list	one	always NUM
+format	-	-
+gain-privileges	bool	-
+glob	bool	-
+global	bool	-
+group-name	-	-
+group-order	-	-
+groups	-	-
+hidden	one	BOOL all
+hosts	-	-
+hosts-ports	-	-
+ignored-patterns	-	-
+ignore-line	one	BOOL current current-shown current-hidden other
+ignore-parents	any	parent pwd .. directory
+insert	-	-
+insert-ids	-	-
+insert-sections	-	-
+insert-tab	-	-
+insert-unambiguous	one	BOOL pattern
+keep-prefix	one	BOOL changed
+known-hosts-files	-	-
+last-prompt	bool	-
+list	bool	-
+list-colors	-	-
+list-dirs-first	bool	-
+list-grouped	bool	-
+list-packed	bool	-
+list-prompt	-	-
+list-rows-first	bool	-
+list-separator	-	-
+list-suffixes	bool	-
+local	-	-
+mail-directory	-	-
+matcher	-	-
+matcher-list	-	-
+match-original	-	-
+max-errors	any	NUM numeric not-numeric
+max-matches-width	-	-
+menu	-	-
+muttrc	-	-
+not	-	-
+numbers	one	BOOL NUM
+old-list	-	-
+old-matches	one	BOOL only
+old-menu	bool	-
+original	bool	-
+packageset	-	-
+path	-	-
+path-completion	bool	-
+pine-directory	-	-
+ports	-	-
+prefix-hidden	bool	-
+prefix-needed	bool	-
+preserve-prefix	-	-
+range	-	-
+recursive-files	-	-
+regular	one	BOOL always
+rehash	bool	-
+remote-access	bool	-
+remove-all-dups	bool	-
+select-prompt	-	-
+select-scroll	-	-
+separate-sections	bool	-
+show-ambiguity	-	-
+show-completer	bool	-
+single-ignored	one	show menu
+sort	any	BOOL match nosort numeric reverse menu
+special-dirs	one	BOOL ..
+squeeze-slashes	bool	-
+stop	one	BOOL verbose
+strip-comments	bool	-
+subst-globs-only	bool	-
+substitute	bool	-
+suffix	bool	-
+tag-order	-	-
+urls	-	-
+use-cache	bool	-
+use-compctl	-	-
+use-ip	bool	-
+users	-	-
+users-hosts	-	-
+users-hosts-ports	-	-
+using	-	-
+verbose	bool	-
+word	-	-

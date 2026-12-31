@@ -707,6 +707,103 @@
 >flags
 >no rows file
 
+  () {
+    # one mistake a line, and what is right between them
+    print -r -- "zstyle ':fzf-tab:*' fzf-flag --cycle
+      zstyle ':fzf-tab:*' show-group sometimes
+      zstyle ':fzf-tab:*' popup-pad 1
+      zstyle ':fzf-tab:*' popup-pad 1 2
+      zstyle ':fzf-tab:(*' fzf-pad 3
+      zstyle ':fzf-tab:complete:kill' fzf-pad 3
+      zstyle ':fzf-tab:complete:kill:*' fzf-pad three
+      zstyle ':fzf-tab:complete:ps:*' fzf-preview 'if echo'
+      zstyle ':fzf-tab:*' group-color-map '*a*' blue '*b*' blurple
+      zstyle ':fzf-tab:*' placements inline split:down,40% window
+      zstyle ':fzftab:*' fzf-pad 3
+      zstyle ':completion:*' menuu yes
+      zstyle ':completion:*' verbose maybe
+      zstyle ':completion:*' use-cache yes
+      zstyle ':completion:*' use-cache yes
+      zstyle -e ':completion:*' hosts 'x=(a)'
+      zstyle ':completion:*:vim:*' ignored-patterns '*.o,*.pyc' '*.(a|b)'
+      zstyle ':completion:*:ssh:*' group-order users hosts users
+      zstyle ':fzf-tab:x:*' fzf-pad 1; zstyle -d ':fzf-tab:x:*' fzf-pad
+      zstyle ':fzf-tab:x:*' fzf-pad 2
+      zstyle ':completion:complete:*:options' sort false
+      zstyle ':other:*' anything goes" > zs.zsh
+    NO_COLOR=1 $ZTST_srcdir/../scripts/ftb-zstyles $PWD/zs.zsh | sed "s#^[^ ]*/zs.zsh:##; s#at [^ ]*/zs.zsh#at zs.zsh#"
+    print -r -- "status ${pipestatus[1]}"
+    print -r -- "zstyle ':completion:*' verbose maybe" > zs.zsh
+    $ZTST_srcdir/../scripts/ftb-zstyles zs.zsh >/dev/null; print -r -- "warnings only $?"
+    $ZTST_srcdir/../scripts/ftb-zstyles --strict zs.zsh >/dev/null; print -r -- "strict $?"
+    print -r -- "zstyle ':fzf-tab:*' show-group sometimes" | NO_COLOR=1 $ZTST_srcdir/../scripts/ftb-zstyles -
+    $ZTST_srcdir/../scripts/ftb-zstyles --nope 2>&1; print -r -- "usage $?"
+  }
+0:ftb-zstyles: each kind of mistake, with its line; -d is not a replacement; --strict; zstyle -L on stdin
+>1: error: unknown fzf-tab style (did you mean fzf-flags?) ':fzf-tab:*' fzf-flag
+>2: error: 'sometimes' is not one of its values (full, brief, none, quiet) ':fzf-tab:*' show-group
+>3: error: takes 2 numbers, has 1 ':fzf-tab:*' popup-pad
+>4: warning: replaces the value set at zs.zsh:3 ':fzf-tab:*' popup-pad
+>5: error: not set: invalid pattern ':fzf-tab:(*' fzf-pad
+>6: warning: matches no context: they are :fzf-tab:COMPLETER:COMMAND:ARGUMENT (a * at the end?) ':fzf-tab:complete:kill' fzf-pad
+>7: error: 'three' is not a number ':fzf-tab:complete:kill:*' fzf-pad
+>8: error: the command does not parse: zsh: parse error near `\n' ':fzf-tab:complete:ps:*' fzf-preview
+>9: error: 'blurple' (for '*b*') is no color or attribute ':fzf-tab:*' group-color-map
+>10: error: 'window' is no placement (inline, popup, split:DIR[,SIZE], float[:SPEC]) ':fzf-tab:*' placements
+>11: error: the context should start with :fzf-tab: or :completion: ':fzftab:*' fzf-pad
+>12: warning: no completer reads this style (did you mean menu?) ':completion:*' menuu
+>13: warning: 'maybe' is not one of its values (yes, no) ':completion:*' verbose
+>15: warning: already set, to the same value, at zs.zsh:14 ':completion:*' use-cache
+>16: warning: the code of a zstyle -e never sets reply ':completion:*' hosts
+>17: warning: '*.o,*.pyc' is one pattern with a comma in it: give each pattern as its own word ':completion:*:vim:*' ignored-patterns
+>18: warning: 'users' is listed twice ':completion:*:ssh:*' group-order
+>21: warning: matches no context: the completer is the second field (:completion:*:complete:...) ':completion:complete:*:options' sort
+>21 zstyles checked: 9 errors, 9 warnings
+>status 1
+>warnings only 0
+>strict 1
+>error: 'sometimes' is not one of its values (full, brief, none, quiet) ':fzf-tab:*' show-group
+>1 zstyles checked: 1 error, 0 warnings
+>ftb-zstyles: unknown switch --nope (ftb-zstyles --help)
+>usage 2
+
+  () {
+    # a home of its own: a style set after the first prompt (as zinit's turbo loads do) is seen, by
+    # its place, and the shell gets its own ZDOTDIR back
+    command mkdir -p zhome
+    print -r -- "PS1='> '; zmodload zsh/sched
+      zstyle ':fzf-tab:*' fzf-pad 2
+      late() { zstyle ':fzf-tab:*' fzf-pad 4; [[ \$ZDOTDIR == $PWD/zhome ]] && zstyle ':fzf-tab:*' own-zdotdir yes }
+      precmd_functions+=(late)" > zhome/.zshrc
+    ZDOTDIR=$PWD/zhome NO_COLOR=1 $ZTST_srcdir/../scripts/ftb-zstyles --wait=20 | grep fzf-tab: | sed "s#[^ ]*/zhome/##g"
+    command rm -rf zhome zs.zsh
+  }
+0:ftb-zstyles with no arguments: what a fresh shell loads, after its first prompt too
+>.zshrc:3: warning: replaces the value set at .zshrc:2 ':fzf-tab:*' fzf-pad
+>.zshrc:3: error: unknown fzf-tab style ':fzf-tab:*' own-zdotdir
+
+  () {
+    local z=$ZTST_srcdir/../scripts/ftb-zstyles out sw line
+    out="$(NO_COLOR=1 FZF_PREVIEW_COLUMNS=80 $z --help)"
+    print -r -- ${${(f)out}[1]}
+    [[ "$out" == "$(NO_COLOR=1 FZF_PREVIEW_COLUMNS=80 $z help)" ]] && print help is --help
+    [[ -z ${(M)${(f)out}:#?(#c81,)} ]] && print fits
+    [[ "$(CLICOLOR_FORCE=1 FZF_PREVIEW_COLUMNS=80 $z --help | sed $'s/\e\\[[0-9;]*m//g')" == "$out" ]] && print same layout in color
+    # every switch in the man page and both completions
+    for sw in --strict --wait --help --version; do
+      for line in manpage 'completion zsh' 'completion bash'; do
+        [[ ${"$($z ${=line})"//\\-/-} == *$sw* ]] || print -r -- "$line lacks $sw"
+      done
+    done
+    $z completion zsh | zsh -n && $z completion bash | bash -n && print parse
+  }
+0:ftb-zstyles: help, man page and completions from the same data
+>ftb-zstyles - Check fzf-tab and completion zstyles for mistakes
+>help is --help
+>fits
+>same layout in color
+>parse
+
   (
     export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
     zstyle ':fzf-tab:*' fzf-tmux-width-factor 4

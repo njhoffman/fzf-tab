@@ -1,0 +1,544 @@
+#!/usr/bin/env zsh
+
+# ftb-zstyles: check the ':fzf-tab:' and ':completion:' zstyles of a zsh configuration. See --help.
+#
+# zstyle keeps the last of two assignments and drops an invalid one, so `zstyle -L` cannot show either.
+# The default run therefore starts an interactive shell on a pseudo-terminal (plugins that load after
+# the first prompt load too) whose startup files call a recording zstyle function: one line per
+# assignment, with its file, line and status. Files given as arguments are recorded the same way, in a
+# bare zsh; `-` reads `zstyle -L`, without places.
+#
+# The specs: lib/zstyles.tsv (fzf-tab's styles) and lib/compstyles.tsv (the documented completion
+# styles; the names the installed completers look up count as known too). fzf itself checks the keys,
+# bindings and flags.
+
+emulate -L zsh -o extended_glob -o no_unset -o pipe_fail
+zmodload zsh/zutil
+typeset -g home=${0:A:h:h} version=
+[[ -r $home/VERSION ]] && version=$(<$home/VERSION)
+fpath=($home/lib $fpath)
+autoload -Uz -- -ftb-color
+
+# ---- help, man page and completions, all from these ----
+typeset -g summary="Check fzf-tab and completion zstyles for mistakes"
+typeset -ga usage=(
+  'ftb-zstyles [SWITCH ...]'
+  'ftb-zstyles FILE ... [SWITCH ...]'
+  'zstyle -L | ftb-zstyles - [SWITCH ...]'
+)
+typeset -g description='Starts a fresh interactive shell, records every zstyle it sets under :fzf-tab: and :completion:, and reports the ones that are wrong, each with its file and line: unknown styles, values of the wrong kind, invalid patterns, contexts that match nothing, and assignments a later one replaces. Exits 1 when there are errors, 0 with only warnings.'
+typeset -ga commands_=(
+  'help' 'This help'
+  'manpage' 'Print the man page'
+  'completion zsh|bash' 'Print the completion for a shell'
+)
+typeset -ga arguments=(
+  'FILE ...' 'Source these files in a bare zsh instead of starting your shell'
+  '-' "Read the output of zstyle -L (the current shell's styles: no places, and nothing replaced or invalid is seen)"
+)
+# (SHORT LONG VALUE DESCRIPTION)
+typeset -ga switches=(
+  -s --strict '' 'Exit 1 for warnings too'
+  -w --wait SECONDS 'The longest the fresh shell may take to load (default: 30)'
+  -h --help '' 'This help'
+  -V --version '' 'The version'
+)
+typeset -ga examples=(
+  'ftb-zstyles' 'Check the configuration a new shell loads'
+  'ftb-zstyles ~/.zshrc --strict' 'Check one file, and fail on warnings too'
+  'zstyle -L | ftb-zstyles -' "Check the current shell's styles"
+)
+
+wrap() { # wrap INDENT WIDTH TEXT: TEXT's words in lines of WIDTH, the lines after the first indented
+  local w line= pad=${(l:$1:):-}
+  for w in ${=3}; do
+    if [[ -n $line ]] && (( $1 + $#line + $#w + 1 > $2 )); then
+      print -r -- $line; line=$pad; print -rn -- $pad; line=
+    fi
+    line+=${line:+ }$w
+  done
+  print -r -- $line
+}
+table() { # table WIDTH LEFT RIGHT ...: two aligned columns
+  local -i width=$1 col=0
+  shift
+  local l r
+  for l r in "$@"; do (( $#l > col )) && col=$#l; done
+  for l r in "$@"; do print -rn -- "  $c_name${(r:$col:)l}$c_off  "; wrap $(( col + 4 )) $width $r; done
+}
+switch_rows() {
+  reply=()
+  local s l v d
+  for s l v d in "${(@)switches}"; do reply+=("$s, $l${v:+=$v}" $d); done
+}
+show_help() {
+  local c_head= c_name= c_off= u e x
+  if [[ -z ${NO_COLOR-} ]] && [[ -t 1 || ${CLICOLOR_FORCE:-0} != 0 ]]; then
+    c_head=$'\e[1m' c_name=$'\e[36m' c_off=$'\e[0m'
+  fi
+  local -i width=${FZF_PREVIEW_COLUMNS:-${COLUMNS:-80}}
+  (( width = width > 100 ? 100 : width < 40 ? (width > 0 ? 40 : 80) : width ))
+  local -a reply
+  print -r -- "ftb-zstyles - $summary"
+  print -r -- $'\n'"${c_head}Usage:$c_off"; for u in $usage; do print -r -- "  $u"; done
+  print -r -- $'\n'"${c_head}Description:$c_off"; print -rn -- "  "; wrap 2 $width $description
+  print -r -- $'\n'"${c_head}Commands:$c_off"; table $width "${(@)commands_}"
+  print -r -- $'\n'"${c_head}Arguments:$c_off"; table $width "${(@)arguments}"
+  switch_rows
+  print -r -- $'\n'"${c_head}Switches:$c_off"; table $width "${(@)reply}"
+  print -r -- $'\n'"${c_head}Examples:$c_off"
+  for e x in "${(@)examples}"; do print -r -- "  $e"; print -r -- "      $x"; done
+}
+show_manpage() {
+  local l r u
+  local -a reply
+  esc() { REPLY=${${1//\\/\\e}//-/\\-}; [[ $REPLY == [.\']* ]] && REPLY="\\&$REPLY"; return 0 }
+  print -r -- ".TH FTB\\-ZSTYLES 1 \"\" \"fzf-tab $version\""
+  esc $summary; print -r -- $'.SH NAME\n'"ftb\\-zstyles \\- $REPLY"
+  print -r -- .SH SYNOPSIS; for u in $usage; do esc $u; print -r -- $REPLY$'\n.br'; done
+  esc $description; print -r -- $'.SH DESCRIPTION\n'$REPLY
+  switch_rows
+  local -a sections=(COMMANDS commands_ ARGUMENTS arguments OPTIONS reply EXAMPLES examples)
+  local s a
+  for s a in $sections; do
+    print -r -- ".SH $s"
+    for l r in "${(@P)a}"; do
+      print -r -- .TP; esc $l; print -r -- "\\fB$REPLY\\fR"; esc $r; print -r -- $REPLY
+    done
+  done
+}
+show_completion() {
+  local s l v d c
+  case ${1-} in
+    zsh)
+      print -r -- '#compdef ftb-zstyles'
+      print -r -- 'local -a cmds=('
+      for c d in "${(@)commands_}"; do print -r -- "  ${(qq):-${c%% *}:$d}"; done
+      print -r -- ')'
+      print -r -- 'if [[ $words[2] == completion ]] && (( CURRENT == 3 )); then compadd -- zsh bash; return; fi'
+      print -r -- '_arguments -s \'
+      for s l v d in "${(@)switches}"; do
+        d=${d//(#m)[\[\]:]/\\$MATCH}
+        print -r -- "  '($s $l)'{$s,$l${v:+=}}${(qq):-[$d]${v:+:$v: }} \\"
+      done
+      print -r -- "  '*: :->operand'"
+      print -r -- '[[ $state == operand ]] || return'
+      print -r -- "(( CURRENT == 2 )) && _describe -t commands command cmds"
+      print -r -- "_files" ;;
+    bash)
+      local -a w=(${(@)${(@)commands_:#* *}}) longs=()
+      w=(); for c d in "${(@)commands_}"; do w+=(${c%% *}); done
+      for s l v d in "${(@)switches}"; do longs+=($s $l${v:+=}); done
+      print -r -- "_ftb_zstyles() {
+  local cur=\${COMP_WORDS[COMP_CWORD]} prev=\${COMP_WORDS[COMP_CWORD-1]}
+  if [[ \$prev == completion ]]; then COMPREPLY=(\$(compgen -W 'zsh bash' -- \"\$cur\")); return; fi
+  if [[ \$cur == -* ]]; then COMPREPLY=(\$(compgen -W '$longs' -- \"\$cur\")); return; fi
+  COMPREPLY=(\$(compgen -f -- \"\$cur\"))
+  (( COMP_CWORD == 1 )) && COMPREPLY+=(\$(compgen -W '$w' -- \"\$cur\"))
+}
+complete -F _ftb_zstyles ftb-zstyles" ;;
+    *) print -ru2 -- "ftb-zstyles: completion needs zsh or bash"; return 2 ;;
+  esac
+}
+
+# ---- arguments ----
+typeset -gi strict=0 max_wait=30
+typeset -ga files=()
+case ${1-} in
+  help) show_help; exit 0 ;;
+  manpage) show_manpage; exit 0 ;;
+  completion) show_completion "${2-}"; exit $? ;;
+esac
+while (( $# )); do
+  case $1 in
+    -h|--help) show_help; exit 0 ;;
+    -V|--version) print -r -- "ftb-zstyles (fzf-tab ${version:-unknown})"; exit 0 ;;
+    -s|--strict) strict=1 ;;
+    -w|--wait|--wait=*)
+      if [[ $1 == --wait=* ]]; then max_wait=0; 1=${1#*=}; else shift; fi
+      [[ ${1-} == <1-> ]] || { print -ru2 -- "ftb-zstyles: --wait needs a number of seconds"; exit 2 }
+      max_wait=$1 ;;
+    -) files+=(-) ;;
+    -*) print -ru2 -- "ftb-zstyles: unknown switch $1 (ftb-zstyles --help)"; exit 2 ;;
+    *) [[ -r $1 && -f $1 ]] || { print -ru2 -- "ftb-zstyles: cannot read $1"; exit 2 }
+      files+=(${1:A}) ;;
+  esac
+  shift
+done
+if (( ${files[(Ie)-]} && $#files > 1 )); then
+  print -ru2 -- "ftb-zstyles: - does not go with files"; exit 2
+fi
+
+# ---- collect ----
+typeset -g tmp
+tmp=$(command mktemp -d "${TMPDIR:-/tmp}/ftb-zstyles.XXXXXX") || exit 2
+trap 'command rm -rf -- "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# The recorder: assignments and deletions as LOCATION<TAB>STATUS<TAB>quoted words; look-ups pass through
+print -r -- 'builtin zmodload zsh/zutil
+function zstyle {
+  case ${1-} in (-e|--|[^-]*|-d) ;; (*) builtin zstyle "$@"; return ;; esac
+  (( $# )) || { builtin zstyle; return }
+  builtin zstyle "$@"
+  local __ftbz_ret=$?
+  builtin print -r -- "${funcfiletrace[1]-}"$'\''\t'\''"$__ftbz_ret"$'\''\t'\''"${(j: :)${(@qqqq)@}}" >>| '${(qq)tmp}'/record
+  return $__ftbz_ret
+}' > $tmp/recorder
+
+fresh_shell() {
+  zmodload zsh/zpty zsh/zselect zsh/datetime
+  local zdotdir='unset ZDOTDIR'
+  (( $+ZDOTDIR )) && zdotdir="ZDOTDIR=${(qq)ZDOTDIR}"
+  # the shell reads .zshenv here, then the rest from its own place
+  print -r -- '. '${(qq)tmp}'/recorder
+'$zdotdir'
+[[ -r ${ZDOTDIR:-$HOME}/.zshenv ]] && . ${ZDOTDIR:-$HOME}/.zshenv
+__ftbz_prompt() {
+  builtin print $$ >| '${(qq)tmp}'/prompt
+  # (set at each prompt: a startup file may have a trap of its own)
+  TRAPUSR2() {
+    unset HISTFILE; SAVEHIST=0
+    builtin zstyle -L >| '${(qq)tmp}'/live
+    builtin print -rl -- $fpath >| '${(qq)tmp}'/fpath
+    builtin functions >| '${(qq)tmp}'/functions
+    : >| '${(qq)tmp}'/done
+  }
+}
+precmd_functions+=(__ftbz_prompt)' > $tmp/.zshenv
+  local zsh_bin=${commands[zsh]:-zsh} chunk
+  # (no TMUX: the shell must not act on the pane this runs in)
+  zpty -b ftbz "stty rows 40 columns 120; exec env -u TMUX -u TMUX_PANE FTB_ZSTYLES=1 SHELL_HISTORY=off HISTFILE= ZDOTDIR=${(qq)tmp} ${(qq)zsh_bin} -i"
+  local -F start=$EPOCHREALTIME changed=$EPOCHREALTIME
+  local -i size=-1 now asked=0
+  local -a st
+  zmodload -F zsh/stat b:zstat
+  while (( EPOCHREALTIME - start < max_wait )); do
+    while zpty -rt ftbz chunk 2>/dev/null; do :; done
+    [[ -e $tmp/done ]] && break
+    zpty -t ftbz 2>/dev/null || break
+    st=(0); [[ -e $tmp/record ]] && zstat -A st +size $tmp/record
+    (( st[1] != size )) && size=$st[1] changed=$EPOCHREALTIME
+    # loaded: a prompt, and no new assignment for 1.5 s
+    if (( ! asked )) && [[ -s $tmp/prompt ]] && (( EPOCHREALTIME - changed > 1.5 )); then
+      asked=1
+      kill -USR2 $(<$tmp/prompt)
+    fi
+    zselect -t 5
+  done
+  [[ -s $tmp/prompt ]] && kill -KILL $(<$tmp/prompt) 2>/dev/null
+  zpty -d ftbz 2>/dev/null
+  if [[ ! -e $tmp/done ]]; then
+    print -ru2 -- "ftb-zstyles: the shell did not finish loading in $max_wait s (--wait)"
+    exit 2
+  fi
+}
+
+typeset -ga places=() stats=() entries=()   # per assignment: FILE:LINE, status, quoted words
+add_live() { # add_live TEXT: zstyle -L's commands (they can span lines), those not recorded
+  local -a cmd=() words=("${(@z)1}")
+  local w q
+  for w in "${(@)words}" ';'; do
+    if [[ $w != ';' ]]; then cmd+=("${(Q)w}"); continue; fi
+    if (( $#cmd > 2 )) && [[ $cmd[1] == zstyle ]]; then
+      cmd[1]=()
+      q="${(j: :)${(@qqqq)cmd}}"
+      (( ${entries[(Ie)$q]} )) || { places+=(''); stats+=(0); entries+=("$q") }
+    fi
+    cmd=()
+  done
+}
+read_record() {
+  [[ -e $tmp/record ]] || return 0
+  local line rest
+  while IFS= read -r line; do
+    places+=("${line%%$'\t'*}"); rest=${line#*$'\t'}
+    stats+=(${rest%%$'\t'*}); entries+=("${rest#*$'\t'}")
+  done < $tmp/record
+}
+
+if (( ! $#files )); then
+  fresh_shell
+  read_record
+  add_live "$(<$tmp/live)"
+elif [[ $files[1] == - ]]; then
+  add_live "$(command cat)"
+else
+  for f in $files; do
+    ZDOTDIR=$tmp ${commands[zsh]:-zsh} -fc '. "$1"; . "$2"' ftb-zstyles $tmp/recorder $f </dev/null >/dev/null 2>$tmp/err ||
+      { [[ -s $tmp/err ]] && print -ru2 -- "ftb-zstyles: sourcing $f: ${"$(<$tmp/err)"%%$'\n'*}" }
+  done
+  read_record
+fi
+
+# ---- the specs ----
+typeset -gA ftb_kind ftb_values comp_kind comp_values known
+load_spec() { # load_spec FILE PREFIX
+  local line
+  local -a col
+  for line in ${(f)"$(<$1)"}; do
+    [[ $line == \#* ]] && continue
+    col=("${(@ps:\t:)line}")
+    typeset -g "${2}_kind[$col[1]]=$col[2]" "${2}_values[$col[1]]=$col[3]"
+  done
+}
+load_spec $home/lib/zstyles.tsv ftb
+load_spec $home/lib/compstyles.tsv comp
+# the names completers look up: zstyle -X CONTEXT NAME, in the function files and the loaded functions
+() {
+  local -a dirs=($fpath) srcs
+  [[ -r $tmp/fpath ]] && dirs=(${(f)"$(<$tmp/fpath)"})
+  srcs=(${^dirs}/[_-]*(N-.))
+  [[ -r $tmp/functions ]] && srcs+=($tmp/functions)
+  (( $#srcs )) || return 0
+  local w
+  # (through xargs: the function files can be more than one command line holds)
+  for w in ${(f)"$(print -rN -- $srcs | command xargs -0 grep -haoE "zstyle +-[abstTmg]+ +(\"[^\"]*\"|'[^']*'|[^ ]+) +[\"']?[a-z][a-z0-9_-]+" 2>/dev/null | command awk '{print $NF}' | command sort -u)"}; do
+    w=${w#[\"\']}
+    # (an underscore: a variable, not a style)
+    [[ $w == *_* ]] && continue
+    known[$w]=1
+  done
+  return 0
+}
+
+# ---- check ----
+typeset -gi errors=0 warnings=0 checked=0
+typeset -g cur_place= cur_what=
+typeset -g c_err= c_warn= c_dim= c_off=
+if [[ -z ${NO_COLOR-} ]] && [[ -t 1 || ${CLICOLOR_FORCE:-0} != 0 ]]; then
+  c_err=$'\e[31m' c_warn=$'\e[33m' c_dim=$'\e[2m' c_off=$'\e[0m'
+fi
+short() { REPLY=${1/#$HOME\//\~/} }
+report() { # report error|warning MESSAGE
+  local REPLY place c=$c_warn
+  short "$cur_place"; place=${REPLY:+$REPLY: }
+  if [[ $1 == error ]]; then (( ++errors )); c=$c_err; else (( ++warnings )); fi
+  print -r -- "$place$c$1$c_off: $2 $c_dim$cur_what$c_off"
+}
+fzf_says() { # fzf_says ARG ...: fzf's complaint about these, in REPLY; false when it has none
+  REPLY=
+  [[ -n ${commands[fzf]-} ]] || return 1
+  # (--filter: it reads its options, matches nothing and ends, with no window)
+  REPLY=$(env -u TMUX FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= $commands[fzf] "$@" --filter=x </dev/null 2>&1 >/dev/null)
+  (( $? == 2 )) && REPLY=${REPLY%%$'\n'*}
+}
+bad_syntax() { # bad_syntax CODE: zsh's complaint, in REPLY
+  REPLY=$(print -r -- "$1" | command zsh -fn -o extended_glob 2>&1) && return 1
+  REPLY=${${REPLY%%$'\n'*}#*:[0-9]##: }
+}
+bad_pattern() { # (a bad pattern ends the subshell that uses it)
+  ! ( [[ x == ${~1} ]]; exit 0 ) 2>/dev/null
+}
+bad_style() { # bad_style SPEC: the first word -ftb-color does not know, in REPLY
+  local w bad=
+  [[ $1 == $'\e['* || $1 == '\e['* ]] && return 1
+  for w in ${=${1//[,|]/ }}; do
+    -ftb-color $w || { bad=$w; break }
+  done
+  REPLY=$bad
+  [[ -n $bad ]]
+}
+one_of() { # one_of WORD VALUES
+  local v
+  for v in ${=2}; do
+    case $v in
+      BOOL) [[ $1 == (yes|true|on|1|no|false|off|0) ]] && return ;;
+      NUM) [[ $1 == <-> ]] && return ;;
+      *) [[ $1 == $v ]] && return ;;
+    esac
+  done
+  return 1
+}
+allowed() { REPLY=${${${1//BOOL/yes no}//NUM/a number}// /, } }
+
+check_words() { # check_words SEVERITY KIND VALUES VALUE ...: kinds both specs have
+  local sev=$1 kind=$2 vals=$3 v REPLY
+  shift 3
+  case $kind in
+    bool|one)
+      (( $# == 1 )) || { report $sev "takes one value, has $#"; return }
+      [[ $kind == bool ]] && vals=BOOL
+      one_of "$1" $vals || { allowed $vals; report $sev "${(qq)1} is not one of its values ($REPLY)" } ;;
+    any)
+      for v in ${=*}; do
+        one_of $v $vals || { allowed $vals; report $sev "${(qq)v} is not one of its values ($REPLY)" }
+      done ;;
+  esac
+}
+repeated() { # repeated VALUE ...
+  local v
+  local -a seen=()
+  for v in "$@"; do
+    [[ -n $v ]] || continue
+    (( ${seen[(Ie)$v]} )) && report warning "${(qq)v} is listed twice"
+    seen+=("$v")
+  done
+}
+
+check_fzf_tab() { # check_fzf_tab STYLE VALUE ...
+  local name=$1 kind=${ftb_kind[$1]} vals=${ftb_values[$1]} v a b REPLY
+  local -i n
+  shift
+  if (( ! $# )); then report warning "has no value"; return; fi
+  case $name in
+    fzf-tmux-width-factor) report warning "is the old name of popup-width-pad" ;;
+    group-header-preset)
+      for v in ${(s:-:)1}; do
+        one_of $v 'brackets focus no none always bold dim italic underline reverse' || report error "${(qq)v} is no part of a preset"
+      done; return ;;
+    preview-dump) check_words error any "$vals" "$@"; return ;;
+    placements)
+      for v in "$@"; do
+        [[ $v == (inline|popup|split(|:(up|down|left|right)(|,<->(|%)))|float(|:*)) ]] || report error "${(qq)v} is no placement (inline, popup, split:DIR[,SIZE], float[:SPEC])"
+      done
+      repeated "$@"; return ;;
+    fzf-bindings|fzf-bindings-default|popup-smart-tab-bindings)
+      # (fzf-tab's own placeholder in a binding's command is replaced before fzf sees it)
+      for v in "$@"; do fzf_says --bind=${v//\{_FTB_INIT_\}/} && report error "${(qq)v}: $REPLY"; done
+      return ;;
+    fzf-flags)
+      # (fzf creates --history's file and opens --listen's port as it reads them)
+      fzf_says "${(@)@:#--(history|listen|tmux|popup)(|=*)}" && report error $REPLY
+      return ;;
+    fzf-command)
+      v=${${(Az)1}[1]}
+      [[ $v == (fzf|ftb-tmux-popup|ftb-fzf) || -n ${commands[$v]-} ]] ||
+        { [[ -r $tmp/functions ]] && command grep -qF -- "$v () {" $tmp/functions } ||
+        report warning "${(qq)v} is no command on PATH"
+      return ;;
+    file-icon-command|debug-command) return ;;
+  esac
+  case $kind in
+    bool|one|any) check_words error $kind "$vals" "$@" ;;
+    number)
+      if (( $# > 1 )); then report error "takes one number, has $# values"
+      elif [[ $1 != <->(|.<->) ]]; then report error "${(qq)1} is not a number"; fi ;;
+    numbers)
+      (( $# == vals )) || report error "takes $vals numbers, has $#"
+      for v in "$@"; do [[ $v == <-> ]] || report error "${(qq)v} is not a number"; done ;;
+    key|keys)
+      [[ $kind == key ]] && (( $# > 1 )) && report error "takes one key, has $#"
+      for v in "$@"; do fzf_says --expect="$v" && report error $REPLY; done
+      repeated "$@" ;;
+    style) bad_style "$*" && report error "${(qq)REPLY} is no color or attribute" ;;
+    styles) for v in "$@"; do bad_style "$v" && report error "${(qq)REPLY} is no color or attribute"; done ;;
+    map)
+      (( $# % 2 )) && { report error "takes pairs, has $# values"; return }
+      local -a seen=()
+      for a b in "$@"; do
+        (( ${seen[(Ie)$a]} )) && report warning "${(qq)a} is listed twice"
+        seen+=("$a")
+        [[ $name != preview-colors ]] && bad_pattern "$a" && report error "${(qq)a} is no valid pattern"
+        if [[ $name == group-row-source ]]; then
+          bad_syntax "$b" && report error "the command for ${(qq)a}: $REPLY"
+        else
+          bad_style "$b" && report error "${(qq)REPLY} (for ${(qq)a}) is no color or attribute"
+        fi
+      done ;;
+    command) bad_syntax "$*" && report error "the command does not parse: $REPLY" ;;
+    list) repeated "$@"
+      [[ $name == group-order ]] && for v in "$@"; do bad_pattern $v && report error "${(qq)v} is no valid pattern"; done ;;
+  esac
+  return 0
+}
+
+check_context() { # check_context PATTERN: fields in the wrong place, or too few without a wildcard
+  local pat=$1
+  # (the field after :completion: is the widget's function, mostly empty; the completer is the next)
+  if [[ $pat == (#b):completion:(complete|approximate|correct|expand|ignored|match|oldlist|prefix|history):* ]]; then
+    report warning "matches no context: the completer is the second field (:completion:*:$match[1]:...)"
+    return
+  fi
+  [[ $pat == *[\*\?\(\[\<\^\~\#]* ]] && return
+  local -i colons=${#pat//[^:]/}
+  case $pat in
+    # (:fzf-tab:COMPLETER:COMMAND:ARGUMENT; ':fzf-tab:' alone is what it asks before it completes)
+    :fzf-tab:) ;;
+    :fzf-tab:*) (( colons >= 4 )) || report warning "matches no context: they are :fzf-tab:COMPLETER:COMMAND:ARGUMENT (a * at the end?)" ;;
+    :completion:*) (( colons >= 6 )) || report warning "matches no context: they are :completion:FUNCTION:COMPLETER:COMMAND:ARGUMENT:TAG (a * at the end?)" ;;
+  esac
+}
+
+typeset -gA last_at last_val   # PATTERN<NUL>STYLE -> where it was last set, and to what
+typeset -g key near
+typeset -ga w all_names
+typeset -gi i expr
+for (( i = 1; i <= $#entries; i++ )); do
+  w=("${(@Q)${(z)entries[i]}}")
+  cur_place=$places[i]
+  # fzf-tab's own (it turns list-grouped off)
+  [[ $cur_place == $home/(fzf-tab.zsh|lib/*):<-> || $cur_place == */(fzf-tab|njhoffman---fzf-tab|Aloxaf---fzf-tab)/fzf-tab.zsh:* ]] && continue
+  if [[ $w[1] == -d ]]; then
+    # -d [PATTERN [STYLE ...]]
+    if (( $#w == 1 )); then last_at=() last_val=()
+    elif (( $#w == 2 )); then for key in ${(k)last_at}; do [[ $key == "$w[2]"$'\0'* ]] && unset "last_at[${(b)key}]"; done
+    else for near in "${(@)w[3,-1]}"; do key="$w[2]"$'\0'$near; (( ${+last_at[$key]} )) && last_at[$key]=$'\0'; done
+    fi
+    continue
+  fi
+  expr=0
+  [[ $w[1] == -e ]] && expr=1 && shift w
+  [[ $w[1] == -- ]] && shift w
+  (( $#w >= 2 )) || continue
+  # near misses of the two prefixes
+  if [[ $w[1] == (#i)(|:)(fzf[-_]#tab|completions#)(|[:\*]*) && $w[1] != :(fzf-tab|completion)[:\*]* ]]; then
+    (( ++checked )); cur_what="${(qq)w[1]} $w[2]"
+    report error "the context should start with :fzf-tab: or :completion:"
+    continue
+  fi
+  [[ $w[1] == :(fzf-tab|completion)[:\*]* ]] || continue
+  (( ++checked ))
+  cur_what="${(qq)w[1]} $w[2]"
+  if (( stats[i] )); then
+    report error "not set: invalid pattern"
+    continue
+  fi
+  check_context "$w[1]"
+
+  key="$w[1]"$'\0'$w[2]
+  if [[ -n ${last_at[$key]-} && ${last_at[$key]} != $'\0' && -n $cur_place && $last_at[$key] != $cur_place ]]; then
+    short $last_at[$key]
+    if [[ $last_val[$key] == "$entries[i]" ]]; then
+      report warning "already set, to the same value, at $REPLY"
+    else
+      report warning "replaces the value set at $REPLY"
+    fi
+  fi
+  last_at[$key]=$cur_place last_val[$key]=$entries[i]
+
+  if [[ $w[1] == :fzf-tab* ]]; then
+    if (( ! ${+ftb_kind[$w[2]]} )); then
+      all_names=(${(k)ftb_kind}); near=${all_names[(r)(#a2)${(b)w[2]}]-}
+      report error "unknown fzf-tab style${near:+ (did you mean $near?)}"
+      continue
+    fi
+  elif (( ! ${+comp_kind[$w[2]]} && ! ${+known[$w[2]]} )); then
+    all_names=(${(k)comp_kind}); near=${all_names[(r)(#a2)${(b)w[2]}]-}
+    report warning "no completer reads this style${near:+ (did you mean $near?)}"
+    continue
+  fi
+  if (( expr )); then
+    if bad_syntax "$w[3]"; then report error "the code does not parse: $REPLY"
+    elif [[ "$w[3,-1]" != *reply* ]]; then report warning "the code of a zstyle -e never sets reply"; fi
+    continue
+  fi
+  if [[ $w[1] == :fzf-tab* ]]; then
+    check_fzf_tab "${(@)w[2,-1]}"
+  else
+    [[ ${comp_kind[$w[2]]:--} == - ]] || check_words warning $comp_kind[$w[2]] "$comp_values[$w[2]]" "${(@)w[3,-1]}"
+    case $w[2] in
+      completer|group-order) repeated "${(@)w[3,-1]}" ;;
+      ignored-patterns)
+        for near in "${(@)w[3,-1]}"; do
+          [[ $near == [^\(\<\{]##,[^\)\>\}]## ]] && report warning "${(qq)near} is one pattern with a comma in it: give each pattern as its own word"
+          bad_pattern $near && report warning "${(qq)near} is no valid pattern"
+        done ;;
+    esac
+  fi
+done
+
+print -r -- "$checked zstyles checked: $errors error${${errors:#1}:+s}, $warnings warning${${warnings:#1}:+s}"
+(( errors || (strict && warnings) )) && exit 1
+exit 0
