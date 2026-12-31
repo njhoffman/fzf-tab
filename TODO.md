@@ -15,7 +15,7 @@ same 88 and 27, none new; the items below came out of it.
 
 - [ ] **Check upstream for new issues, PRs and commits.** (p3) [chore] (added 2026-11-22) Recurring, every week or
   two. Last checked 2026-12-30, in the evening: two new commits, #594 (`builtin cd` in the module's build)
-  and #598 (`autoload --` before its operands, issue #593), both already fixed here, merged for their test;
+  and #598 (`autoload --` before its operands, issue #593), both here already, test included, and merged;
   the PRs below, #606-#609 among them, all still open. Before that, 2026-12-29: 87 open
   issues, 31 open PRs. New since 2026-12-11: PRs #606-#609 (2026-12-17, one author,
   perf and load order; each has an item below or in the perf items) and a comment on #596 (about the
