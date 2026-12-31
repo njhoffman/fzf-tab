@@ -252,6 +252,11 @@ fi
 echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_opts} FZF_DEFAULT_OPTS_FILE=${(qq)fzf_default_opts_file} ${FZF_DEFAULT_COMMAND:+FZF_DEFAULT_COMMAND=${(qq)FZF_DEFAULT_COMMAND}} SHELL=$ZSH_NAME \
   ${(q)commands[fzf]} ${(qq)fzf_opts[@]} \
   ${input_file:+< ${(q)input_file}} > ${(q)tmp_dir}/result-$$" > $tmp_dir/fzf-$$
+# tmux reads -d and -c as formats, where a directory named #(cmd) would run cmd: each # doubled, but for those
+# right before a [, which tmux leaves as they are (a style)
+local cwd=${PWD//\#/##} MATCH
+local -i MBEGIN MEND
+cwd=${cwd//(#m)\###\[/${MATCH[1,$#MATCH/2]}\[}
 {
   case $placement in
     (split*|float*)
@@ -272,7 +277,7 @@ echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_op
         # -A: over a zoomed pane, which a floating pane would otherwise unzoom for good
         [[ $(command tmux list-commands new-pane 2>/dev/null) == *\[-[A-Za-z]#A* ]] && pane_cmd+=(-A)
       fi
-      pane=$(command tmux $pane_cmd -P -F '#{pane_id}' -c $PWD \
+      pane=$(command tmux $pane_cmd -P -F '#{pane_id}' -c "$cwd" \
         "zsh -fc ${(qq):-. ${(q)tmp_dir}/fzf-$$; print \$? > ${(q)rc_file}}") || ret=1
       # until fzf ends (its status in rc-$$) or the pane is gone (killed: no status, an abort).
       # Ctrl-C here ends this subshell before its always block: the pane, the hook and the files go
@@ -300,7 +305,7 @@ echo -E "env PATH=${(qq)PATH} FZF_API_KEY= FZF_DEFAULT_OPTS=${(qq)fzf_default_op
       fi
       command tmux popup -x $popup_x -y $popup_y $border \
            -w $popup_width -h $popup_height \
-           -d $PWD -E ". ${(q)tmp_dir}/fzf-$$" || ret=$?
+           -d "$cwd" -E ". ${(q)tmp_dir}/fzf-$$" || ret=$?
       ;;
   esac
   print -r -- "$(<$tmp_dir/result-$$ 2>/dev/null)"
