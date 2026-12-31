@@ -37,13 +37,15 @@ same 88 and 27, none new; the items below came out of it.
   (no module): 34 tests fail, 8 of those also with the old test file (list colors in the test setup).
   Do the bug items below first, each with upstream's test for it, then the merge is
   mostly a matter of keeping the fork's files. No new release upstream: the base stays 1.3.0.
-- [ ] **Completing inside a quoted command drops the rest of it (upstream #615).** (p1) [bug] (added 2026-12-31)
+- [x] **Completing inside a quoted command drops the rest of it (upstream #615).** (p1) [bug] (added 2026-12-31) (done 2026-12-31 11:21)
   `sh -c "ls test\ dir<Tab>"` becomes `sh -c "test\ dir"`: the `ls` is lost (verified with upstream's tests).
   Every completion that uses `compset -q` does it: `_tst "ls abcx next"` loses `ls` and `next`, an alias's
   `name=` goes too, and so do nested levels and a multi select. `use query` there replaces the query by the
   old word. `-ftb-compadd` captures with `-A`, which quotes for every level, and `_fzf-tab-apply` replays
   outside the split. Upstream keeps each split's context in `_ftb_splits` and repeats `compset -q` in the
   apply; eight tests to take along. Mind the fork's `prefix-mode word`, which replays the line too.
+  Done (nj.121): as upstream, its eight tests with it. `prefix-mode word` takes the last word inside the quotes, and
+  `-ftb-line-parts` the line as the widget saw it: inside a closed quote zsh completes on one without the quotes.
 - [ ] **Equal words with different affixes: only the first can be picked (upstream #624).** (p2) [bug] (added 2026-12-31)
   When every match is the same word the list collapses to one and the first is inserted without asking, though
   the `-P`/`-s` differ: man's `1 page` and `5 page` always give `1 page`; and two equal words with
@@ -298,11 +300,12 @@ stopped a single match from completing (0.234.2).
   sticky and other-writable directories (`st`, `ow`, `tw`) are always `di` in the module, and both codes
   joined in `-ftb-mode-color`, where zsh's own list takes one. Fix: complist's order in both, and a
   test with one file of each mode.
-- [ ] **A file name can run a command: `ln=target` without the C module.** (p1) [bug] (added 2026-12-31)
+- [x] **A file name can run a command: `ln=target` without the C module.** (p1) [bug] (added 2026-12-31) (done 2026-12-31 11:21)
   `lib/helpers/-ftb-complist-files:48` has `(( (fmode[$p] & ...` with `$p` a path, and arithmetic expands it again:
   Tab in a directory with a symlink named `x$(touch PWNED)y` runs `touch PWNED` (verified). `~/.shell`'s `LS_COLORS`
   has `ln=target`; the module's path is safe, but a shell without a loadable module takes this one. Since
   nj.96. Fix: `${fmode[$p]}`; a test with such names, `[` and a backquote among them.
+  Done (nj.121).
 - [ ] **A symlink target's control characters go into the row as they are.** (p3) [bug] (added 2026-12-31) A newline in the target
   makes two rows, an escape a color (reproduced, both paths). Show the target through `(V)`, and the same in
   `fzftab.c`.
@@ -570,11 +573,13 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
 
 ## Popup and placement
 
-- [ ] **A directory's name can run a command when the popup or split opens.** (p1) [bug] (added 2026-12-31)
+- [x] **A directory's name can run a command when the popup or split opens.** (p1) [bug] (added 2026-12-31) (done 2026-12-31 11:21)
   `scripts/ftb-tmux-popup` passes `-d $PWD` (line 303) and `-c $PWD` (line 275), which tmux expands as formats:
   in a directory named `#(touch hacked)`, Tab runs `touch hacked` (verified for both, tmux 3.9-rc2). An unpacked
   archive can hold one. A harmless name breaks too: from `a#{pid}b` the popup opens in `/`. Fix:
   `${PWD//\#/##}` in both, and a test on the arguments `popup-tmux` logs.
+  Done (nj.121): each `#` doubled, but for those right before a `[`, which tmux leaves alone (`a#[b]` would open
+  elsewhere with a plain doubling). Checked on tmux 3.9-rc2 with 11 such names, popup and split.
 - [ ] **The placement keys close the list with `prefix-edit` and a preview.** (p2) [bug] (added 2026-12-31)
   `lib/helpers/-ftb-fzf:440`: the key's `become` prints the query and the key, and the `case` for prefix-edit takes
   any second line but `ftb-key:`/`ftb-prefix:` for a picked row (reproduced: `placement-toggle alt-t`, any `fzf-preview`).
@@ -615,11 +620,12 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   zstyle to open the list for a lone match in a round the trigger started, so each level is seen.
 - [ ] **zellij: a floating pane for the list.** (p3) [feature] (added 2026-12-31) Upstream issue #450; `scripts/ftb-tmux-popup`
   would need a second backend. Only worth it if zellij is used here: drop it otherwise.
-- [ ] **`prefix-mode word` acts where fzf-tab does not, and the typed word is lost.** (p1) [bug] (added 2026-12-31)
+- [x] **`prefix-mode word` acts where fzf-tab does not, and the typed word is lost.** (p1) [bug] (added 2026-12-31) (done 2026-12-31 11:21)
   `fzf-tab.zsh:247` does not look at `IN_FZF_TAB` or `disabled-on`: with `disabled-on any`, `ls no<Tab>` leaves
   `ls ` in place of `notes.md`; without fzf in PATH, or with `complete-word` on a key, nothing is inserted;
   `list-choices` opens fzf with an empty list and then prints `bad set of key/value pairs` (reproduced). Require
   `IN_FZF_TAB` and no `disabled-on any`. Decide for `disabled-on files`, known only in compadd. Tests for each.
+  Done (nj.121). `disabled-on` for one argument or for files, known only in compadd, completes the whole word again.
 - [ ] **`prefix-mode word` finds no dotfiles.** (p2) [bug] (added 2026-12-31) `cat .bash<Tab>` shows 0 of 3 rows: zsh offers
   dotfiles only after a typed dot, and `-ftb-line-parts:37` takes it off (reproduced). Keep the dot in
   `_ftb_line_keep`, in `dir/.ba` too.

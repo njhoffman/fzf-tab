@@ -25,9 +25,15 @@ builtin unalias -m '[^+]*'
 
   # just delegate and leave if any of -O, -A or -D are given or fzf-tab is not enabled
   # or fzf-tab is disabled in the current context
-  if (( $#_oad != 0 || ! IN_FZF_TAB )) \
-    || { -ftb-zstyle -m disabled-on "any" } \
+  if (( $#_oad != 0 || ! IN_FZF_TAB )); then
+    builtin compadd "$@"
+    return
+  fi
+  if { -ftb-zstyle -m disabled-on "any" } \
     || { -ftb-zstyle -m disabled-on "files" && [[ -n $isfile ]] }; then
+    # prefix-mode word: zsh is to insert these itself, and needs the whole word for that. Nothing is added,
+    # and -ftb-complete completes again without the mode
+    (( ${word_mode:-0} )) && { word_mode=-1; return 1 }
     builtin compadd "$@"
     return
   fi
@@ -37,7 +43,11 @@ builtin unalias -m '[^+]*'
   if (( $#dscrs == 1 )); then
     __dscr=( "${(@P)${(v)dscrs}}" )
   fi
-  builtin compadd -A __hits -D __dscr "$@"
+  # Inside a word that is a command line of its own (compset -q: sh -c "ls fi") the words as they are: -A would
+  # quote them for every level around it, and _fzf-tab-apply lets zsh do that (upstream PR #615)
+  local _ftb_capture=-A
+  (( ${#compstate[all_quotes]} > 1 )) && _ftb_capture=-O
+  builtin compadd $_ftb_capture __hits -D __dscr "$@"
   local ret=$?
   if (( $#__hits == 0 )); then
     if is-at-least 5.9 && (( $#_mesg != 0 )); then
@@ -102,6 +112,13 @@ builtin unalias -m '[^+]*'
   # Restore original fuzzy prefix so the `builtin compadd` below succeeds.
   # (Standard compadd needs the fuzzy glob to validate the candidates).
   PREFIX="$PREFIX_ORIG"
+
+  # the command line around such a word, once for all its matches: they hold its number
+  if [[ $_ftb_capture == -O ]]; then
+    local _ftb_split=$compstate[all_quotes]$'\0'$QIPREFIX$'\0'$QISUFFIX
+    _ftb_splits+=$_ftb_split
+    __tmp_value+=$'\0split\0'$_ftb_splits[(ie)$_ftb_split]
+  fi
 
   if [[ -n $expl ]]; then
     # store group index
@@ -233,17 +250,23 @@ builtin unalias -m '[^+]*'
   local -i _ftb_list_cached=0
   zstyle -s ':fzf-tab:' list-cache _ftb_list_cache
   [[ -n $_ftb_list_cache ]] && (( ! $+functions[$_ftb_list_cache] )) && _ftb_list_cache=
+  # (not for a widget that is not fzf-tab's, list-choices and the like: zsh's own completion)
+  (( IN_FZF_TAB )) || _ftb_list_cache=
   [[ -n $_ftb_list_cache ]] && $_ftb_list_cache get && _ftb_list_cached=1
 
   # prefix-mode word: the word being typed is the query, and the line without it is completed. Looked up before the
   # completers run, so with the command alone (:fzf-tab:complete:git:); not for a command's name (all of them)
   # (PREFIX and words are set here: zsh puts them back when a function that changed them returns)
   local prefix_mode= saved_prefix=$PREFIX saved_word=${words[CURRENT]-}
+  local saved_insert=${compstate[insert]-} saved_list=${compstate[list]-}
   local -i word_mode=0
   [[ $compstate[context] == command ]] && _ftb_curcontext="complete:${words[1]:t}:" || _ftb_curcontext="complete:-$compstate[context]-:"
-  (( $+functions[-ftb-line-parts] )) || autoload -Uz -- -ftb-line-parts
-  -ftb-line-parts
-  -ftb-zstyle -s prefix-mode prefix_mode
+  if (( IN_FZF_TAB )); then
+    (( $+functions[-ftb-line-parts] )) || autoload -Uz -- -ftb-line-parts
+    -ftb-line-parts
+    # (disabled-on for one argument only shows in compadd, see there)
+    -ftb-zstyle -m disabled-on any || -ftb-zstyle -s prefix-mode prefix_mode
+  fi
   if [[ $prefix_mode == word && -n $_ftb_line_rest && -z $SUFFIX && $PREFIX != "$_ftb_line_keep" ]] &&
      [[ $compstate[context] != command || $CURRENT -gt 1 ]] && (( ! _ftb_list_cached )); then
     word_mode=1
@@ -251,7 +274,7 @@ builtin unalias -m '[^+]*'
     PREFIX=$_ftb_line_keep
   fi
   # (the command as the completers saw it)
-  _ftb_line_from=$_ftb_line_cmd
+  (( IN_FZF_TAB )) && _ftb_line_from=$_ftb_line_cmd
   (( word_mode )) && _ftb_line_from=${_ftb_line_cmd[1,$#_ftb_line_cmd-$#saved_prefix]}$_ftb_line_keep
 
   if (( ! _ftb_list_cached )); then
@@ -265,6 +288,19 @@ builtin unalias -m '[^+]*'
     COLUMNS=500 _ftb__main_complete "$@"
   } "$@" || ret=$?
   (( $+builtins[fzf-tab-compcap-generate] )) && fzf-tab-compcap-generate -o
+  # disabled-on met in word mode: the whole word after all
+  if (( word_mode < 0 )); then
+    word_mode=0 ret=0 PREFIX=$saved_prefix words[CURRENT]=$saved_word _ftb_line_from=$_ftb_line_cmd
+    _ftb_compcap=() _ftb_groups=() _ftb_group_order=() _ftb_splits=()
+    # (a round without matches leaves these set for its warning, the warnings tag's format)
+    compstate[insert]=$saved_insert compstate[list]=$saved_list
+    (( $+builtins[fzf-tab-compcap-generate] )) && fzf-tab-compcap-generate -i
+    () {
+      setopt localoptions no_monitor no_notify
+      COLUMNS=500 _ftb__main_complete "$@"
+    } "$@" || ret=$?
+    (( $+builtins[fzf-tab-compcap-generate] )) && fzf-tab-compcap-generate -o
+  fi
   fi
 
   emulate -L zsh -o extended_glob
@@ -429,6 +465,13 @@ builtin unalias -m '[^+]*'
       fi
       if (( query_only )); then
         local -A v=("${(@0)${_ftb_compcap[1]}}")
+        # in a command line inside a word: _fzf-tab-apply puts it back around the query
+        if [[ -n $v[split] && -n $choices[1] ]]; then
+          _ftb_choices=("${_ftb_compcap[1]%%$bs*}") _ftb_choice_groups=() _ftb_print_query=$choices[1]
+          compstate[list]=
+          compstate[insert]=
+          return $ret
+        fi
         local -a args=("${(@ps:\1:)v[args]}")
         [[ -z $args[1] ]] && args=()  # don't pass an empty string
         IPREFIX=$v[IPREFIX] PREFIX=$v[PREFIX] SUFFIX=$v[SUFFIX] ISUFFIX=$v[ISUFFIX]
@@ -498,6 +541,7 @@ _fzf-tab-apply() {
   setopt localoptions no_ksh_arrays no_sh_word_split no_posix_strings
   local choice bs=$'\2' nul=$'\0' entry dkey g
   local -i n=0
+  local -a matches=()
   # many picks: each row by its text once, not a scan of the list per pick (the first row of a text
   # wins, as the scan's (r) found it)
   local -A by_dscr=()
@@ -525,10 +569,69 @@ _fzf-tab-apply() {
       [[ -z $match ]] && match=${_ftb_compcap[(r)${(b)choice}$bs*]}
       [[ -z $match ]] && match=${_ftb_compcap[(r)${(b)qchoice}$bs*]}
     fi
-    [[ -z $match ]] && continue
-    local -A v=("${(@0)${match#*$bs}}")
+    [[ -n $match ]] && matches+=("${match#*$bs}")
+  done
+
+  local split= joined outer_suffix
+  local -a sep=()
+  local -i i
+  for (( i = 1; i <= $#matches; i++ )); do
+    local -A v=("${(@0)matches[i]}")
     local -a args=("${(@ps:\1:)v[args]}")
     [[ -z $args[1] ]] && args=()  # don't pass an empty string
+    # matches inside a word that is a command line of its own (upstream PR #615): split again here, as the
+    # completer did with compset -q, or the match would replace all of that command line
+    if (( i == 1 )) && [[ -n ${v[split]-} ]]; then
+      split=$v[split]
+      local -a context=("${(@0)_ftb_splits[$split]}")
+      # each compset -q adds a level to all_quotes. On the word as typed, and what was cut off before the split
+      # (an alias's name=) goes in front
+      repeat $(( $#context[1] - 1 )) compset -q || return 1
+      joined=${context[2]#"$QIPREFIX"}
+      outer_suffix=${context[3]%"$QISUFFIX"}
+      if (( $#matches > 1 )); then
+        PREFIX= SUFFIX=
+        builtin compadd -A sep -Q -- "${compstate[quote]#\$} $compstate[quote]"
+      fi
+    elif [[ $split != "${v[split]-}" ]]; then
+      # matches of different command lines do not replace the same word
+      compstate[insert]=
+      return 1
+    fi
+    if [[ -n $split ]]; then
+      local -A affix=()
+      set -- "${args[@]}"
+      zparseopts -A affix -E i: I: s: S: U Q p: P: r: R: W: F: M+:
+      local pre=${affix[-i]-} suf=${affix[-I]-}
+      if (( ! $+affix[-U] )); then
+        pre=${v[IPREFIX]-}$pre
+        suf+=${v[ISUFFIX]-}
+      fi
+      PREFIX=${v[PREFIX]-} SUFFIX=${v[SUFFIX]-}
+      # 'all' would repeat the command line around the words: the earlier ones go in front of the last,
+      # each with its inner quotes closed and opened again
+      if (( i < $#matches )); then
+        local -a parts=() word=()
+        builtin compadd -A word "${args[@]}" -- "$v[word]"
+        # (of the affixes only the path's, -p and -s, are quoted as the word is)
+        PREFIX= SUFFIX=
+        builtin compadd -A parts ${affix[-Q]+-Q} -- "${v[hpre]-}" "${affix[-s]-}"
+        local tail=${affix[-S]-}
+        if (( $+v[realdir] && ! $+affix[-S] )) && [[ -d ${affix[-W]:-$v[realdir]}${(Q)v[word]} ]]; then
+          tail=/
+        fi
+        joined+="$pre${v[apre]-}$parts[1]$word$parts[2]$tail$suf$sep"
+        continue
+      fi
+      if [[ -n $_ftb_print_query ]]; then
+        PREFIX= SUFFIX=
+        v[word]=$_ftb_print_query
+      fi
+      builtin compadd -i "$joined$pre" -I "$suf$outer_suffix" "${args[@]}" -- "$v[word]"
+      compstate[list]=
+      compstate[insert]=1
+      return
+    fi
     IPREFIX=${v[IPREFIX]-} PREFIX=${v[PREFIX]-} SUFFIX=${v[SUFFIX]-} ISUFFIX=${v[ISUFFIX]-}
     builtin compadd "${args[@]:--Q}" -Q -- "$v[word]"
   done
@@ -615,11 +718,13 @@ fzf-tab-complete() {
   (( _ftb_focus_held )) && { print -n -- '\e[?1004l' >/dev/tty } 2>/dev/null
   {
   while (( _ftb_continue )); do
-    local _ftb_choices=() _ftb_choice_groups=() _ftb_compcap=() _ftb_finish=0
+    local _ftb_choices=() _ftb_choice_groups=() _ftb_compcap=() _ftb_finish=0 _ftb_print_query=
+    # the command lines matches are in, inside a word (compset -q)
+    local -Ua _ftb_splits=()
     # group-row-source: a row's shown text (without colors) -> the row's own text
     local -A _ftb_row_map=()
     # the line and its colors as they are now, for a list closed with nothing picked
-    local _ftb_line=$BUFFER
+    local _ftb_line=$BUFFER _ftb_lbuffer=$LBUFFER
     local -a _ftb_highlight=("${(@)region_highlight}")
     _ftb_continue=0
     local IN_FZF_TAB=1

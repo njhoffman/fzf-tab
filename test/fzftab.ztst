@@ -3853,6 +3853,155 @@
 >0
 >0
 
+  # a match inside a word that is a command line of its own (compset -q; upstream PR #615)
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptesteval '_tst() { compset -q; compadd abc1x abc2x }'
+  comptest $'tst "ls abcx next"\C-b\C-b\C-b\C-b\C-b\C-b\C-b\t'
+0:complete an inner word without replacing the surrounding command
+>line: {tst "ls abc1x}{ next"}
+>QUERY:{abc}
+>C0:{abc1x}
+>C0:{abc2x}
+
+  comptesteval '_tst() { compset -P "*="; compset -q; compadd echo env }'
+  comptest $'tst name=e\t'
+0:keep an alias name stripped before splitting the command
+>line: {tst name=echo}{}
+>QUERY:{e}
+>C0:{echo}
+>C0:{env}
+
+  comptesteval '_tst() { compset -q; compset -q; compadd -U abc1 abc2 }'
+  comptest $'tst "sh -c \'ls abc\'"\C-b\C-b\t'
+0:replay both levels of a nested command
+>line: {tst "sh -c 'ls abc1}{'"}
+>QUERY:{abc}
+>C0:{abc1}
+>C0:{abc2}
+
+  comptesteval '_tst() { compset -q; compadd "foo bar1" "foo bar2" }'
+  comptesteval 'zstyle ":fzf-tab:*" fzf-flags -n 1,2'
+  comptest $'tst "ls \'foo bar"\C-b\t'
+  comptesteval 'zstyle -d ":fzf-tab:*" fzf-flags'
+0:multi select quotes each inner word and keeps the command once
+>line: {tst "ls 'foo bar1' 'foo bar2'}{"}
+>QUERY:{foo bar}
+>C0:{foo bar1}
+>C0:{foo bar2}
+
+  comptesteval 'zstyle ":fzf-tab:*" fzf-flags -n 1,2,1'
+  comptest $'tst "ls \\$\'foo bar"\C-b\t'
+  comptesteval 'zstyle -d ":fzf-tab:*" fzf-flags'
+0:repeated selections inside ANSI-C quotes
+>line: {tst "ls $'foo bar1' $'foo bar2' $'foo bar1'}{"}
+>QUERY:{foo bar}
+>C0:{foo bar1}
+>C0:{foo bar2}
+
+  comptesteval 'mkdir "test dir" && touch "test dir"/file{1,2}'
+  comptest $'sh -c "ls test"\C-b\t'
+0:append a slash to a directory quoted for the inner and outer shells
+>line: {sh -c "ls test\\ dir/}{"}
+
+  comptesteval 'zstyle ":fzf-tab:*" fzf-flags -n 1,2'
+  comptest $'sh -c "ls test\\\\ dir/f"\C-b\t' | grep '^line:'
+  comptesteval 'zstyle -d ":fzf-tab:*" fzf-flags; rm -r "test dir"'
+0:quote the path prefix of every selected file in a command string
+>line: {sh -c "ls test\\ dir/file1 test\\ dir/file2}{"}
+
+  comptesteval '_tst() { compset -q; compadd abc1 abc2 }'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n QUERY -q dragon"
+  comptest $'tst "ls abc next"\C-b\C-b\C-b\C-b\C-b\C-b\t'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+0:use query directly inside a command string
+>line: {tst "ls dragon}{ next"}
+>QUERY:{dragon}
+>C0:{abc1}
+>C0:{abc2}
+
+  # prefix-mode word there: the last word of the command line inside
+  comptesteval "zstyle ':fzf-tab:*' prefix-mode word"
+  comptesteval '_tst() { compset -q; compadd abc1 abc2 }'
+  comptest $'tst "ls ab"\C-b\t'
+  comptesteval "zstyle -d ':fzf-tab:*' prefix-mode"
+0:prefix-mode word inside a command string
+>line: {tst "ls abc1}{"}
+>QUERY:{ab}
+>C0:{abc1}
+>C0:{abc2}
+
+  # prefix-mode word where fzf-tab does not complete: zsh completes the whole word
+  comptesteval "zstyle ':fzf-tab:*' prefix-mode word; zstyle ':fzf-tab:*' disabled-on any"
+  comptesteval '_tst() { compadd blackberry apple }; mkdir -p pmoff; : > pmoff/file1'
+  comptest $'tst bla\t'
+  comptest $'ls pmoff/fi\t'
+  comptesteval "zstyle ':fzf-tab:*' disabled-on files"
+  comptest $'ls pmoff/fi\t'
+  comptest $'tst app\t'
+  comptesteval "zstyle -d ':fzf-tab:*' disabled-on; zstyle ':fzf-tab:complete:pmc:argument-1' disabled-on any"
+  comptesteval '_pmc() { _arguments "1:one:(blackberry apple)" "2:two:(cherry citrus)" }; compdef _pmc pmc'
+  comptest $'pmc bla\t'
+  comptest $'pmc apple c\t' | grep -v DESCRIPTION | sed 's/^C1/C0/'
+  comptesteval "zstyle -d ':fzf-tab:complete:pmc:argument-1'"
+0:prefix-mode word leaves the word alone where disabled-on turns fzf-tab off, for one argument too
+>line: {tst blackberry }{}
+>line: {ls pmoff/file1 }{}
+>line: {ls pmoff/file1 }{}
+>line: {tst apple }{}
+>line: {pmc blackberry }{}
+>line: {pmc apple cherry }{}
+>QUERY:{c}
+>C0:{cherry}
+>C0:{citrus}
+
+  comptesteval '
+  other-with-report() {
+    print -lr "<WIDGET><other>"
+    zle $other_widget 2>&1
+    print -lr - "<LBUFFER>$LBUFFER</LBUFFER>" "<RBUFFER>$RBUFFER</RBUFFER>"
+    zle -R -c; zle clear-screen; zle -R
+  }
+  zle -N other-with-report; bindkey "^T" other-with-report; other_widget=complete-word'
+  comptest $'tst bla\C-t'
+  comptesteval 'other_widget=list-choices'
+  comptest $'tst bl\C-t'
+  comptesteval "zstyle -d ':fzf-tab:*' prefix-mode; rm -r pmoff; bindkey -r '^T'"
+0:prefix-mode word is not for zsh's own widgets: complete-word completes, list-choices opens no list
+>line: {tst blackberry }{}
+>line: {tst bl}{}
+
+  # a directory's name, which tmux takes as a format: as it is, and no command in it runs
+  mkdir -p popup-bin && ln -sf $ZTST_srcdir/popup-tmux popup-bin/tmux && ln -sf $ZTST_srcdir/select popup-bin/fzf
+  (
+    mkdir -p 'fmt/#(touch hacked)' 'fmt/a#{pid}b' 'fmt/a##[b]'
+    export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 10 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
+    for dir in '#(touch hacked)' 'a#{pid}b' 'a##[b]'; do
+      cd "$ZTST_testdir/comp.tmp/fmt/$dir"
+      print -l a b | ftb-tmux-popup >/dev/null 2>&1
+      print -r -- "${${${(f)"$(<$POPUP_LOG)"}[1]#*/fmt/}%% -E *}"
+    done
+    rm -f $POPUP_LOG.panes
+    print -l a b | _ftb_placement=split:down,40% ftb-tmux-popup >/dev/null 2>&1
+    print -r -- "${${"$(<$POPUP_LOG.panes)"#*/fmt/}%% zsh *}"
+  )
+  rm -rf fmt popup-bin popup.log*
+0:the popup's and the split's directory, escaped for tmux
+>##(touch hacked)
+>a##{pid}b
+>a##[b]
+>a##[b]
+
+  # a file name is never evaluated
+  mkdir ev && ln -s ../file1 'ev/x$(touch ran)y' && ln -s ../file1 'ev/b`touch ran`' && ln -s ../file1 'ev/a[1]' && : > ev/plain
+  comptesteval "zstyle ':completion:*:default' list-colors 'ln=target' 'di=<DI>'"
+  comptest $': ev/\t' | grep -c '^C[01]'
+  comptesteval "zstyle -d ':completion:*:default' list-colors"
+  print -r -- $(find . -name ran)
+  rm -r ev
+0:symlinks named as commands, with ln=target
+>4
+>
+
 %clean
 
   zmodload -ui zsh/zpty

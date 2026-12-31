@@ -7,6 +7,20 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.121] - 2026-12-31
+
+### Fixed
+
+- A directory whose name holds a tmux format ran it when the popup or a split opened: Tab in `#(cmd)` ran `cmd`, and in
+  `a#{pid}b` the popup opened in `/`.
+- With `ln=target` in list-colors and without the C module, a symlink's name was evaluated: listing one named `x$(cmd)`
+  ran `cmd`.
+- Completing inside a quoted command line (`sh -c "ls fi<Tab>"`, an alias's value) kept only the match: the rest of the
+  command line stays now (upstream #615).
+- `prefix-mode word` removed the typed word where fzf-tab does not complete: with `disabled-on`, without fzf, and for zsh's own
+  widgets (`complete-word`, `list-choices`). Inside quotes the word is the last one of the command line there.
+- `prefix-edit` changed the wrong part of the line with the cursor inside closed quotes.
+
 ## [1.3.0+nj.120] - 2026-12-31
 
 ### Changed

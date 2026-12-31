@@ -12,10 +12,12 @@ emulate -L zsh -o extended_glob
 
 local -a toks seps=(';' '&&' '||' '|' '|&' '&' '&!' '&|' '(' ')' '{' '}' ';;' ';&' ';|' $'\n'
   '!' 'then' 'do' 'else' 'elif' 'if' 'while' 'until' 'time' 'nocorrect' 'noglob')
-local line=$LBUFFER
-local -i j start=$#LBUFFER
+# (the line as the widget saw it: with the cursor inside a closed quote zsh completes on one without the quotes)
+local lbuffer=${_ftb_lbuffer-$LBUFFER}
+local line=$lbuffer
+local -i j start=$#lbuffer
 # (the x keeps an unclosed quote's word whole, and makes an empty word after a space)
-toks=("${(@z):-${LBUFFER}x}")
+toks=("${(@z):-${lbuffer}x}")
 toks[-1]=${toks[-1]%x}
 for (( j = $#toks; j >= 1; j-- )); do
   (( j < $#toks && ${seps[(Ie)$toks[j]]} )) && break
@@ -24,12 +26,14 @@ for (( j = $#toks; j >= 1; j-- )); do
   start=$#line
   line=${line%%[[:space:]]##}
 done
-_ftb_line_cmd=${LBUFFER[start+1,-1]}
+_ftb_line_cmd=${lbuffer[start+1,-1]}
 # (fzf's query is one line)
 _ftb_line_cmd=${_ftb_line_cmd##*$'\n'}
 
 _ftb_line_keep=$PREFIX _ftb_line_rest=
 local rest=${PREFIX##*[/=:,@]}
+# (in quotes a word can be a command line of its own, sh -c "ls fi": the last of its words)
+[[ -n $compstate[quote] ]] && rest=${rest##*[[:space:]]}
 [[ -n $rest && $rest != *[\$\`\*\?\(\[\{\<]* && $_ftb_line_cmd == *"$rest" ]] || return 0
 local keep=${PREFIX[1,$#PREFIX-$#rest]}
 _ftb_line_rest=$rest
