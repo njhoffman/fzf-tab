@@ -19,6 +19,12 @@ local -i j start=$#lbuffer
 # (the x keeps an unclosed quote's word whole, and makes an empty word after a space)
 toks=("${(@z):-${lbuffer}x}")
 toks[-1]=${toks[-1]%x}
+# (no separator, the usual line: all of it, without a step per word, which a glob's thousands make slow)
+local -aU words_seen=("${(@)toks[1,-2]}")
+if (( ! ${#${(@)words_seen:*seps}} )); then
+  start=$(( $#lbuffer - ${#${lbuffer##[[:space:]]##}} ))
+  toks=()
+fi
 for (( j = $#toks; j >= 1; j-- )); do
   (( j < $#toks && ${seps[(Ie)$toks[j]]} )) && break
   [[ $line == *"$toks[j]" ]] || { start=0; break }

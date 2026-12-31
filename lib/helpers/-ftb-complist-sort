@@ -49,10 +49,14 @@ if [[ -n ${(j::)${(@)orders:#match}} ]]; then
   done
   tcandidates=("${(@)sorted}")
 else
+  local -a sort_probe=(ab a:c)
+  if (( $+builtins[fzf-tab-sort-rows] )) && [[ ${${(@o)sort_probe}[1]} == ab ]]; then
+    fzf-tab-sort-rows -s tcandidates
+    return 0
+  fi
   # (as text 10 comes before 2: with ten groups or more, zeros before the shorter numbers)
   local -i digits=${#${:-$#_ftb_groups}}
   (( digits > 1 )) && tcandidates=("${(@)tcandidates//(#b)((#s)|$nul)(<->)$bs/$match[1]${(l:digits::0:)match[2]}$bs}")
-  local -a sort_probe=(ab a:c)
   if [[ ${${(@o)sort_probe}[1]} == ab ]]; then
     # a locale that skips symbols (-ftb-sort-rows), which neither sort below can be told not to
     local -a rows=("${(@)tcandidates/(#b)(#s)([^$nul]#)$nul(*)(#e)/$match[2]$nul$match[1]}")

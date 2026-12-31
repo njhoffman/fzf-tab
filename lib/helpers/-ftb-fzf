@@ -19,8 +19,8 @@ local tmp_dir=$REPLY
 () {
   local f pid
   local -a stale=()
-  for f in $tmp_dir/*[.-]<->(N); do
-    pid=${f##*[.-]}
+  for f in $tmp_dir/*[.-]<->(N) $tmp_dir/sock-<->.sock(N); do
+    pid=${${f%.sock}##*[.-]}
     (( pid == $$ )) || kill -0 $pid 2>/dev/null || stale+=($f)
   done
   (( $#stale )) && command rm -f -- $stale
@@ -148,7 +148,8 @@ if (( $#_ftb_row_sources )) && [[ -n $fzf_preview ]]; then
   ftb_preview_init+='export ftb_row_source=${_ftb_row_srcs[${ctxt[group]:-0}]-}'$'\n'
 fi
 
-print -rl -- $_ftb_compcap > $tmp_dir/compcap.$$
+# (\36 between the entries: a word can have a newline)
+print -rn -- ${(pj:\36:)_ftb_compcap} > $tmp_dir/compcap.$$
 print -rl -- $_ftb_groups  > $tmp_dir/groups.$$
 print -r -- $ftb_preview_init > $tmp_dir/ftb_preview_init.$$
 

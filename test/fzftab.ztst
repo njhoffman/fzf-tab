@@ -2015,6 +2015,13 @@
   comptest $'tst \t' >/dev/null
   [[ $(<popup.log) != *--listen* && ! -e popup.log.hooks ]] && print no-listen-before-0.66
   comptesteval "unset FZF_TEST_VERSION; _ftb_fzf_versions=()"
+  # nor with a TMPPREFIX that makes the socket's path too long for one
+  rm -rf popup.log*
+  comptesteval "TMPPREFIX=$PWD/${(l:100::x:):-}"
+  comptest $'tst \t' >/dev/null
+  [[ -s popup.log && $(<popup.log) != *--listen* && ! -e popup.log.hooks ]] && print no-listen-long-path
+  comptesteval "unset TMPPREFIX"
+  rm -rf ${(l:100::x:):-}*
   comptesteval "unset FZF_TAB_PLACEMENT TMUX_PANE POPUP_RELAUNCH; zstyle -d ':fzf-tab:*' fzf-command; zstyle -d ':fzf-tab:*' placement-cycle; zstyle -d ':fzf-tab:*' placements"
   comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
   rm -rf popup-bin popup.log*
@@ -2041,6 +2048,7 @@
 >api-key-cleared
 >relaunch-before-0.74
 >no-listen-before-0.66
+>no-listen-long-path
 
   (
     fpath=($ZTST_srcdir/../lib/helpers $fpath)
@@ -3262,6 +3270,8 @@
   mkdir -p $PWD/tmpx-fzf-tab-$USER
   : > $PWD/tmpx-fzf-tab-$USER/compcap.999999999
   : > $PWD/tmpx-fzf-tab-$USER/fzf-999999999
+  : > $PWD/tmpx-fzf-tab-$USER/sock-999999999.sock
+  : > $PWD/tmpx-fzf-tab-$USER/sock-$$.sock
   : > $PWD/tmpx-fzf-tab-$USER/compcap.$$
   comptesteval "TMPPREFIX=$PWD/tmpx"
   comptesteval '_tst() { compadd alpha beta }'
@@ -3275,7 +3285,7 @@
 >QUERY:{}
 >C0:{alpha}
 >C0:{beta}
->compcap.LIVE
+>compcap.LIVE sock-LIVE.sock
 
   # The real fzf, given exactly what fzf-tab gives its own (arguments and rows), in --filter mode: a
   # flag that fzf rejects or misreads (a quoted --delimiter, a bad bind) fails here, which test/select
@@ -3762,7 +3772,7 @@
   (
     fpath=($ZTST_srcdir/../lib/helpers $fpath); autoload -Uz -- -ftb-line-parts
     for LBUFFER PREFIX in 'git com' com 'cd x && ls src/co' src/co 'git commit --am' --am 'a; dd if=fi' if=fi 'x --f=js' --f=js \
-        'ls ~ni' '~ni' 'ls a*b' 'a*b' 'ls ' '' $'one\ntwo th' th 'if true; then git c' c 'x "a b' 'a b'; do
+        'ls ~ni' '~ni' 'ls a*b' 'a*b' 'ls ' '' $'one\ntwo th' th 'if true; then git c' c 'x "a b' 'a b' '  ls one two fi' fi; do
       -ftb-line-parts
       print -r -- "[$_ftb_line_cmd] [$_ftb_line_rest] [$_ftb_line_keep]"
     done
@@ -3779,6 +3789,7 @@
 >[two th] [th] []
 >[git c] [c] []
 >[x "a b] [a b] []
+>[ls one two fi] [fi] []
 
   # lib/ftb-prefix-edit: the fzf actions of prefix-edit's keys
   (
@@ -4412,6 +4423,201 @@
 >only zstyles
 >no errors
 >1
+
+  # what ftb-zstyles FILE runs of the file it checks: no command by name, also with a PATH the file sets
+  (
+    print -rl -- 'PATH=/usr/bin:/bin:$PATH; typeset -U path; path+=(/bin)' 'touch zsf-made; mkdir zsf-dir; v=$(date)' \
+      'f() { zstyle ":fzf-tab:*" "$@" }' 'f fzf-pad 3$v; f prefix-edit-delay nope' "zstyle ':fzf-tab:x:*' prefix-edit-delay no" \
+      'f align-descriptions maybe; f fzf-max-height tall' "zstyle ':fzf-tab:x:*' align-descriptions 30; zstyle ':fzf-tab:x:*' fzf-max-height 80%" \
+      "zstyle ':completion:*' list-colors 'di=1:ln=2'" "zstyle ':completion:x:*' list-colors di=1 ln" "zstyle ':completion:y:*' list-colors ''" > zsf.zsh
+    NO_COLOR=1 $ZTST_srcdir/../scripts/ftb-zstyles zsf.zsh 2>&1 | sed 's#^[^ ]*/zsf.zsh:##'
+    local -a made=(zsf-*(N)); print -r -- "made: $made"
+    print 'while :; do :; done' > zsf.zsh
+    $ZTST_srcdir/../scripts/ftb-zstyles --wait=1 zsf.zsh 2>&1 | sed 's# [^ ]*/zsf.zsh# FILE#'
+    rm zsf.zsh
+  )
+0:ftb-zstyles FILE runs no programs and ends; values that would do nothing
+>3: error: 'nope' is no number of milliseconds, nor no ':fzf-tab:*' prefix-edit-delay
+>3: error: 'maybe' is not one of its values (yes, no, a number) ':fzf-tab:*' align-descriptions
+>3: error: 'tall' is no number of lines, nor a part of the terminal (80%) ':fzf-tab:*' fzf-max-height
+>8: warning: is one value with several entries: zsh takes one entry a value (${(s.:.)LS_COLORS}) ':completion:*' list-colors
+>9: warning: 'ln' has no =COLOR ':completion:x:*' list-colors
+>10 zstyles checked: 3 errors, 2 warnings
+>made: 
+>ftb-zstyles: FILE did not finish in 1 s (--wait)
+
+  # _match: the word is a pattern, which no match starts with (upstream #155)
+  comptesteval "zstyle ':completion:*:descriptions' format '%d'; zstyle ':completion:*' group-name ''"
+  comptesteval "zstyle ':completion:*' completer _complete _match"
+  comptesteval '_tst() { compadd aloxaf/fzf-tab other }'
+  comptest $'tst *tab\t' | grep '^line'
+  comptesteval '_tst() { compadd item-one-tab item-two-tab other }'
+  comptest $'tst *tab\t' | grep '^C[01]'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 2 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptest $'tst *tab\t' | grep '^line'
+  comptesteval "zstyle ':fzf-tab:*' debug-command $ZTST_srcdir/select -n 1 -h '\$#_ftb_headers' -q '\"\$_ftb_query\"'"
+  comptesteval "zstyle ':completion:*' completer _complete"
+  comptesteval "zstyle -d ':completion:*:descriptions' format; zstyle -d ':completion:*' group-name"
+0:_match: the match takes the pattern's place, one or picked
+>line: {tst aloxaf/fzf-tab }{}
+>C1:{*tab}
+>C0:{item-one-tab}
+>C0:{item-two-tab}
+>line: {tst item-one-tab }{}
+
+  # stacked switches in word mode: the whole word when no match has it. Nothing either way: the first list
+  comptesteval "zstyle ':completion:*:descriptions' format '%d'; zstyle ':completion:*' group-name ''"
+  comptesteval "zstyle ':fzf-tab:*' prefix-mode word"
+  comptesteval "_tst() { _arguments -s '-x[extract]' '-z[gzip]' '-v[verbose]' '-f[file]' }"
+  comptest $'tst -xz\t' | grep '^line\|^C1\|^QUERY'
+  comptesteval "zstyle -d ':completion:*:descriptions' format; zstyle -d ':completion:*' group-name"
+  comptesteval '_tst() { compadd alpha beta }'
+  comptest $'tst zq\t' | grep '^C0\|^QUERY'
+  comptesteval "zstyle -d ':fzf-tab:*' prefix-mode"
+0:prefix-mode word: a word no match has is completed whole
+>line: {tst -xzf}{}
+>QUERY:{-}
+>C1:{-f  -- file}
+>C1:{-v  -- verbose}
+>QUERY:{zq}
+>C0:{alpha}
+>C0:{beta}
+
+  # a symlink's target with control characters, with and without colors; list-colors '' is zsh's defaults
+  mkdir ctldir; ln -s $'to\nnew\e[31mred' ctldir/link; : > ctldir/file; mkdir ctldir/sub
+  comptesteval '_tst() { _files }'
+  for colors in '-d' "''" 'ln=target'; do
+    [[ $colors == -d ]] && comptesteval "zstyle -d ':completion:*' list-colors" || comptesteval "zstyle ':completion:*' list-colors $colors"
+    print -r -- "colors: $colors"
+    comptest $'tst ctldir/\t' | command grep -c '^C.:{.*link.*-> .*to.*nnew^\[\[31mred'
+    comptest $'tst ctldir/\t' | command grep -c $'\e\\[1;31m'
+  done
+  comptesteval "zstyle -d ':completion:*' list-colors"
+  rm -r ctldir
+0:control characters in a symlink's target are shown as such; list-colors '' means zsh's own colors
+>colors: -d
+>1
+>0
+>colors: ''
+>1
+>1
+>colors: ln=target
+>1
+>1
+
+  # $word with a newline in the preview; a line in it that looks like a field's end
+  (
+    mkdir -p pv; print -rn -- $'nl\2<\0>\0word\0$\'one\\ntwo\'\x1eraw\2<\0>\0word\0a\nb\x1ez\2<\0>\0word\0z' > pv/cap
+    : > pv/groups
+    tpl=$(<$ZTST_srcdir/../lib/helpers/-ftb-preview.tpl)
+    tpl=${${${${tpl//__FTB_COMPCAP__/pv/cap}//__FTB_GROUPS__/pv/groups}//__FTB_ROWMAP__/pv/none}/__FTB_WORDS_DUMP__/}
+    print -r -- ${tpl//\{f\}/\$1} > pv/init
+    for t in nl raw z; do print -rn -- $'\0'$t$'\0' > pv/row; zsh -fc '. pv/init pv/row; print -r -- "[$word]"'; done
+    rm -r pv
+  )
+0:the preview's $word can have a newline
+>[$'one\ntwo']
+>[a
+>b]
+>[z]
+
+  # prefix-edit with enter and esc bindings of the user's own: done when the prefix is not edited
+  (
+    fpath=($ZTST_srcdir/../lib/helpers $fpath); autoload -Uz -- -ftb-prefix-edit
+    -ftb-zstyle() { zstyle $1 ":fzf-tab:" ${@:2} }
+    -ftb-fzf-version() { return 0 }
+    local tmp_dir=$PWD/pbu FZF_TAB_HOME=/H placement_toggle= placement_cycle= binds query
+    local _ftb_line_cmd='git com' _ftb_line_rest=com _ftb_line_from='git com' _ftb_query=com _ftb_edit= _ftb_edit_text=
+    local -a edit_keys edit_binds edit_timer fzf_flags; local -i edit_timer_inline
+    mkdir -p $tmp_dir
+    show() {
+      binds=$1; shift; fzf_flags=("$@")
+      -ftb-prefix-edit '' '' '' ''
+      print -r -- "enter: $(FZF_QUERY=com zsh -f $ZTST_srcdir/../lib/ftb-prefix-edit $$ $tmp_dir enter)"
+      print -r -- "esc: $(FZF_QUERY=com zsh -f $ZTST_srcdir/../lib/ftb-prefix-edit $$ $tmp_dir esc)"
+    }
+    show tab:down,change:top
+    show 'tab:down,esc:clear-query,enter:execute(echo a,esc:b (x) {})+accept,ctrl-x:up'
+    show 'tab,esc:down+up,return:+down' --bind=esc:+abort --height=3 --bind 'ctrl-m:execute-silent~a, b+c~+last'
+    show 'esc:execute:one, two) enter:x'
+    rm -r $tmp_dir
+  )
+0:prefix-edit keeps the user's own enter and esc bindings
+>enter: accept
+>esc: abort
+>enter: execute(echo a,esc:b (x) {})+accept
+>esc: clear-query
+>enter: execute-silent~a, b+c~+last
+>esc: down+up+abort
+>enter: accept
+>esc: execute:one, two) enter:x
+
+  # thousands of words with one text: their marks are not what the locale compares
+  (
+    [[ -n $utf8_lang ]] && export LC_ALL=$utf8_lang
+    # (C.UTF-8 compares every character, the marks' own: nothing to skip there)
+    local -a sort_probe=(ab a:c)
+    [[ -n $utf8_lang && ${${(@o)sort_probe}[1]} == ab ]] || { print -rl -- 'in order' 'fast'; return 0 }
+    # (this shell's CPU time in ms: the clock's depends on what else runs)
+    cpu() { local -a t; times > cpu.out; t=($(<cpu.out)); t=(${(s:m:)${t[1]%s}}); REPLY=$(( int(($t[1] * 60 + $t[2]) * 1000) )) }
+    zmodload zsh/mathfunc
+    fpath=($ZTST_srcdir/../lib/helpers $fpath); autoload -Uz -- -ftb-sort-rows
+    local zero=$'\xe2\x80\x8c' one=$'\xe2\x81\xa0' m; local -a rows want; local -i i start; local REPLY
+    for (( i = 2000; i >= 0; i-- )); do
+      m=$(( [##2] i )); (( i )) || m=
+      rows+=($'1\bsame text'${${m//0/$zero}//1/$one}$'\0C'$i)
+    done
+    want=("${(@Oa)rows}")
+    cpu; start=$REPLY
+    -ftb-sort-rows
+    cpu
+    [[ "${(pj:\n:)rows}" == "${(pj:\n:)want}" ]] && print in order
+    (( REPLY - start < 1200 )) && print fast || print "$(( REPLY - start )) ms"
+    rm cpu.out
+  )
+0:rows that differ only in their marks are sorted by number, and at once
+>in order
+>fast
+
+  # the module's sort is the shell's: symbols, capitals, wide characters, groups, reverse, the text first or second
+  (
+    module_path=($ZTST_srcdir/../modules/Src $module_path)
+    [[ -n $utf8_lang && $FZF_TAB_NO_MODULE != 1 ]] && zmodload aloxaf/fzftab 2>/dev/null && (( $+builtins[fzf-tab-sort-rows] )) ||
+      { print -rl -- 'same order' 'same order' 'second field'; return 0 }
+    export LC_ALL=$utf8_lang
+    fpath=($ZTST_srcdir/../lib/helpers $fpath); autoload -Uz -- -ftb-sort-rows
+    local -a chars=(a b A B z é ß 日 0 1 9 - _ : . / '~' ' ' ' ' '+' · '*' ö) orig rows byzsh second; local -i i; local w mode
+    RANDOM=7
+    for i in {1..400}; do
+      w=; repeat $(( RANDOM % 8 )) w+=$chars[RANDOM%$#chars+1]
+      orig+=("$(( RANDOM % 12 + 10 ))"$'\b'"$w  -- ${(l:4::0:)i}"$'\0'"C$i")
+    done
+    for mode in '' reverse; do
+      rows=("${(@)orig}"); disable fzf-tab-sort-rows; -ftb-sort-rows $mode; byzsh=("${(@)rows}")
+      rows=("${(@)orig}"); enable fzf-tab-sort-rows; -ftb-sort-rows $mode
+      [[ "${(pj:\n:)rows}" == "${(pj:\n:)byzsh}" ]] && print same order
+    done
+    second=($'2\bX\0'"2"$'\bb\0s' $'10\bX\0'"10"$'\ba\0s' $'2\bX\0'"2"$'\ba:c\0s')
+    fzf-tab-sort-rows -s second
+    [[ "${(V)second}" == '2^HX^@2^Ha:c^@s 2^HX^@2^Hb^@s 10^HX^@10^Ha^@s' ]] && print second field || print -rl -- ${(V)second}
+  )
+0:the C module sorts rows as the shell does
+>same order
+>same order
+>second field
+
+  # an extension that is not ASCII, and an empty ln= (no color, not ln=target; upstream PR #625)
+  mkdir coldir; : > coldir/a.png; : > $'coldir/b.\xe4\xb8\xad'; ln -s a.png coldir/link
+  comptesteval '_tst() { _files }'
+  comptesteval "zstyle ':completion:*' list-colors 'ln=' '*.png=35' '*.'\$'\\xe4\\xb8\\xad''=36'"
+  comptest $'tst coldir/\t' > col.out
+  command grep -c $'\e\\[35ma.png' col.out; command grep -c $'\e\\[36mb' col.out; command grep -c $'\e\\[35mlink' col.out
+  comptesteval "zstyle -d ':completion:*' list-colors"
+  rm -r coldir col.out
+0:list-colors: a UTF-8 extension, and ln= without a color
+>2
+>1
+>0
 
 %clean
 

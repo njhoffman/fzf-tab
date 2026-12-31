@@ -11,12 +11,25 @@ if [[ ${${(@o)ftb_probe}[1]} != ab ]]; then
   [[ $1 == reverse ]] && rows=("${(@O)rows}") || rows=("${(@o)rows}")
   return 0
 fi
+# (the module does all of the below, several times faster)
+(( $+builtins[fzf-tab-sort-rows] )) && { fzf-tab-sort-rows ${1:+-r} rows; return }
 local -a match mbegin mend
 local MATCH bs=$'\b' nul=$'\0'
 local -i MBEGIN MEND i=0
 local -a keys=("${(@)rows/(#b)(#s)(<->$bs|)([^[:alnum:][:space:]$nul]#)([^[:space:]$nul]#)*(#e)/$match[1]$match[3]}")
 # (no symbol is a digit for the locale to skip: 0 and its code, three digits, for each)
 keys=("${(@)keys//(#m)[[:punct:]]/0$(( #MATCH + 100 ))}")
+local mark1=$'\xe2\x80\x8c' mark2=$'\xe2\x81\xa0'
+if (( $#mark1 == 1 )) && [[ -n ${rows[(r)*[$mark1$mark2]*]} ]]; then
+  # (-ftb-mark-same's marks, which the locale skips too: rows that differ in them alone took 2 ms each to compare.
+  # Their number after the text instead)
+  local -a texts=("${(@)rows%%$nul*}")
+  texts=("${(@)texts/(#m)[$mark1$mark2]##/ ${(l:24::0:)${MATCH//$mark1/0}//$mark2/1}}")
+  keys=("${(@)keys/(#m)*/${MATCH}00$nul$texts[++i]$nul$rows[i]}")
+  [[ $1 == reverse ]] && keys=("${(@O)keys}") || keys=("${(@o)keys}")
+  rows=("${(@)keys#*$nul*$nul}")
+  return 0
+fi
 keys=("${(@)keys/(#m)*/${MATCH}00$nul$rows[++i]}")
 [[ $1 == reverse ]] && keys=("${(@O)keys}") || keys=("${(@o)keys}")
 rows=("${(@)keys#*$nul}")

@@ -169,6 +169,7 @@ for k _v in "${(@ps:\2:)_ftb_compcap}"; do
       if [[ -L $filepath ]]; then
         fst=()
         zstat -L -A fst +link -- $filepath 2>/dev/null && dlink=$fst[1]
+        [[ $dlink == *[$'\x01'-$'\x1f'$'\x7f']* ]] && dlink=${(V)dlink}
         dsuf=@
       elif [[ -d $filepath ]]; then dsuf=/
       elif [[ -f $filepath ]]; then [[ -x $filepath ]] && dsuf='*'

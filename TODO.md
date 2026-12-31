@@ -86,14 +86,16 @@ same 88 and 27, none new; the items below came out of it.
   `lib/helpers/-ftb-preview.tpl`, and take the test of literal `{f}` placeholders. The run on the fork
   printed `desc: parameter not set` for the `{_FTB_INIT_}` binding with `NO_UNSET`.
   Done (nj.124): -ftb-preview.tpl runs in a function with zsh's own options and ends the preview without a row of fzf-tab's (not for ftb-info's pages, which pass /dev/null). Upstream's two tests.
-- [ ] **`fzftab.c`: what is left of upstream PR #625 (open).** (p3) [chore] (added 2026-12-31) Most of it is here already (the
+- [x] **`fzftab.c`: what is left of upstream PR #625 (open).** (p3) [chore] (added 2026-12-31) (done 2026-12-31 14:38) Most of it is here already (the
   `*.ext` index, colors of any length, `readlink`'s error, whole two-letter keys, `tw`/`ow`/`st`). Compare
   the rest when it merges: `ln=target` by exact comparison (`strpfx(mode_color[COL_LN], "target")` is also true
   for an empty `ln=`), and one allocation per row (`FTB_JOIN`). Its
   tests for UTF-8 extensions and rule priority are worth taking.
-- [ ] **Do the list's last passes in the C module (upstream PR #626, open, on top of #625).** (p3) [perf] (added 2026-12-31)
+  Done (nj.126): `ln=target` by exact comparison, and tests for a UTF-8 extension and an empty `ln=`. Not taken: one allocation per row (no gain measured). The PR is still open upstream.
+- [x] **Do the list's last passes in the C module (upstream PR #626, open, on top of #625).** (p3) [perf] (added 2026-12-31) (done 2026-12-31 14:38)
   Duplicates, `show-group brief`, the common prefix and the row width in one pass of the module (10,000 rows:
   315 -> 56 ms upstream). The fork's list has more passes than upstream's: measure where its time goes first.
+  Done (nj.126): measured first: the sort was most of the time, so that is what the module does now (`fzf-tab-sort-rows`; 10,000 rows with descriptions: 1460 -> 71 ms at a load of 20, the whole list 2.8 -> 0.8 s). The other passes are 60-430 ms each at that load, and stay in zsh.
 - [x] **Module build: only zsh's `Src` (upstream #618).** (p3) [chore] (added 2026-12-31) (done 2026-12-31 12:14) `-ftb-build-module` runs `make` on all of
   zsh, whose `Doc` step fails where `man`/`nroff` is missing; `make config.h config.modules` and
   `make -C Src all` are enough, and faster on a first build.
@@ -257,8 +259,9 @@ stopped a single match from completing (0.234.2).
 - [x] **`fzf-tab-debug` traces three functions.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 05:19) `fzf-tab.zsh:495` turns on `functions -t` for
   `-ftb-complete`, `_fzf-tab-apply` and `fzf-tab-complete`; most of the work has since moved to `lib/helpers/`. Trace
   those too, or take them as an argument.
-- [ ] **`$word` in the preview ends at a newline.** (p3) [bug] (added 2026-12-31) The dump is written and split by lines
+- [x] **`$word` in the preview ends at a newline.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 14:38) The dump is written and split by lines
   (`-ftb-fzf:151`, `-ftb-preview.tpl:2`). Separate the entries with `\36`, as `-ftb-list-save` does.
+  Done (nj.126): `\36` between the entries.
 
 ## Accepting and inserting
 
@@ -319,9 +322,10 @@ stopped a single match from completing (0.234.2).
   has `ln=target`; the module's path is safe, but a shell without a loadable module takes this one. Since
   nj.96. Fix: `${fmode[$p]}`; a test with such names, `[` and a backquote among them.
   Done (nj.121).
-- [ ] **A symlink target's control characters go into the row as they are.** (p3) [bug] (added 2026-12-31) A newline in the target
+- [x] **A symlink target's control characters go into the row as they are.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 14:38) A newline in the target
   makes two rows, an escape a color (reproduced, both paths). Show the target through `(V)`, and the same in
   `fzftab.c`.
+  Done (nj.126): through `(V)`, and `nicedupstring` in the module.
 
 ## Colors
 
@@ -340,9 +344,10 @@ stopped a single match from completing (0.234.2).
 
 - [x] **`bright-default` gives SGR 99, which is no color.** (p3) [bug] (added 2026-12-30) (done 2026-12-30 21:38) `lib/helpers/-ftb-color`
   computes it from `default`'s 39; `ftb-zstyles` accepts it too. Fix: reject it, as an unknown word.
-- [ ] **`list-colors ''` shows no colors without the module, the default ones with it.** (p3) [bug] (added 2026-12-31) zsh takes
+- [x] **`list-colors ''` shows no colors without the module, the default ones with it.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 14:38) zsh takes
   an empty string as its defaults, so the module is right (`-ftb-list-colors` empties the list). Add it to the
   test that compares both ways.
+  Done (nj.126): zsh's defaults both ways, with a test.
 
 ## C module
 
@@ -454,13 +459,15 @@ stopped a single match from completing (0.234.2).
   README has it) and `group-row-source-timeout .5`. Split at commas for the two styles that take them, and run the
   checker over the README's zsh blocks in a test.
   Done (nj.125): both taken; a test runs the checker over the README's zstyle statements (those alone: it runs the file it checks).
-- [ ] **`ftb-zstyles FILE` runs the file it checks.** (p2) [bug] (added 2026-12-31) It sources FILE with a recorder in place of
+- [x] **`ftb-zstyles FILE` runs the file it checks.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 14:38) It sources FILE with a recorder in place of
   `zstyle`, so anything else in it runs too: the README's examples cloned fzf-tab into `~/somewhere` and
   `~/.oh-my-zsh`, and one of them hung. Say so in the help and the README at least; better, an empty `PATH` and
   a temporary `HOME` for a FILE argument, or its zstyle statements alone.
-- [ ] **`ftb-zstyles` accepts values that do nothing.** (p3) [feature] (added 2026-12-31) `prefix-edit-delay nope`, `align-descriptions
+  Done (nj.126): no program is found by name, whatever FILE does to PATH, and it ends after `--wait` seconds. Redirections and programs with a full path still work: the help says that the rest of the file is run.
+- [x] **`ftb-zstyles` accepts values that do nothing.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 14:38) `prefix-edit-delay nope`, `align-descriptions
   maybe`, `fzf-max-height tall`, a `preview-plain` function that does not exist, `list-colors` as one `:` string
   or without `=`: all of kind `text`. Checks by name, as `placements` has.
+  Done (nj.126): checked by name.
 
 ## Performance
 
@@ -479,13 +486,15 @@ stopped a single match from completing (0.234.2).
   once and the list stays closed, as before. The test stub logs each `--version` (1 for two lists)
   and the notice's flag must be set in the shell (the old code fails there; under debug-command the
   old `-ftb-fzf` never read the version, so the count alone would not tell them apart).
-- [ ] **`-ftb-line-parts` runs on every Tab, and is quadratic in the words.** (p3) [perf] (added 2026-12-31) Also with neither
+- [x] **`-ftb-line-parts` runs on every Tab, and is quadratic in the words.** (p3) [perf] (added 2026-12-31) (done 2026-12-31 14:38) Also with neither
   `prefix-mode` nor `prefix-edit` set: 0.7 ms at 20 words, 147 ms at 2,000 (a glob-expanded `rm`). Call it only
   when one is set, and keep a running length in place of a copy of the line per word.
-- [ ] **Thousands of rows with one text, or of switch pairs, are slow.** (p3) [perf] (added 2026-12-31) Without the module: 5,000 equal
+  Done (nj.126): only with `prefix-mode word` or `prefix-edit`; 2,000 words 147 -> 13 ms.
+- [x] **Thousands of rows with one text, or of switch pairs, are slow.** (p3) [perf] (added 2026-12-31) (done 2026-12-31 14:38) Without the module: 5,000 equal
   texts take 6 s in the list (mostly the sort, which in a UTF-8 locale is slow on texts that differ only in
   `-ftb-mark-same`'s marks), 5,000 pairs 3.7 s in `-ftb-combine-switches` (at a load of 30). Low value until a
   completer does it.
+  Done (nj.126): the marks are sorted by their number (5,000 rows: 8.8 -> 1.1 s in zsh, 16 ms in the module). `-ftb-combine-switches` is linear, 0.4 ms a pair at that load: left as it is.
 
 ## Setup and ~/.shell's fzf-tab config
 
@@ -609,10 +618,11 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   `~/.shell` sets both placement keys, so turning `prefix-edit` on there breaks them. Fix: have the
   `become` print `ftb-place:toggle|cycle`, which no row can match; an integration test.
   Done (nj.123): the `become` bindings print ftb-place:toggle and ftb-place:cycle; an end-to-end test.
-- [ ] **A long `TMPPREFIX` keeps the popup from opening.** (p3) [bug] (added 2026-12-31) fzf's `--listen` socket goes under it, and
+- [x] **A long `TMPPREFIX` keeps the popup from opening.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 14:38) fzf's `--listen` socket goes under it, and
   past the system's limit (about 107 bytes) fzf exits (reproduced at 100 characters). Skip `--listen` and the resize
   hook when the path is too long. Also, the sweep of old files at `-ftb-fzf:22` does not match `sock-PID.sock`, so
   a killed shell's socket stays.
+  Done (nj.126): no `--listen` from 104 bytes on; the sweep takes sockets too.
 
 ## Widgets and options
 
@@ -623,7 +633,7 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   (added 2026-12-31) (done 2026-12-31 10:31) The prompt shows the prefix; the key at an empty query edits it, enter or the delay completes it again,
   Esc cancels, and closing the list puts the first line back.
 
-- [ ] **`min-candidates`: zsh's own completion for a short list.** (p3) [feature] (added 2026-12-31) Below N matches, no fzf: zsh
+- [~] **`min-candidates`: zsh's own completion for a short list.** (p3) [feature] (added 2026-12-31) Below N matches, no fzf: zsh
   lists or inserts them itself (upstream issue #96; the fork guille/fzf-tab has it in 8 lines, before the
   list is built into fzf). Default off. Decide what a second Tab does: zsh's menu, or fzf after all.
 - [x] **Symbols do not count when a list is sorted.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 11:28) `fzx git<Tab>`, group `module[:mode`:
@@ -635,20 +645,21 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
   `1 10 2 20` (verified; upstream issue #224), while `compadd -o numeric` works here since the fork reads it. Take the
   shell option as `-o numeric` for files, in both the zsh and module paths.
   Done (nj.125): files get `-o numeric`'s order with the option set.
-- [ ] **The `_match` completer finds nothing.** (p3) [bug] (added 2026-12-31) `completer _complete _match` and `tst *tab<Tab>`
+- [x] **The `_match` completer finds nothing.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 14:38) `completer _complete _match` and `tst *tab<Tab>`
   with a match `aloxaf/fzf-tab`: the line stays, no list (verified; upstream issue #155). Look at how
   `_match` sets `compstate[pattern_match]` and at the prefix the capture restores.
-- [ ] **No trailing space after an accepted match, by zstyle.** (p3) [feature] (added 2026-12-31) Upstream issue #521 (for
+  Done (nj.126): such a match is inserted with `-U`, as `_approximate`'s are.
+- [~] **No trailing space after an accepted match, by zstyle.** (p3) [feature] (added 2026-12-31) Upstream issue #521 (for
   zsh-abbr's abbreviations): `accept-suffix no`, by context, which would pass `-S ''` in the apply. A key for one
   pick may be the better form; decide first.
-- [ ] **Turn the preview off by completion tag.** (p3) [feature] (added 2026-12-31) `_describe` and bashcompinit completions leave
+- [~] **Turn the preview off by completion tag.** (p3) [feature] (added 2026-12-31) `_describe` and bashcompinit completions leave
   the context's last field empty, so `:fzf-tab:complete:*:options` never matches them. The fork
   jeremysoftbeard/fzf-tab adds `fzf-preview-disabled-tags` (patterns, `untagged` for none), used only when
   every group's tag is in it. Compare with this fork's preview hiding, which already skips repeats of the row.
-- [ ] **`/` on a lone directory completes on through it.** (p3) [feature] (added 2026-12-31) Upstream issue #304, and a comment on
+- [~] **`/` on a lone directory completes on through it.** (p3) [feature] (added 2026-12-31) Upstream issue #304, and a comment on
   #596: with one entry per level the continuous trigger inserts several levels and lands in a file. A
   zstyle to open the list for a lone match in a round the trigger started, so each level is seen.
-- [ ] **zellij: a floating pane for the list.** (p3) [feature] (added 2026-12-31) Upstream issue #450; `scripts/ftb-tmux-popup`
+- [~] **zellij: a floating pane for the list.** (p3) [feature] (added 2026-12-31) Upstream issue #450; `scripts/ftb-tmux-popup`
   would need a second backend. Only worth it if zellij is used here: drop it otherwise.
 - [x] **`prefix-mode word` acts where fzf-tab does not, and the typed word is lost.** (p1) [bug] (added 2026-12-31) (done 2026-12-31 11:21)
   `fzf-tab.zsh:247` does not look at `IN_FZF_TAB` or `disabled-on`: with `disabled-on any`, `ls no<Tab>` leaves
@@ -672,14 +683,16 @@ Spans three projects: fzf-tab (keys, popup, groups), `~/.shell` (`fzf-tab-colors
 - [x] **`print-query ''` makes every pick insert nothing.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 12:37) The key line is empty for Enter, so it equals
   the empty style (`fzf-tab.zsh:423`, reproduced). Take `''` as off, and say so in the README.
   Done (nj.125): '' is no key.
-- [ ] **Stacked switches in word mode: an empty list.** (p3) [bug] (added 2026-12-31) `tz -xz<Tab>` (`_arguments -s`) shows 0 of 4,
+- [x] **Stacked switches in word mode: an empty list.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 14:38) `tz -xz<Tab>` (`_arguments -s`) shows 0 of 4,
   where the default mode offers what may follow (reproduced). Either complete the whole word when no row matches
   the query (a second round, which covers the dotfiles too), or keep a single-dash word whole (then `-name` switches
   lose word mode).
-- [ ] **`prefix-edit` takes over the user's `enter` and `esc` bindings.** (p3) [bug] (added 2026-12-31) Its binds come last
+  Done (nj.126): a second round on the whole word when no row has the query; the first list again when that finds nothing.
+- [x] **`prefix-edit` takes over the user's `enter` and `esc` bindings.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 14:38) Its binds come last
   (`-ftb-prefix-edit:26`): with `fzf-bindings esc:clear-query` Esc closes the list (reproduced). Run the user's
   action when not editing, or document it.
-- [ ] **A key that keeps the edited prefix and closes.** (p3) [feature] (added 2026-12-31) Closing with nothing picked always puts the
+  Done (nj.126): the user's action (from `fzf-bindings` or `fzf-flags`) runs when the prefix is not edited.
+- [~] **A key that keeps the edited prefix and closes.** (p3) [feature] (added 2026-12-31) Closing with nothing picked always puts the
   old line back; Alt-Enter while editing could leave the edited one.
-- [ ] **A key that switches `prefix-mode` for the open list.** (p3) [feature] (added 2026-12-31) Between all of the command's
+- [~] **A key that switches `prefix-mode` for the open list.** (p3) [feature] (added 2026-12-31) Between all of the command's
   candidates and those of the typed word.

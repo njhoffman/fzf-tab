@@ -2,15 +2,16 @@
 # ftb-prefix-edit PID DIR EVENT [KEY]: for prefix-edit's bindings (-ftb-prefix-edit): prints the fzf actions for
 #   start   the list opened: the prefix after the prompt, or edit mode
 #   key     prefix-edit-key: edit mode, when the query is empty. A key that edits text (KEY) does that otherwise, in edit mode too
-#   enter   editing: back to filtering, or, when the prefix changed, closes for new completions. Else picks
-#   esc     editing: back to filtering, the prefix as it was. Else closes
+#   enter   editing: back to filtering, or, when the prefix changed, closes for new completions. Else picks, or what
+#           fzf-bindings has it do
+#   esc     editing: back to filtering, the prefix as it was. Else closes, or what fzf-bindings has it do
 #   timer   editing: closes for new completions when the prefix changed, which open in edit mode again
 # prefix-editing.PID is there in edit mode; it has the query to go back to.
 
 setopt extended_glob
 zmodload -F zsh/files b:zf_rm
 local pid=$1 dir=$2 event=$3 key=${4-} state=$2/prefix-editing.$1 e=$'\e'
-local pe_shown pe_cmd pe_from pe_query pe_names pe_hook pe_enter pe_columns
+local pe_shown pe_cmd pe_from pe_query pe_names pe_hook pe_enter pe_columns pe_do_enter pe_do_esc
 . $dir/prefix-edit.$pid || return
 
 # act NAME TEXT: NAME with TEXT as its argument, between two characters TEXT does not have
@@ -68,7 +69,7 @@ case $event in
     print -r -- "$REPLY+change-query:$pe_shown" ;;
   (enter)
     if [[ ! -e $state ]]; then
-      (( pe_enter )) && print "print(ftb-key:$pe_enter)+accept" || print accept
+      (( pe_enter )) && print "print(ftb-key:$pe_enter)+accept" || print -r -- "${pe_do_enter:-accept}"
     elif [[ $FZF_QUERY == "$pe_cmd" ]]; then
       filter_mode "$pe_query"
     elif [[ $FZF_QUERY == "$pe_from" ]]; then
@@ -77,7 +78,7 @@ case $event in
       print "print(ftb-prefix:filter)+accept"
     fi ;;
   (esc)
-    [[ -e $state ]] && filter_mode "$(<$state)" || print abort ;;
+    [[ -e $state ]] && filter_mode "$(<$state)" || print -r -- "${pe_do_esc:-abort}" ;;
   (timer)
     [[ -e $state && $FZF_QUERY != ("$pe_cmd"|"$pe_from") ]] && print "print(ftb-prefix:edit)+accept" ;;
 esac

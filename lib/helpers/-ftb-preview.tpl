@@ -9,7 +9,7 @@ typeset -ga _ftb_compcap _ftb_groups
   emulate -L zsh
   local file=$1 compcap_file=__FTB_COMPCAP__ groups_file=__FTB_GROUPS__ rowmap_file=__FTB_ROWMAP__
   local bs=$'\2' nul=$'\0' gid= cap= row= rest
-  _ftb_compcap=("${(@f)mapfile[$compcap_file]}")
+  _ftb_compcap=("${(@ps:\36:)mapfile[$compcap_file]}")
   _ftb_groups=("${(@f)mapfile[$groups_file]}")
   [[ -r $file ]] && row="$(<$file)"
   [[ $row == *$nul*$nul* || $file == /dev/null ]] || exit 0

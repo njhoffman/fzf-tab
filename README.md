@@ -165,7 +165,7 @@ them into `~/.local/bin`, with their completions and man pages; `just uninstall`
   it honors `FZF_DEFAULT_OPTS`.
 - `ftb-zstyles`: checks the `:fzf-tab:` and `:completion:` zstyles a fresh shell sets, and prints the
   file and line of unknown styles, wrong values, invalid patterns, contexts that match nothing and
-  assignments that a later one replaces. `ftb-zstyles FILE` checks one file, `zstyle -L |
+  assignments that a later one replaces. `ftb-zstyles FILE` checks one file (it sources it, with every program it calls by name left out), `zstyle -L |
   ftb-zstyles -` the current shell. It exits 1 on errors, with `--strict` on warnings too.
 
 `man fzf-tab` lists the scripts, commands and every zstyle.

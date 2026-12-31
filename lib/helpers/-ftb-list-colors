@@ -62,7 +62,6 @@ lc_found=("${(@M)lc_entries:#[[:alpha:]][[:alpha:]]=*}")
 lc_keys=("${(@)lc_found%%=*}") lc_vals=("${(@)lc_found#*=}")
 modecolors=()
 (( $#lc_keys )) && modecolors=("${(@)lc_keys:^lc_vals}")
-(( $#namecolors == 0 && $#modecolors == 0 )) && list_colors=()
 # the type colors list-colors leaves out: zsh's own list (complist) and the C module color them
 # with complist's defaults (a directory 1;31 when there is no di=)
 if (( $#list_colors )); then

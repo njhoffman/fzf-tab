@@ -7,6 +7,28 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.126] - 2026-12-31
+
+### Added
+
+- `ftb-zstyles` reports values that would do nothing: `prefix-edit-delay`, `align-descriptions` and `fzf-max-height` with a wrong value, `preview-plain` and `list-cache` with a function that is not there, `list-colors` as one string or without a color.
+
+### Changed
+
+- The C module sorts the list (`fzf-tab-sort-rows`): 10,000 rows in 70 ms where it took over a second. It is rebuilt by itself, for the next shell.
+- `ftb-zstyles FILE` no longer runs the programs FILE calls by name, and stops after `--wait` seconds.
+- With `prefix-mode word`, a word that no match has is completed whole: stacked switches (`tar -xz`) list what may follow them.
+- Lines of thousands of words (`rm *` expanded) no longer slow every Tab; thousands of rows with one text no longer take seconds.
+
+### Fixed
+
+- The `_match` completer (`*tab`) inserts its match (upstream #155).
+- `prefix-edit` leaves your own `enter` and `esc` bindings alone while the prefix is not being edited.
+- A word with a newline is whole in the preview's `$word`.
+- Control characters in a symlink's target are shown as such; a newline made two rows.
+- `list-colors ''` means zsh's default colors without the C module too, and an empty `ln=` no longer counts as `ln=target` with it.
+- A long `TMPPREFIX` no longer keeps the popup from opening; sockets left by killed shells are removed.
+
 ## [1.3.0+nj.125] - 2026-12-31
 
 ### Fixed

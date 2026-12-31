@@ -11,8 +11,8 @@ local nul=$'\0' stx=$'\2' soh=$'\1' etx=$'\3' zero=$'\xe2\x80\x8c' one=$'\xe2\x8
 (( $#zero == 1 && $#_ftb_compcap > 1 )) || return 0
 
 local -a at=()
-local -A count=() marks=()
-local -i i=0
+local -A count=() marks=() first=()
+local -i i=0 j
 # at: the places of the entries whose group and text are there more than once, with whole-list
 # expansions (a command word's list has thousands of rows, and an alias often has its command's text;
 # in a function of its own, whose heap goes when it returns: the loop below is slow with it)
@@ -38,12 +38,17 @@ for i in $at; do
   text=${entry%%$stx*}
   [[ $entry == *${nul}group${nul}<->${nul}* ]] && g=${${entry##*${nul}group${nul}}%%${nul}*}
   key=$g$soh$text
-  if (( $+functions[-ftb-insertion] )); then
+  word=${entry##*${nul}word$nul}
+  # (what goes around the word tells only two of the same word apart)
+  if (( ! $+first[$key$soh$word] )); then
+    first[$key$soh$word]=$i
+  elif (( $+functions[-ftb-insertion] )); then
+    if (( j = first[$key$soh$word] )); then
+      -ftb-insertion "$_ftb_compcap[j]"
+      marks[$key$soh$word$nul$REPLY]=$marks[$key$soh$word] first[$key$soh$word]=0
+    fi
     -ftb-insertion "$entry"
-    word=$REPLY
-  else
-    # (a shell from before it)
-    word=${entry##*${nul}word$nul}
+    word+=$nul$REPLY
   fi
   if (( ! $+marks[$key$soh$word] )); then
     mark=

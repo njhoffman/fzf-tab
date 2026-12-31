@@ -25,6 +25,48 @@ done
 names+=(${placement_toggle:+"$placement_toggle"} ${placement_cycle:+"$placement_cycle"})
 edit_binds+=(--bind="enter:transform($run enter)" --bind="esc:transform($run esc)")
 
+# what the user's own bindings have these two do, which is done when the prefix is not being edited
+local do_enter= do_esc=
+() {
+  setopt localoptions extended_glob
+  local -a sets=("$binds") names
+  local rest act close part word default
+  local -i w
+  for (( w = 1; w <= $#fzf_flags; w++ )); do
+    [[ $fzf_flags[w] == --bind=* ]] && sets+=("${fzf_flags[w]#--bind=}")
+    [[ $fzf_flags[w] == --bind ]] && sets+=("${fzf_flags[++w]-}")
+  done
+  for rest in "${(@)sets}"; do
+    # KEY[,KEY]:ACTION[+ACTION][,...]; an action's argument is in brackets, between two of a character, or all
+    # that follows a colon
+    while [[ $rest == *:* ]]; do
+      names=(${(s:,:)${rest%%:*}}) rest=${rest#*:} act=
+      while [[ -n $rest && $rest != ,* ]]; do
+        word=${(M)rest##+#[[:alnum:]_-]#}
+        rest=${rest[$#word+1,-1]} act+=$word
+        [[ $rest == ([,+]*|) ]] && continue
+        close=$rest[1]
+        case $close in
+          (:) act+=$rest rest=; break ;;
+          (\() close=\) ;;
+          (\[) close=\] ;;
+          (\{) close=\} ;;
+          (\<) close=\> ;;
+        esac
+        part=$rest[1]${rest[2,-1]%%$close([,+]*|)}$close
+        act+=$part rest=${rest[$#part+1,-1]}
+      done
+      rest=${rest#,}
+      for word in $names; do
+        case $word in
+          (enter|return|ctrl-m) [[ $act == +* ]] && do_enter=${do_enter:-accept}$act || do_enter=$act ;;
+          (esc) [[ $act == +* ]] && do_esc=${do_esc:-abort}$act || do_esc=$act ;;
+        esac
+      done
+    done
+  done
+}
+
 # the key: Backspace is fzf's backward-eof event (a query that is empty already), which costs nothing at the
 # other presses; any other key asks the script
 -ftb-zstyle -s prefix-edit-key ekey || ekey=backspace
@@ -54,6 +96,7 @@ edit_binds+=(--bind="start:+transform($run start)")
 local shown=$_ftb_line_cmd
 [[ -n $_ftb_line_rest && ${(L)_ftb_query} == ${(L)${(Q)_ftb_line_rest}}* ]] && shown=${shown[1,$#shown-$#_ftb_line_rest]}
 print -r -- "pe_shown=${(qq)shown} pe_cmd=${(qq)_ftb_line_cmd} pe_from=${(qq)_ftb_line_from} pe_query=${(qq)_ftb_query}
+pe_do_enter=${(qq)do_enter} pe_do_esc=${(qq)do_esc}
 pe_names=${(qq)${(j:,:)names}} pe_hook=$hook pe_enter=$enter_key pe_columns=$COLUMNS" > $tmp_dir/prefix-edit.$$
 if [[ $_ftb_edit == edit ]]; then
   print -r -- $_ftb_query > $tmp_dir/prefix-editing.$$

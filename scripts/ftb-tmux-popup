@@ -238,7 +238,10 @@ fi
 # The hook goes by the window's id: a pane that closed with the list open could not take it off again. And it takes
 # itself off once its file is gone, for a shell that was killed before it could
 local sock=$tmp_dir/sock-$$.sock hook= resized=$tmp_dir/resized-$$ window=
-if [[ $placement == (popup|float)* && -n $commands[curl] ]] && -ftb-fzf-version 0.66; then
+# (a socket's path has a limit, 104 bytes on macOS and 108 on Linux: with a longer one fzf would exit)
+local -i sock_length
+() { setopt localoptions no_multibyte; sock_length=$#sock }
+if [[ $placement == (popup|float)* && -n $commands[curl] ]] && (( sock_length < 104 )) && -ftb-fzf-version 0.66; then
   fzf_opts+=(--listen=$sock)
   hook="window-resized[$(( $$ % 1000000 ))]"
   window=$(command tmux display-message -p -t $TMUX_PANE '#{window_id}' 2>/dev/null)

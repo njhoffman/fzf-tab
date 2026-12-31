@@ -26,6 +26,8 @@ if (( (lstat[3] & 0170000) == 0120000 )); then
   else
     REPLY=${modecolors[or]-}
   fi
+  # (a control character in it as ^X)
+  [[ $lstat[14] == *[$'\x01'-$'\x1f'$'\x7f']* ]] && lstat[14]=${(V)lstat[14]}
   dlink=$'\033['$REPLY'm'$lstat[14]$'\033[0m'
 else
   -ftb-file-color $lstat[3] $1

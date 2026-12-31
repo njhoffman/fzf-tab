@@ -33,13 +33,13 @@ typeset -ga commands_=(
   'completion zsh|bash' 'Print the completion for a shell'
 )
 typeset -ga arguments=(
-  'FILE ...' 'Source these files in a bare zsh instead of starting your shell'
+  'FILE ...' 'Source these files in a bare zsh instead of starting your shell. Programs they call by name are not run (a value one prints is empty); the rest of the file is'
   '-' "Read the output of zstyle -L (the current shell's styles: no places, and nothing replaced or invalid is seen)"
 )
 # (SHORT LONG VALUE DESCRIPTION)
 typeset -ga switches=(
   -s --strict '' 'Exit 1 for warnings too'
-  -w --wait SECONDS 'The longest the fresh shell may take to load (default: 30)'
+  -w --wait SECONDS 'The longest the fresh shell, or a FILE, may take to load (default: 30)'
   -h --help '' 'This help'
   -V --version '' 'The version'
 )
@@ -239,6 +239,32 @@ precmd_functions+=(__ftbz_prompt)' > $tmp/.zshenv
   fi
 }
 
+# source_file FILE: with no command found by its name, whatever the file does to PATH (a PATH of its own hides the
+# real one, which is empty): it is there to be read, and can have a git clone in it, or a program that never ends
+source_file() {
+  zmodload zsh/zselect zsh/datetime
+  local -F start=$EPOCHREALTIME
+  local -i pid timeout=0
+  local -a said
+  ZDOTDIR=$tmp ${commands[zsh]:-zsh} -fc '. "$1"; path=(); builtin hash -r
+    command_not_found_handler() { return 127 }
+    () { local -h PATH= path; path=(); . "$1" } "$2"' ftb-zstyles $tmp/recorder $1 </dev/null >/dev/null 2>$tmp/err &
+  pid=$!
+  while kill -0 $pid 2>/dev/null; do
+    (( EPOCHREALTIME - start > max_wait )) && { timeout=1; kill -KILL $pid 2>/dev/null; break }
+    zselect -t 2
+  done
+  wait $pid 2>/dev/null && return
+  if (( timeout )); then
+    print -ru2 -- "ftb-zstyles: $1 did not finish in $max_wait s (--wait)"
+    exit 2
+  fi
+  said=("${(@f)$(<$tmp/err)}")
+  said=("${(@)said:#(|*command not found*)}")
+  (( $#said )) && print -ru2 -- "ftb-zstyles: sourcing $1: $said[1]"
+  return 0
+}
+
 typeset -ga places=() stats=() entries=()   # per assignment: FILE:LINE, status, quoted words
 add_live() { # add_live TEXT: zstyle -L's commands (they can span lines), those not recorded
   local -a cmd=() words=("${(@z)1}")
@@ -270,8 +296,7 @@ elif [[ $files[1] == - ]]; then
   add_live "$(command cat)"
 else
   for f in $files; do
-    ZDOTDIR=$tmp ${commands[zsh]:-zsh} -fc '. "$1"; . "$2"' ftb-zstyles $tmp/recorder $f </dev/null >/dev/null 2>$tmp/err ||
-      { [[ -s $tmp/err ]] && print -ru2 -- "ftb-zstyles: sourcing $f: ${"$(<$tmp/err)"%%$'\n'*}" }
+    source_file $f
   done
   read_record
 fi
@@ -355,7 +380,7 @@ one_of() { # one_of WORD VALUES
   done
   return 1
 }
-allowed() { REPLY=${${${1//BOOL/yes no}//NUM/a number}// /, } }
+allowed() { REPLY=${${${1// /, }//BOOL/yes, no}//NUM/a number} }
 
 check_words() { # check_words SEVERITY KIND VALUES VALUE ...: kinds both specs have
   local sev=$1 kind=$2 vals=$3 v REPLY
@@ -415,6 +440,17 @@ check_fzf_tab() { # check_fzf_tab STYLE VALUE ...
         report warning "${(qq)v} is no command on PATH"
       return ;;
     file-icon-command|debug-command) return ;;
+    prefix-edit-delay)
+      (( $# == 1 )) && one_of "$1" 'no false off 0 NUM' || report error "${(qq)*} is no number of milliseconds, nor no"
+      return ;;
+    align-descriptions) check_words error one 'BOOL NUM' "$@"; return ;;
+    fzf-max-height)
+      [[ $# == 1 && $1 == <1->(|%) ]] || report error "${(qq)*} is no number of lines, nor a part of the terminal (80%)"
+      return ;;
+    preview-plain|list-cache)
+      [[ -r $tmp/functions ]] && ! command grep -qxF -- "${(q)1} () {" $tmp/functions &&
+        report warning "no function ${(qq)1} is loaded"
+      return ;;
   esac
   case $kind in
     bool|one|any) check_words error $kind "$vals" "$@" ;;
@@ -448,6 +484,17 @@ check_fzf_tab() { # check_fzf_tab STYLE VALUE ...
       [[ $name == group-order ]] && for v in "$@"; do bad_pattern $v && report error "${(qq)v} is no valid pattern"; done ;;
   esac
   return 0
+}
+
+check_list_colors() { # check_list_colors VALUE ...: an entry a value, each with its color ('': the defaults)
+  local v
+  if (( $# == 1 )) && [[ $1 == *=*:*=* && -z ${${(@s.:.)1}:#*=*} ]]; then
+    report warning "is one value with several entries: zsh takes one entry a value (\${(s.:.)LS_COLORS})"
+    return
+  fi
+  for v in "$@"; do
+    [[ -z $v || $v == *=* ]] || report warning "${(qq)v} has no =COLOR"
+  done
 }
 
 check_context() { # check_context PATTERN: fields in the wrong place, or too few without a wildcard
@@ -533,6 +580,7 @@ for (( i = 1; i <= $#entries; i++ )); do
   if [[ $w[1] == :fzf-tab* ]]; then
     check_fzf_tab "${(@)w[2,-1]}"
   else
+    [[ $w[2] == list-colors ]] && check_list_colors "${(@)w[3,-1]}"
     [[ ${comp_kind[$w[2]]:--} == - ]] || check_words warning $comp_kind[$w[2]] "$comp_values[$w[2]]" "${(@)w[3,-1]}"
     case $w[2] in
       completer|group-order) repeated "${(@)w[3,-1]}" ;;

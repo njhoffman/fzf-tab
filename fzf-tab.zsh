@@ -103,6 +103,11 @@ builtin unalias -m '[^+]*'
     fi
   fi
 
+  # _match, or glob_complete: the typed word is a pattern (*tab), which the match does not start with (upstream #155)
+  if [[ -n $compstate[pattern_match] && $PREFIX$SUFFIX == *[\*\?\[\(\<]* ]] && (( ! ${_opts[(I)-U]} )); then
+    _opts+=(-U)
+  fi
+
   for key in $_ftb_compcap_keys; do
     # (P)key fetches the value of the variable named by $key.
     # Since we declared 'local PREFIX' above, this fetches the sanitized version of PREFIX.
@@ -243,6 +248,8 @@ builtin unalias -m '[^+]*'
   local -i i starts=0
   local -a kv
   [[ $typed != "$unamb"* ]] || return 1
+  # (a pattern, *tab: what its matches have in common can be less than it says)
+  [[ $PREFIX$SUFFIX == *((#s)|[^\\])[\*\?\[]* && -n ${_ftb_compcap[(r)*$'\0'args$'\0'(|*$'\1')-U($'\1'|$'\0')*]} ]] && return 1
   for entry in "${_ftb_compcap[@]}"; do
     # entry: dscr \2 < \0 > \0 key \0 value ... word \0 WORD: the keys are
     # at the odd indices from 3, the word is the last pair
@@ -274,6 +281,18 @@ builtin unalias -m '[^+]*'
   fi
 }
 
+# -ftb-query-hits QUERY: whether a row has QUERY's characters in order, as fzf finds them (in any case, unless one
+# is upper case)
+-ftb-query-hits() {
+  emulate -L zsh -o extended_glob
+  local pat
+  local -a chars=("${(@s::)1}")
+  pat="*${(j:*:)${(@b)chars}}*"
+  [[ $1 == *[[:upper:]]* ]] || pat="(#i)$pat"
+  local -a texts=("${(@)_ftb_compcap%%$'\2'*}")
+  [[ -n ${texts[(r)${~pat}]} ]]
+}
+
 -ftb-complete() {
   setopt localoptions no_posix_strings # (for $'\0')
   local -Ua _ftb_groups
@@ -301,14 +320,14 @@ builtin unalias -m '[^+]*'
   # (PREFIX and words are set here: zsh puts them back when a function that changed them returns)
   local prefix_mode= saved_prefix=$PREFIX saved_word=${words[CURRENT]-}
   local saved_insert=${compstate[insert]-} saved_list=${compstate[list]-}
-  local -i word_mode=0
+  local -i word_mode=0 line_parts=0
   # (a cached list has its own)
   (( _ftb_list_cached )) || { [[ $compstate[context] == command ]] && _ftb_curcontext="complete:${words[1]:t}:" || _ftb_curcontext="complete:-$compstate[context]-:" }
   if (( IN_FZF_TAB )); then
     (( $+functions[-ftb-line-parts] )) || autoload -Uz -- -ftb-line-parts
-    -ftb-line-parts
     # (disabled-on for one argument only shows in compadd, see there)
     -ftb-zstyle -m disabled-on any || -ftb-zstyle -s prefix-mode prefix_mode
+    [[ $prefix_mode == word || -n $_ftb_edit ]] && line_parts=1 && -ftb-line-parts
   fi
   if [[ $prefix_mode == word && -n $_ftb_line_rest && -z $SUFFIX && $PREFIX != "$_ftb_line_keep" ]] &&
      [[ $compstate[context] != command || $CURRENT -gt 1 ]] && (( ! _ftb_list_cached )); then
@@ -331,8 +350,18 @@ builtin unalias -m '[^+]*'
     COLUMNS=500 _ftb__main_complete "$@"
   } "$@" || ret=$?
   (( $+builtins[fzf-tab-compcap-generate] )) && fzf-tab-compcap-generate -o
-  # disabled-on met in word mode: the whole word after all
+  # word mode where disabled-on was met, or no match has what was typed (stacked switches, tar -xz: what may
+  # follow them is offered for the whole word only): the whole word after all
+  local -i again=0 first_ret=$ret
+  local -a first_compcap first_groups first_splits
+  local -A first_order
   if (( word_mode < 0 )); then
+    again=1
+  elif (( word_mode )) && ! -ftb-query-hits "${(Q)_ftb_line_rest}"; then
+    again=2 first_compcap=("${(@)_ftb_compcap}") first_groups=("${(@)_ftb_groups}") first_splits=("${(@)_ftb_splits}")
+    first_order=("${(@kv)_ftb_group_order}")
+  fi
+  if (( again )); then
     word_mode=0 ret=0 PREFIX=$saved_prefix words[CURRENT]=$saved_word _ftb_line_from=$_ftb_line_cmd
     _ftb_compcap=() _ftb_groups=() _ftb_group_order=() _ftb_splits=()
     # (a round without matches leaves these set for its warning, the warnings tag's format)
@@ -343,6 +372,13 @@ builtin unalias -m '[^+]*'
       COLUMNS=500 _ftb__main_complete "$@"
     } "$@" || ret=$?
     (( $+builtins[fzf-tab-compcap-generate] )) && fzf-tab-compcap-generate -o
+    # (nothing either: the first list, for its query to be changed)
+    if (( again == 2 && ! $#_ftb_compcap && $#first_compcap )); then
+      word_mode=1 ret=$first_ret
+      _ftb_compcap=("${(@)first_compcap}") _ftb_groups=("${(@)first_groups}") _ftb_splits=("${(@)first_splits}")
+      _ftb_group_order=("${(@kv)first_order}")
+      _ftb_line_from=${_ftb_line_cmd[1,$#_ftb_line_cmd-$#saved_prefix]}$_ftb_line_keep
+    fi
   fi
   fi
 
@@ -440,6 +476,11 @@ builtin unalias -m '[^+]*'
       fi
       ;;
     *)
+      # (prefix-edit's parts of the line: only for a list that opens with it)
+      if (( ! line_parts && $+functions[-ftb-line-parts] )) && -ftb-zstyle -t prefix-edit; then
+        -ftb-line-parts
+        _ftb_line_from=$_ftb_line_cmd
+      fi
       if (( word_mode )); then
         _ftb_query=${(Q)_ftb_line_rest}
       elif (( $#_ftb_compcap )); then
@@ -1086,7 +1127,7 @@ typeset -ga _ftb_group_colors=(
   # A module built for another zsh is not even tried: zsh does not check, and could crash on it. One
   # older than its source still works, its version being the one needed. Out of date either way, it is
   # rebuilt (-ftb-module-rebuild); meanwhile the pure-zsh code does the work of one not loaded
-  typeset -g _ftb_module_version=0.2.3
+  typeset -g _ftb_module_version=0.2.4
   local -a module=($FZF_TAB_HOME/modules/Src/aloxaf/fzftab.(so|bundle)(N))
   if [[ ${FZF_TAB_NO_MODULE:-0} != 1 ]] && (( $#module )); then
     local built=
