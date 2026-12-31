@@ -3647,7 +3647,10 @@
 
   # each group in the order its completer gave: -V and -o nosort as it came, -o numeric and reverse; the sort style
   # for a tag comes that way too, and one without a tag is for the groups with none of their own
-  comptesteval '_tst() { local expl; compadd -X vgroup -J vv -V vv v2 v1; compadd -X ngroup -J nn -o numeric n10 n9; compadd -X rgroup -J rr -oreverse r1 r2; _wanted tagged expl tagged compadd t2 t1; compadd -X plain -J pp p10 p9 }'
+  # (compadd's -o takes an order from zsh 5.8 on: before, "numeric" is a match like the others)
+  local numeric='-J nn -o numeric n10 n9' reverse='-J rr -oreverse r1 r2'
+  [[ $ZSH_VERSION == 5.<0-7>(|.*) ]] && numeric='-V nn n9 n10' reverse='-V rr r2 r1'
+  comptesteval '_tst() { local expl; compadd -X vgroup -J vv -V vv v2 v1; compadd -X ngroup '$numeric'; compadd -X rgroup '$reverse'; _wanted tagged expl tagged compadd t2 t1; compadd -X plain -J pp p10 p9 }'
   comptesteval "zstyle ':completion:*:tagged' sort false; zstyle ':fzf-tab:*' group-order vgroup ngroup rgroup tagged plain"
   comptest $'tst \t' | grep '^C'
   comptesteval "zstyle ':completion:*:*:tst:*' sort numeric"

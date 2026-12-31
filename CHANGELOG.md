@@ -7,6 +7,12 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.117] - 2026-12-31
+
+### Fixed
+
+- The test for each group's order passes on zsh before 5.8, whose `compadd -o` takes no order.
+
 ## [1.3.0+nj.116] - 2026-12-31
 
 ### Fixed
