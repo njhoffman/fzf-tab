@@ -30,12 +30,17 @@ Guidance for Claude Code in this repository: `njhoffman/fzf-tab`, a fork of
 
 - `fzf-tab.zsh`: the widget (`fzf-tab-complete`), completion capture (`-ftb-complete`), apply.
 - `lib/-ftb-fzf`: builds the fzf command line (bindings, `--expect` keys, preview from
-  `lib/-ftb-preview.tpl`); `lib/ftb-fzf`: the fork's fzf wrapper; `lib/ftb-tmux-popup`: the tmux
-  popup command; `lib/ftb-switch-group`: group switching (`active-group-style`).
+  `lib/-ftb-preview.tpl`); `lib/ftb-switch-group`: group switching
+  (`active-group-style`).
+- `scripts/`: the public commands, which `just install` links into `~/.local/bin`: `ftb-fzf` (the
+  fork's fzf wrapper), `ftb-tmux-popup` (the tmux popup), both also autoloaded functions, and
+  `ftb-zstyles` (the zstyle checker: `lib/zstyles.tsv` and, for `:completion:`, `lib/compstyles.tsv`).
+- `man/`: `fzf-tab.7` is written by `just man` from `fzf-tab.7.in` and `lib/zstyles.tsv`. A new zstyle
+  needs a `@NAME` line in the `.in`; a test fails when the page is out of date.
 - `modules/`: the optional C module (`build-fzf-tab-module`).
 - `README` (not tracked, `.gitignore`): the man page zinit's z-a-man annex generates from
   `README.md`. The fork's zstyles are documented in README.md's "Fork additions".
-- `ftb-fzf` and `ftb-tmux-popup` are autoloaded functions: call them by name, never by path, or
+- In fzf-tab's own code, call `ftb-fzf` and `ftb-tmux-popup` by name, never by path, or
   they run as a separate zsh without the completing shell's zstyles.
 
 ## Upstream

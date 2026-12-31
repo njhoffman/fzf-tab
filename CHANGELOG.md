@@ -7,6 +7,28 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.98] - 2026-12-30
+
+### Added
+
+- `ftb-zstyles` checks the `:fzf-tab:` and `:completion:` zstyles a fresh shell sets: unknown styles,
+  wrong values, invalid patterns, contexts that match nothing, and assignments that a later one
+  replaces, each with its file and line. It also checks single files, or `zstyle -L` on stdin.
+- `ftb-tmux-popup` with nothing piped in lists the files under the directory, as `fzf` does.
+- `man fzf-tab`: the scripts, commands, contexts, preview variables and every zstyle.
+- `just install` links `ftb-fzf`, `ftb-tmux-popup` and `ftb-zstyles` into `~/.local/bin`, with
+  completions and man pages. `just uninstall` removes them.
+
+### Changed
+
+- The public scripts are in `scripts/`, not `lib/`. A path to `lib/ftb-tmux-popup` or `lib/ftb-fzf`
+  needs changing; their names as functions are the same.
+- `ftb-tmux-popup` outside fzf-tab follows `FZF_DEFAULT_OPTS`, unless `use-fzf-default-opts` is no.
+
+### Fixed
+
+- `ftb-tmux-popup` runs as a command, not only as a function of a shell with fzf-tab.
+
 ## [1.3.0+nj.97] - 2026-12-30
 
 ### Fixed

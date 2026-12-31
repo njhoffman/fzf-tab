@@ -27,7 +27,7 @@ test-module:
 lint:
     #!/usr/bin/env zsh
     set -e -o extended_glob
-    for f in fzf-tab.zsh fzf-tab.plugin.zsh lib/^(*.tpl|*.tsv)(.) test/{select,select-once,ztst.zsh,runtests.zsh}; do
+    for f in fzf-tab.zsh fzf-tab.plugin.zsh lib/^(*.tpl|*.tsv)(.) scripts/*(.) test/{select,select-once,ztst.zsh,runtests.zsh}; do
       zsh -n $f || { print -u2 "syntax: $f"; exit 1 }
     done
     sh -n test/popup-tmux
@@ -40,3 +40,48 @@ build-module:
 # The fork's version: VERSION and what git describe reports.
 version:
     @echo "VERSION $(cat VERSION), git $(git describe --tags 2>/dev/null || echo unknown)"
+
+# Check the zstyles a new shell sets (scripts/ftb-zstyles; FILE ... checks only those files).
+zstyles *ARGS:
+    ./scripts/ftb-zstyles {{ ARGS }}
+
+# Write man/fzf-tab.7 from man/fzf-tab.7.in and lib/zstyles.tsv.
+man:
+    zsh -f man/build.zsh > man/fzf-tab.7.new && mv man/fzf-tab.7.new man/fzf-tab.7
+
+# Link the public scripts into ~/.local/bin, with their completions and the man pages.
+install:
+    #!/usr/bin/env zsh
+    set -e
+    share=${XDG_DATA_HOME:-$HOME/.local/share} bin=$HOME/.local/bin
+    mkdir -p $bin $share/man/man1 $share/zsh/site-functions $share/bash-completion/completions
+    for f in ftb-fzf ftb-tmux-popup ftb-zstyles; do
+      # only over nothing, or a link to this script
+      l=$bin/$f
+      if [[ ( -e $l || -L $l ) && ${l:A} != $PWD/scripts/$f ]]; then
+        print -u2 "$bin/$f exists and is not this repository's: left alone"; exit 1
+      fi
+      ln -sfn $PWD/scripts/$f $bin/$f
+      print "$bin/$f -> $PWD/scripts/$f"
+    done
+    mkdir -p $share/man/man7
+    ln -sfn $PWD/man/fzf-tab.7 $share/man/man7/fzf-tab.7
+    for f in ftb-fzf ftb-tmux-popup; do print '.so man7/fzf-tab.7' > $share/man/man1/$f.1; done
+    scripts/ftb-zstyles manpage > $share/man/man1/ftb-zstyles.1
+    scripts/ftb-zstyles completion zsh > $share/zsh/site-functions/_ftb-zstyles
+    scripts/ftb-zstyles completion bash > $share/bash-completion/completions/ftb-zstyles
+    print '#compdef ftb-fzf ftb-tmux-popup\n_fzf "$@"' > $share/zsh/site-functions/_ftb-fzf
+    print "completions and man pages: $share"
+
+# Remove what install made.
+uninstall:
+    #!/usr/bin/env zsh
+    set -e
+    share=${XDG_DATA_HOME:-$HOME/.local/share} bin=$HOME/.local/bin
+    for f in ftb-fzf ftb-tmux-popup ftb-zstyles; do
+      l=$bin/$f
+      [[ -L $l && ${l:A} == $PWD/scripts/$f ]] && rm -f $l && print "removed $l"
+    done
+    l=$share/man/man7/fzf-tab.7
+    [[ -L $l && ${l:A} == $PWD/man/fzf-tab.7 ]] && rm -f $l
+    rm -f $share/man/man1/{ftb-zstyles,ftb-fzf,ftb-tmux-popup}.1 $share/zsh/site-functions/{_ftb-zstyles,_ftb-fzf} $share/bash-completion/completions/ftb-zstyles

@@ -804,6 +804,18 @@
 >same layout in color
 >parse
 
+  () {
+    local dir=$ZTST_srcdir/../man new
+    # (build.zsh fails for a style of zstyles.tsv with no entry in the page, or with two)
+    new="$(zsh -f $dir/build.zsh)" && [[ "$new" == "$(<$dir/fzf-tab.7)" ]] && print up to date
+    local name
+    for name in $ZTST_srcdir/../scripts/*(.:t) enable-fzf-tab disable-fzf-tab toggle-fzf-tab build-fzf-tab-module; do
+      [[ ${new//\\-/-} == *"\\fB$name\\fR"* ]] || print -r -- "$name is not in the page"
+    done
+  }
+0:the man page is built from the current zstyles.tsv, and names every script and command (just man)
+>up to date
+
   (
     export POPUP_LOG=$PWD/popup.log POPUP_SCREEN='0 30 0 5 40 120 on bottom' TMUX_PANE=%1 PATH=$PWD/popup-bin:$PATH
     zstyle ':fzf-tab:*' fzf-tmux-width-factor 4

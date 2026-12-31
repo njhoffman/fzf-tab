@@ -1,0 +1,434 @@
+.\" Written by man/build.zsh from man/fzf-tab.7.in and lib/zstyles.tsv: edit those, then run just man
+.TH FZF\-TAB 7 "" "fzf\-tab" "zsh plugin"
+.SH NAME
+fzf\-tab \- zsh completion through fzf: its zstyles, scripts and commands
+.SH SYNOPSIS
+.PP
+.RS 4
+.EX
+autoload \-U compinit; compinit
+source DIR/fzf\-tab.plugin.zsh
+
+zstyle ':fzf\-tab:COMPLETER:COMMAND:ARGUMENT' STYLE VALUE ...
+.EE
+.RE
+.SH DESCRIPTION
+fzf\-tab replaces zsh's completion menu with fzf. It completes nothing itself: it shows what the
+completion system found, so it works wherever completion does (commands, variables, paths, the
+directory stack, inside a word), and the \fB:completion:\fR zstyles still apply.
+.PP
+This page is for njhoffman/fzf\-tab, a fork that follows Aloxaf/fzf\-tab. What only the fork has is
+marked \fBfork\fR\&.
+.PP
+Load it after \fBcompinit\fR and before plugins that wrap widgets, such as zsh\-autosuggestions and
+fast\-syntax\-highlighting. It must be the last plugin to bind Tab. It needs \fBfzf\fR; the popup needs
+tmux 3.2 or later.
+.SH KEYS
+In the list. The zstyles named here change them.
+.TP
+\fBTab\fR, \fBShift\-Tab\fR
+Down and up.
+.TP
+\fBCtrl\-Space\fR
+Select more than one row (\fBfzf\-bindings\fR).
+.TP
+\fBF1\fR, \fBF2\fR
+The previous and the next group (\fBswitch\-group\fR).
+.TP
+\fB/\fR
+Accept the pick and complete again, for a deep path (\fBcontinuous\-trigger\fR).
+.TP
+\fBAlt\-Enter\fR
+Insert the query instead of a pick (\fBprint\-query\fR).
+.SH COMMANDS
+Functions the plugin defines in the shell.
+.TP
+\fBenable\-fzf\-tab\fR, \fBdisable\-fzf\-tab\fR
+Turn fzf\-tab on, or off and Tab back to what it was.
+.TP
+\fBtoggle\-fzf\-tab\fR
+Either of the two. It is a widget too.
+.TP
+\fBbuild\-fzf\-tab\-module\fR
+Build the C module that colors file rows, for long lists. It is loaded from the next shell on.
+.PP
+Widgets, for \fBbindkey\fR: \fBfzf\-tab\-complete\fR (what Tab runs), \fBtoggle\-fzf\-tab\fR, and \fBfzf\-tab\-debug\fR,
+which completes once and leaves a trace in a file it names.
+.SH SCRIPTS
+In \fBscripts/\fR\&. They run as commands outside zsh too; \fBjust install\fR links them into \fB~/.local/bin\fR,
+with this page and their completions.
+.TP
+\fBftb\-fzf\fR [FZF OPTION ...]
+The fzf program on PATH, past any fzf function or alias. Used as fzf is: rows piped in, or with
+nothing piped the files under the directory.
+.TP
+\fBftb\-tmux\-popup\fR [FZF OPTION ...]
+The same in a tmux popup: piped rows open at the cursor, in a popup sized for them; with nothing
+piped, the files under the directory in a popup of 80% by 70%. Outside tmux it is plain fzf.
+As \fBfzf\-command\fR it shows fzf\-tab's lists.
+.TP
+\fBftb\-zstyles\fR [FILE ...] [\-\-strict] [\-\-wait=SECONDS]
+Check the \fB:fzf\-tab:\fR and \fB:completion:\fR zstyles a fresh shell sets, or those in FILE: unknown
+styles, wrong values, invalid patterns, contexts that match nothing, and assignments a later one
+replaces, each with its file and line. See \fBftb\-zstyles(1)\fR\&.
+.PP
+.RS 4
+.EX
+ls | ftb\-tmux\-popup
+fc \-rl 1 | ftb\-tmux\-popup \-n 2.. \-\-tiebreak=index \-\-prompt='cmd> '
+ftb\-zstyles
+zstyle \-L | ftb\-zstyles \-
+.EE
+.RE
+.SH CONTEXTS
+A context is \fB:fzf\-tab:COMPLETER:COMMAND:ARGUMENT\fR, such as \fB:fzf\-tab:complete:git\-checkout:argument\-1\fR\&.
+COMPLETER is mostly \fBcomplete\fR\&. COMMAND is the command with its aliases expanded, \fBCOMMAND\-SUB\fR for
+a subcommand with a completion of its own, \fB\-command\-\fR for the command word, \fB\-parameter\-\fR and
+\fB\-brace\-parameter\-\fR for parameter names. ARGUMENT is \fBargument\-1\fR, \fBargument\-rest\fR, \fBoptions\fR and
+the like.
+.PP
+The most specific pattern wins, and its value replaces the others' whole. \fBCtrl\-x h\fR
+(\fB_complete_help\fR) shows the contexts at the cursor, after \fBdisable\-fzf\-tab\fR; put \fB:fzf\-tab:\fR in place of
+\fB:completion:\fR and its empty function field.
+.PP
+A command typed as \fB\eman\fR or \fB/usr/bin/man\fR keeps that form: the pattern \fB(\e\e|*/|)man\fR matches all.
+.SH ZSTYLES
+All of them, set under \fB:fzf\-tab:\fR\&. A key is one of fzf's key names. A style is words: a color (a name
+such as \fBred\fR or \fBbright\-red\fR, \fB#rrggbb\fR, 0 to 255, or SGR parameters such as \fB38;5;80\fR) and
+attributes (\fBbold\fR, \fBdim\fR, \fBitalic\fR, \fBunderline\fR, \fBreverse\fR). \fBdefault\fR is fzf's own foreground, not the terminal's.
+.SS "fzf and its options"
+.TP
+\fBfzf\-command\fR \fR(text; default: fzf)
+The command that shows the list.
+\fBftb\-tmux\-popup\fR opens the list in a tmux popup.
+.TP
+\fBfzf\-flags\fR \fR(words)
+Flags added to fzf's command line.
+.TP
+\fBfzf\-bindings\fR \fR(words)
+fzf \-\-bind entries added to fzf\-tab's own.
+\fB{_FTB_INIT_}\fR at the start of a binding's command sets the preview's variables for it.
+.PP
+.RS 4
+.EX
+zstyle ':fzf\-tab:complete:*' fzf\-bindings \e
+  'ctrl\-v:execute\-silent({_FTB_INIT_}code "$realpath")'
+.EE
+.RE
+.TP
+\fBfzf\-bindings\-default\fR \fR(words)
+fzf \-\-bind entries in place of fzf\-tab's own.
+.TP
+\fBuse\-fzf\-default\-opts\fR \fR(yes or no; default: no)
+FZF_DEFAULT_OPTS in fzf\-tab's fzf (and its popup).
+Off, both FZF_DEFAULT_OPTS and the file FZF_DEFAULT_OPTS_FILE names are cleared. On, their \fB\-\-history\fR
+and \fB\-\-preview\fR are still turned off, since some options break the list.
+.TP
+\fBfzf\-min\-height\fR \fR(a number; default: 0)
+The list's smallest height.
+.TP
+\fBfzf\-pad\fR \fR(a number; default: 2)
+Lines added to the list's height for fzf's own.
+4 with fzf's \fB\-\-border\fR\&.
+.TP
+\fBfocus\-reporting\fR \fR(one of off, restore; default: off; fork)
+The terminal's focus reporting after fzf: left off, or turned on again.
+While fzf runs it is off, so that a tmux pane switch types no I or O into the query. Use \fBrestore\fR in a shell that keeps focus
+reporting on at the prompt, and set it for \fB:fzf\-tab:*\fR\&.
+.TP
+\fBdisabled\-on\fR \fR(one of any, files, none; default: none)
+Where fzf\-tab stays off and zsh lists.
+\fBany\fR for \fB:fzf\-tab:*\fR with \fBnone\fR for some commands makes an allowlist; \fBany\fR for some commands, a
+denylist.
+.TP
+\fBdebug\-command\fR \fR(shell code)
+A command run instead of fzf (tests).
+.SS "Keys and the query"
+.TP
+\fBaccept\-line\fR \fR(a key)
+The key that accepts the pick and runs the command line.
+.TP
+\fBcontinuous\-trigger\fR \fR(keys; default: /)
+Keys that accept the pick and complete again.
+Several keys can be given (fork): with a space among them, a space accepts the pick as an argument
+and completes the next one.
+.TP
+\fBback\-trigger\fR \fR(keys; fork)
+Keys that close the list, take the line back a word and list there.
+In a path it goes back two segments. Never past the command word.
+.TP
+\fBprint\-query\fR \fR(a key; default: alt\-enter)
+The key that inserts the query instead of a pick.
+.TP
+\fBswitch\-group\fR \fR(keys; default: F1 F2)
+Previous group, next group, and (fork) the highlighted row's group.
+.TP
+\fBquery\-string\fR \fR(any of prefix, input, first, longest; default: prefix input first)
+Where the first query comes from.
+\fBprefix\fR: the candidates' common prefix. \fBinput\fR: what was typed. \fBfirst\fR takes the first that is
+not empty, \fBlongest\fR the longest.
+.TP
+\fBshow\-after\-unambiguous\fR \fR(yes or no; default: no; fork)
+After inserting the matches' common prefix, open the list of them.
+.SS "Groups"
+Groups need a descriptions format: \fBzstyle ':completion:*:descriptions' format '[%d]'\fR, without
+escape sequences.
+.TP
+\fBshow\-group\fR \fR(one of full, brief, none, quiet; default: full)
+The group headers: full (every group), brief (only with several), none, quiet.
+A preview's \fB$group\fR is \fB__hide__\fR where a header is not shown, except with \fBquiet\fR\&.
+.TP
+\fBsingle\-group\fR \fR(any of color, header, prefix)
+With a single group: keep its color, its header, its prefix.
+.TP
+\fBgroup\-order\fR \fR(words; default: *command* (*option*|*switch*|*flag*) * (*file*|*director*|*path*) *example*; fork)
+Group patterns in the order their groups are listed.
+The first pattern a group's name matches places it; a lone \fB*\fR places the groups no other does.
+.TP
+\fBsplit\-switches\fR \fR(yes or no; default: no; fork)
+Switches in a group with other words move to a group of their own.
+.TP
+\fBactive\-group\-style\fR \fR(any of bold, italic, underline, reverse, none; default: bold)
+The active group's name in the header after a group switch.
+.TP
+\fBgroup\-header\-layout\fR \fR(one of columns, compact; default: columns; fork)
+Each name in a column as wide as the longest, or one space on each side.
+.TP
+\fBgroup\-header\-align\fR \fR(one of left, center; default: left; fork)
+With columns: each name left or centered.
+.TP
+\fBgroup\-header\-style\fR \fR(any of bold, dim, italic, underline, reverse; fork)
+Attributes for every name in the header line.
+.TP
+\fBgroup\-header\-count\fR \fR(yes or no; default: no; fork)
+Each name followed by how many rows its group has, dim.
+.TP
+\fBgroup\-header\-preset\fR \fR(text; fork)
+The header's decorations: brackets, focus\-brackets or no\-brackets, then the active name's styles, dash\-separated.
+\fBfocus\-brackets\-bold\fR: the active name in brackets and bold, and no name moves on a switch.
+.TP
+\fBgroup\-header\-brackets\fR \fR(one of always, focus, none, brackets, focus\-brackets, no\-brackets; fork)
+[ ] around the names: always, the active one only, none.
+Goes over the preset.
+.TP
+\fBgroup\-row\-source\fR \fR(pairs; fork)
+PATTERN COMMAND pairs: a matching group shows the rows COMMAND prints.
+The command runs once per list with \fB$ftb_group\fR set, and prints WORD<TAB>DISPLAY lines, after an
+optional <TAB>HEADER line. Picking a row still inserts its own match.
+.PP
+.RS 4
+.EX
+zstyle ':fzf\-tab:*' group\-row\-source '*process*' 'fzx rows ps:user'
+.EE
+.RE
+.TP
+\fBgroup\-row\-source\-timeout\fR \fR(a number; default: 2; fork)
+Seconds a group\-row\-source COMMAND may run.
+0 is no limit.
+.TP
+\fBgroup\-log\fR \fR(a file; fork)
+A file each list's group names and command are added to.
+.TP
+\fBdesc\-log\fR \fR(a file; fork)
+A file each group's rows without a description are added to, per command.
+.SS "Colors and rows"
+.TP
+\fBgroup\-colors\fR \fR(styles, one per group)
+The group colors, in turn, for groups no map row names.
+Escape sequences or styles; \fBSTYLE | STYLE2\fR gives the second color too.
+.TP
+\fBgroup\-colors\-secondary\fR \fR(styles, one per group; fork)
+Each group's second color, from a name's second word on.
+.TP
+\fBgroup\-color\-map\fR \fR(pairs; fork)
+PATTERN STYLE pairs: the groups whose plain name matches PATTERN in STYLE.
+Goes over \fBgroup\-colors\fR\&. A style can be \fBSTYLE | STYLE2\fR\&.
+.PP
+.RS 4
+.EX
+zstyle ':fzf\-tab:*' group\-color\-map '*command*' '#00d7af | #5f87af' \e
+  '(*option*|*switch*)' blue
+.EE
+.RE
+.TP
+\fBdefault\-color\fR \fR(a style)
+The color of a group with none of its own.
+.TP
+\fBprefix\fR \fR(text; default: · )
+The text before every row (with a descriptions format).
+.TP
+\fBdescription\-prefix\fR \fR(text; default: \-\- ; fork)
+The separator before a row's description.
+.TP
+\fBdescription\-style\fR \fR(a style; fork)
+The style of a row's description.
+.TP
+\fBdescription\-prefix\-style\fR \fR(a style; fork)
+The separator's style.
+.TP
+\fBprompt\-group\-color\fR \fR(yes or no; default: no; fork)
+The prompt in the color of the highlighted row's group.
+.TP
+\fBprompt\-group\-label\fR \fR(yes or no; default: no; fork)
+The highlighted row's group name before the prompt.
+.TP
+\fBfile\-icon\-command\fR \fR(shell code; fork)
+A command that prints an icon for each file row's path.
+It reads paths, one per line. ICON<TAB>NAME lines color the name too.
+.SS "Preview"
+.TP
+\fBfzf\-preview\fR \fR(shell code)
+The preview, run for the highlighted row.
+See PREVIEW below.
+.TP
+\fBpreview\-dump\fR \fR(words; fork)
+What the preview gets dumped from the shell.
+The files are in \fB$ftb_dump_aliases\fR, \fB$ftb_dump_functions\fR and \fB$ftb_dump_parameters\fR,
+NUL\-separated records.
+.TP
+\fBpreview\-colors\fR \fR(pairs; fork)
+ROLE STYLE pairs for the preview's colors ($ftb_preview_colors).
+.SS "Where the list opens"
+.TP
+\fBplacement\-toggle\fR \fR(a key; fork)
+The key that reopens the list inline or in the popup.
+.TP
+\fBplacement\-cycle\fR \fR(a key; fork)
+The key that reopens the list in the next placement.
+.TP
+\fBplacements\fR \fR(words; default: inline popup; fork)
+The placements placement\-cycle goes through.
+\fBsplit:DIR[,SIZE]\fR is a tmux pane beside this one, \fBfloat[:SPEC]\fR a floating pane, SPEC as in fzf's
+\fB\-\-popup\fR\&. Outside tmux only \fBinline\fR runs.
+.SS "The tmux popup"
+.TP
+\fBpopup\-min\-size\fR \fR(2 numbers; default: 0 0)
+The popup's smallest width and height.
+.PP
+.RS 4
+.EX
+zstyle ':fzf\-tab:complete:diff:*' popup\-min\-size 80 12
+.EE
+.RE
+.TP
+\fBpopup\-max\-width\fR \fR(a number; fork)
+The popup's widest, in cells.
+.TP
+\fBpopup\-max\-height\fR \fR(a number; fork)
+The most list rows in the popup (it adds 4).
+.TP
+\fBpopup\-pad\fR \fR(2 numbers; default: 0 0)
+Added to the popup's width and height.
+.TP
+\fBpopup\-width\-pad\fR \fR(a number; default: 5; fork)
+Cells added to the widest candidate to size the popup.
+.TP
+\fBfzf\-tmux\-width\-factor\fR \fR(a number; default: 5; fork)
+The old name of popup\-width\-pad.
+.TP
+\fBpopup\-border\-style\fR \fR(one of single, rounded, double, heavy, simple, padded, none; default: rounded; fork)
+The popup border's lines.
+.TP
+\fBpopup\-border\-color\fR \fR(text; default: fg=black; fork)
+The popup border's tmux style.
+.TP
+\fBpopup\-layout\fR \fR(one of horizontal, vertical, right, left, up, down; fork)
+The popup's preview beside the list (horizontal) or below it (vertical).
+Above the cursor, a preview below the list goes above it instead.
+.TP
+\fBpopup\-smart\-tab\fR \fR(yes or no; default: yes)
+Tab and Shift\-Tab move up and down as the popup's layout lists.
+.TP
+\fBpopup\-smart\-tab\-bindings\fR \fR(words; default: tab:up btab:down; fork)
+The bindings popup\-smart\-tab uses.
+.SH PREVIEW
+\fBfzf\-preview\fR runs in a zsh of its own, without this shell's aliases, functions and unexported
+parameters. Quote it in single quotes. It gets:
+.TP
+\fB$word\fR
+What is inserted.
+.TP
+\fB$desc\fR
+The row as shown, with its description.
+.TP
+\fB$group\fR
+The group's description, \fB[option]\fR with the format above.
+.TP
+\fB$realpath\fR
+The path, when completing one: \fB/usr/bin\fR where \fB$word\fR is \fBbin\fR\&.
+.TP
+\fB$words\fR, \fB$ftb_current\fR
+The command line's words, and the index of the one being completed (fork).
+.TP
+\fB$ftb_context\fR, \fB$ftb_tag\fR
+The completion context the row was added in, and its tag: \fBcommands\fR, \fBoptions\fR, \fBfiles\fR (fork).
+.TP
+\fB$ftb_color_map\fR, \fB$ftb_description_style\fR, \fB$ftb_preview_colors\fR, \fB$ftb_list_words\fR
+The list's colors, for a preview that matches them (fork).
+.TP
+\fB$ftb_row_source\fR
+The \fBgroup\-row\-source\fR command of the row's group (fork).
+.PP
+.RS 4
+.EX
+zstyle ':fzf\-tab:complete:cd:*' fzf\-preview 'eza \-1 \-\-color=always $realpath'
+zstyle ':fzf\-tab:complete:systemctl\-*:*' fzf\-preview \e
+  'SYSTEMD_COLORS=1 systemctl status $word'
+zstyle ':fzf\-tab:complete:(kill|ps):argument\-rest' fzf\-preview \e
+  'ps \-\-pid=$word \-o cmd \-\-no\-headers \-w \-w'
+zstyle ':fzf\-tab:complete:(kill|ps):argument\-rest' fzf\-flags \e
+  \-\-preview\-window=down:3:wrap
+.EE
+.RE
+.SH "COMPLETION SYSTEM"
+\fB:completion:\fR zstyles that change what fzf\-tab shows:
+.PP
+.RS 4
+.EX
+# group descriptions, for the headers and $group
+zstyle ':completion:*:descriptions' format '[%d]'
+# file colors
+zstyle ':completion:*' list\-colors ${(s.:.)LS_COLORS}
+# no zsh menu, so that a common prefix is inserted first
+zstyle ':completion:*' menu no
+# keep git's own order of branches
+zstyle ':completion:*:git\-checkout:*' sort false
+.EE
+.RE
+.SH ENVIRONMENT
+.TP
+\fBFZF_TAB_PLACEMENT\fR
+Where one completion's list opens, over \fBfzf\-command\fR: \fBinline\fR, \fBpopup\fR, or any \fBplacements\fR entry (fork).
+For a key of its own:
+.PP
+.RS 4
+.EX
+fzf\-tab\-popup() { local FZF_TAB_PLACEMENT=popup; zle fzf\-tab\-complete }
+zle \-N fzf\-tab\-popup && bindkey '^[n' fzf\-tab\-popup
+.EE
+.RE
+.TP
+\fBFZF_TAB_NO_MODULE\fR
+1, set before the plugin loads: leave the C module unloaded (fork).
+.TP
+\fBFZF_DEFAULT_OPTS\fR, \fBFZF_DEFAULT_OPTS_FILE\fR
+Read with \fBuse\-fzf\-default\-opts\fR, and by the scripts on their own.
+.TP
+\fBFZF_COMPLETION_TRIGGER\fR
+With fzf's own key bindings loaded first, a word ending in it (\fB**\fR) still goes to fzf's finder.
+.SH FILES
+.TP
+\fB${TMPPREFIX:\-/tmp/zsh}\-fzf\-tab\-$USER\fR
+The lists while they are open, for the user only; \fB$XDG_RUNTIME_DIR/fzf\-tab\fR when another user owns it.
+.TP
+\fBlib/zstyles.tsv\fR
+The table of zstyles this page is made from.
+.TP
+\fBREADME.md\fR, \fBCHANGELOG.md\fR
+Each fork addition at length, and what changed in each version.
+.SH "SEE ALSO"
+\fBftb\-zstyles(1)\fR, \fBfzf(1)\fR, \fBzshcompsys(1)\fR, \fBzshmodules(1)\fR (zstyle), \fBtmux(1)\fR
+.PP
+https://github.com/njhoffman/fzf\-tab
+.br
+https://github.com/Aloxaf/fzf\-tab/wiki

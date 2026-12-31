@@ -154,6 +154,20 @@ BTW, you can also use this script outside the fzf-tab.
 ls | ftb-tmux-popup
 ```
 
+In this fork the public scripts are in `scripts/`, and run as commands too (`just install` links
+them into `~/.local/bin`, with their completions and man pages; `just uninstall` takes them out):
+
+- `ftb-fzf`: the fzf program, past any function or alias of that name. Used as `fzf` is.
+- `ftb-tmux-popup`: the same in a popup. With nothing piped in, it lists the files under the
+  directory (or what `FZF_DEFAULT_COMMAND` prints) as fzf does, in a popup of 80% by 70%. On its own
+  it honors `FZF_DEFAULT_OPTS`.
+- `ftb-zstyles`: checks the `:fzf-tab:` and `:completion:` zstyles a fresh shell sets, and prints the
+  file and line of unknown styles, wrong values, invalid patterns, contexts that match nothing and
+  assignments that a later one replaces. `ftb-zstyles FILE` checks one file, `zstyle -L |
+  ftb-zstyles -` the current shell. It exits 1 on errors, with `--strict` on warnings too.
+
+`man fzf-tab` lists the scripts, commands and every zstyle.
+
 [![asciicast](https://asciinema.org/a/367471.svg)](https://asciinema.org/a/367471)
 
 For more information, please see [Wiki#Configuration](https://github.com/Aloxaf/fzf-tab/wiki/Configuration).

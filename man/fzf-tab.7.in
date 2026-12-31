@@ -1,0 +1,286 @@
+.TH FZF-TAB 7 "" "fzf-tab" "zsh plugin"
+.SH NAME
+fzf-tab - zsh completion through fzf: its zstyles, scripts and commands
+.SH SYNOPSIS
+@@CODE
+autoload -U compinit; compinit
+source DIR/fzf-tab.plugin.zsh
+
+zstyle ':fzf-tab:COMPLETER:COMMAND:ARGUMENT' STYLE VALUE ...
+@@
+.SH DESCRIPTION
+fzf-tab replaces zsh's completion menu with fzf. It completes nothing itself: it shows what the
+completion system found, so it works wherever completion does (commands, variables, paths, the
+directory stack, inside a word), and the `:completion:` zstyles still apply.
+.PP
+This page is for njhoffman/fzf-tab, a fork that follows Aloxaf/fzf-tab. What only the fork has is
+marked `fork`.
+.PP
+Load it after `compinit` and before plugins that wrap widgets, such as zsh-autosuggestions and
+fast-syntax-highlighting. It must be the last plugin to bind Tab. It needs `fzf`; the popup needs
+tmux 3.2 or later.
+.SH KEYS
+In the list. The zstyles named here change them.
+.TP
+`Tab`, `Shift-Tab`
+Down and up.
+.TP
+`Ctrl-Space`
+Select more than one row (`fzf-bindings`).
+.TP
+`F1`, `F2`
+The previous and the next group (`switch-group`).
+.TP
+`/`
+Accept the pick and complete again, for a deep path (`continuous-trigger`).
+.TP
+`Alt-Enter`
+Insert the query instead of a pick (`print-query`).
+.SH COMMANDS
+Functions the plugin defines in the shell.
+.TP
+`enable-fzf-tab`, `disable-fzf-tab`
+Turn fzf-tab on, or off and Tab back to what it was.
+.TP
+`toggle-fzf-tab`
+Either of the two. It is a widget too.
+.TP
+`build-fzf-tab-module`
+Build the C module that colors file rows, for long lists. It is loaded from the next shell on.
+.PP
+Widgets, for `bindkey`: `fzf-tab-complete` (what Tab runs), `toggle-fzf-tab`, and `fzf-tab-debug`,
+which completes once and leaves a trace in a file it names.
+.SH SCRIPTS
+In `scripts/`. They run as commands outside zsh too; `just install` links them into `~/.local/bin`,
+with this page and their completions.
+.TP
+`ftb-fzf` [FZF OPTION ...]
+The fzf program on PATH, past any fzf function or alias. Used as fzf is: rows piped in, or with
+nothing piped the files under the directory.
+.TP
+`ftb-tmux-popup` [FZF OPTION ...]
+The same in a tmux popup: piped rows open at the cursor, in a popup sized for them; with nothing
+piped, the files under the directory in a popup of 80% by 70%. Outside tmux it is plain fzf.
+As `fzf-command` it shows fzf-tab's lists.
+.TP
+`ftb-zstyles` [FILE ...] [--strict] [--wait=SECONDS]
+Check the `:fzf-tab:` and `:completion:` zstyles a fresh shell sets, or those in FILE: unknown
+styles, wrong values, invalid patterns, contexts that match nothing, and assignments a later one
+replaces, each with its file and line. See `ftb-zstyles(1)`.
+@@CODE
+ls | ftb-tmux-popup
+fc -rl 1 | ftb-tmux-popup -n 2.. --tiebreak=index --prompt='cmd> '
+ftb-zstyles
+zstyle -L | ftb-zstyles -
+@@
+.SH CONTEXTS
+A context is `:fzf-tab:COMPLETER:COMMAND:ARGUMENT`, such as `:fzf-tab:complete:git-checkout:argument-1`.
+COMPLETER is mostly `complete`. COMMAND is the command with its aliases expanded, `COMMAND-SUB` for
+a subcommand with a completion of its own, `-command-` for the command word, `-parameter-` and
+`-brace-parameter-` for parameter names. ARGUMENT is `argument-1`, `argument-rest`, `options` and
+the like.
+.PP
+The most specific pattern wins, and its value replaces the others' whole. `Ctrl-x h`
+(`_complete_help`) shows the contexts at the cursor, after `disable-fzf-tab`; put `:fzf-tab:` in place of
+`:completion:` and its empty function field.
+.PP
+A command typed as `\man` or `/usr/bin/man` keeps that form: the pattern `(\\|*/|)man` matches all.
+.SH ZSTYLES
+All of them, set under `:fzf-tab:`. A key is one of fzf's key names. A style is words: a color (a name
+such as `red` or `bright-red`, `#rrggbb`, 0 to 255, or SGR parameters such as `38;5;80`) and
+attributes (`bold`, `dim`, `italic`, `underline`, `reverse`). `default` is fzf's own foreground, not the terminal's.
+.SS "fzf and its options"
+@fzf-command
+`ftb-tmux-popup` opens the list in a tmux popup.
+@fzf-flags
+@fzf-bindings
+`{_FTB_INIT_}` at the start of a binding's command sets the preview's variables for it.
+@@CODE
+zstyle ':fzf-tab:complete:*' fzf-bindings \
+  'ctrl-v:execute-silent({_FTB_INIT_}code "$realpath")'
+@@
+@fzf-bindings-default
+@use-fzf-default-opts
+Off, both FZF_DEFAULT_OPTS and the file FZF_DEFAULT_OPTS_FILE names are cleared. On, their `--history`
+and `--preview` are still turned off, since some options break the list.
+@fzf-min-height
+@fzf-pad
+4 with fzf's `--border`.
+@focus-reporting
+While fzf runs it is off, so that a tmux pane switch types no I or O into the query. Use `restore` in a shell that keeps focus
+reporting on at the prompt, and set it for `:fzf-tab:*`.
+@disabled-on
+`any` for `:fzf-tab:*` with `none` for some commands makes an allowlist; `any` for some commands, a
+denylist.
+@debug-command
+.SS "Keys and the query"
+@accept-line
+@continuous-trigger
+Several keys can be given (fork): with a space among them, a space accepts the pick as an argument
+and completes the next one.
+@back-trigger
+In a path it goes back two segments. Never past the command word.
+@print-query
+@switch-group
+@query-string
+`prefix`: the candidates' common prefix. `input`: what was typed. `first` takes the first that is
+not empty, `longest` the longest.
+@show-after-unambiguous
+.SS "Groups"
+Groups need a descriptions format: `zstyle ':completion:*:descriptions' format '[%d]'`, without
+escape sequences.
+@show-group
+A preview's `$group` is `__hide__` where a header is not shown, except with `quiet`.
+@single-group
+@group-order
+The first pattern a group's name matches places it; a lone `*` places the groups no other does.
+@split-switches
+@active-group-style
+@group-header-layout
+@group-header-align
+@group-header-style
+@group-header-count
+@group-header-preset
+`focus-brackets-bold`: the active name in brackets and bold, and no name moves on a switch.
+@group-header-brackets
+Goes over the preset.
+@group-row-source
+The command runs once per list with `$ftb_group` set, and prints WORD<TAB>DISPLAY lines, after an
+optional <TAB>HEADER line. Picking a row still inserts its own match.
+@@CODE
+zstyle ':fzf-tab:*' group-row-source '*process*' 'fzx rows ps:user'
+@@
+@group-row-source-timeout
+0 is no limit.
+@group-log
+@desc-log
+.SS "Colors and rows"
+@group-colors
+Escape sequences or styles; `STYLE | STYLE2` gives the second color too.
+@group-colors-secondary
+@group-color-map
+Goes over `group-colors`. A style can be `STYLE | STYLE2`.
+@@CODE
+zstyle ':fzf-tab:*' group-color-map '*command*' '#00d7af | #5f87af' \
+  '(*option*|*switch*)' blue
+@@
+@default-color
+@prefix
+@description-prefix
+@description-style
+@description-prefix-style
+@prompt-group-color
+@prompt-group-label
+@file-icon-command
+It reads paths, one per line. ICON<TAB>NAME lines color the name too.
+.SS "Preview"
+@fzf-preview
+See PREVIEW below.
+@preview-dump
+The files are in `$ftb_dump_aliases`, `$ftb_dump_functions` and `$ftb_dump_parameters`,
+NUL-separated records.
+@preview-colors
+.SS "Where the list opens"
+@placement-toggle
+@placement-cycle
+@placements
+`split:DIR[,SIZE]` is a tmux pane beside this one, `float[:SPEC]` a floating pane, SPEC as in fzf's
+`--popup`. Outside tmux only `inline` runs.
+.SS "The tmux popup"
+@popup-min-size
+@@CODE
+zstyle ':fzf-tab:complete:diff:*' popup-min-size 80 12
+@@
+@popup-max-width
+@popup-max-height
+@popup-pad
+@popup-width-pad
+@fzf-tmux-width-factor
+@popup-border-style
+@popup-border-color
+@popup-layout
+Above the cursor, a preview below the list goes above it instead.
+@popup-smart-tab
+@popup-smart-tab-bindings
+.SH PREVIEW
+`fzf-preview` runs in a zsh of its own, without this shell's aliases, functions and unexported
+parameters. Quote it in single quotes. It gets:
+.TP
+`$word`
+What is inserted.
+.TP
+`$desc`
+The row as shown, with its description.
+.TP
+`$group`
+The group's description, `[option]` with the format above.
+.TP
+`$realpath`
+The path, when completing one: `/usr/bin` where `$word` is `bin`.
+.TP
+`$words`, `$ftb_current`
+The command line's words, and the index of the one being completed (fork).
+.TP
+`$ftb_context`, `$ftb_tag`
+The completion context the row was added in, and its tag: `commands`, `options`, `files` (fork).
+.TP
+`$ftb_color_map`, `$ftb_description_style`, `$ftb_preview_colors`, `$ftb_list_words`
+The list's colors, for a preview that matches them (fork).
+.TP
+`$ftb_row_source`
+The `group-row-source` command of the row's group (fork).
+@@CODE
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
+zstyle ':fzf-tab:complete:systemctl-*:*' fzf-preview \
+  'SYSTEMD_COLORS=1 systemctl status $word'
+zstyle ':fzf-tab:complete:(kill|ps):argument-rest' fzf-preview \
+  'ps --pid=$word -o cmd --no-headers -w -w'
+zstyle ':fzf-tab:complete:(kill|ps):argument-rest' fzf-flags \
+  --preview-window=down:3:wrap
+@@
+.SH "COMPLETION SYSTEM"
+`:completion:` zstyles that change what fzf-tab shows:
+@@CODE
+# group descriptions, for the headers and $group
+zstyle ':completion:*:descriptions' format '[%d]'
+# file colors
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
+# no zsh menu, so that a common prefix is inserted first
+zstyle ':completion:*' menu no
+# keep git's own order of branches
+zstyle ':completion:*:git-checkout:*' sort false
+@@
+.SH ENVIRONMENT
+.TP
+`FZF_TAB_PLACEMENT`
+Where one completion's list opens, over `fzf-command`: `inline`, `popup`, or any `placements` entry (fork).
+For a key of its own:
+@@CODE
+fzf-tab-popup() { local FZF_TAB_PLACEMENT=popup; zle fzf-tab-complete }
+zle -N fzf-tab-popup && bindkey '^[n' fzf-tab-popup
+@@
+.TP
+`FZF_TAB_NO_MODULE`
+1, set before the plugin loads: leave the C module unloaded (fork).
+.TP
+`FZF_DEFAULT_OPTS`, `FZF_DEFAULT_OPTS_FILE`
+Read with `use-fzf-default-opts`, and by the scripts on their own.
+.TP
+`FZF_COMPLETION_TRIGGER`
+With fzf's own key bindings loaded first, a word ending in it (`**`) still goes to fzf's finder.
+.SH FILES
+.TP
+`${TMPPREFIX:-/tmp/zsh}-fzf-tab-$USER`
+The lists while they are open, for the user only; `$XDG_RUNTIME_DIR/fzf-tab` when another user owns it.
+.TP
+`lib/zstyles.tsv`
+The table of zstyles this page is made from.
+.TP
+`README.md`, `CHANGELOG.md`
+Each fork addition at length, and what changed in each version.
+.SH "SEE ALSO"
+`ftb-zstyles(1)`, `fzf(1)`, `zshcompsys(1)`, `zshmodules(1)` (zstyle), `tmux(1)`
+.PP
+https://github.com/njhoffman/fzf-tab
+.br
+https://github.com/Aloxaf/fzf-tab/wiki
