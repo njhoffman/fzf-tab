@@ -9,7 +9,7 @@
 
 emulate -L zsh -o extended_glob
 
-local file=$1 entry line shown word name cmd REPLY nul=$'\0'
+local file=$1 entry line shown word name cmd REPLY nul=$'\0' stx=$'\2'
 local -i i gid
 typeset -gA _ftb_logged_descs
 if (( ! ${+_ftb_logged_descs[__loaded__]} )); then
@@ -22,15 +22,28 @@ if (( ! ${+_ftb_logged_descs[__loaded__]} )); then
 fi
 cmd=${${(s.:.)_ftb_curcontext}[2]}
 
-local -a total=() missing=()
+local -a total=() missing=() groups=() rows gids
 local -A sample=()
-for entry in "${(@)_ftb_compcap}"; do
+# the groups FILE does not have yet for this command: no other row is looked at
+for (( i = 1; i <= $#_ftb_groups; i++ )); do
+  -ftb-group-name $_ftb_groups[i]
+  groups[i]=$REPLY
+done
+# (whole-list expansions: a command word's list has thousands of rows. A row with zsh's " -- " in its text
+# has a description: only the others are looked at one by one)
+rows=("${(@M)_ftb_compcap:#*${nul}group${nul}<->(|${nul}*)}")
+rows=("${(@)rows:#*${nul}realdir${nul}*}")
+gids=("${(@)${(@)rows##*${nul}group${nul}}%%${nul}*}")
+for (( i = 1; i <= $#groups; i++ )); do
+  [[ -n $groups[i] ]] && (( ! ${+_ftb_logged_descs[$groups[i]$'\t'$cmd]} )) || { rows=("${(@)rows:#*${nul}group${nul}$i(|${nul}*)}"); continue }
+  total[i]=${#${(@M)gids:#$i}}
+done
+(( $#rows )) || return 0
+rows=("${(@)rows:#[^$stx]#[[:space:]]--[[:space:]]*$stx*}")
+for entry in "${(@)rows}"; do
   # the group's number is after the last \0group\0 (a field value "group" comes before it)
-  [[ $entry == *${nul}group${nul}<->(|${nul}*) ]] || continue
   gid=${${entry##*${nul}group${nul}}%%${nul}*}
   local -A v=("${(@0)${entry#*$'\2'}}")
-  (( ${+v[realdir]} )) && continue
-  (( total[gid]++ ))
   shown=${entry%%$'\2'*} word=${v[word]-}
   # (the word as shown: without the backslashes that quote it)
   [[ ${shown%%[[:space:]]#} == (${(b)word}|${(b)word//\\/}) ]] || continue
@@ -41,10 +54,7 @@ done
 local -a new=()
 for (( i = 1; i <= $#_ftb_groups; i++ )); do
   (( ${missing[i]:-0} )) || continue
-  -ftb-group-name $_ftb_groups[i]
-  name=$REPLY
-  [[ -n $name ]] || continue
-  (( ${+_ftb_logged_descs[$name$'\t'$cmd]} )) && continue
+  name=$groups[i]
   _ftb_logged_descs[$name$'\t'$cmd]=1
   new+=("$name"$'\t'"$cmd"$'\t'"$missing[i]/$total[i]"$'\t'"$sample[$i]"$'\t'"$(print -P %D{%F})")
 done

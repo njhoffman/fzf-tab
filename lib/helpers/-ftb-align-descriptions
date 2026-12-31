@@ -17,29 +17,35 @@ esac
 local nul=$'\0' stx=$'\2'
 local isrow="([^$stx]#[^[:space:]$stx][^$stx]#[[:space:]]--[[:space:]][^$stx]#$stx*~*${nul}realdir${nul}*)"
 # (a plain search first: most long lists, commands or files, have no description at all)
-local -a names=("${(@M)_ftb_compcap:#* -- *}") widths few
+local -a names=("${(@M)_ftb_compcap:#* -- *}") widths
 (( $#names > 1 )) || return 0
-names=("${(@M)names:#${~isrow}}")
-(( $#names <= 100 )) && few=("${(@)names}")
-(( $#names > 1 )) || return 0
-names=("${(@)${(@)names%%$stx*}%%[[:space:]]##--[[:space:]]*}")
-widths=(${(nu)${(@)names/(#m)*/${(m)#MATCH}}})
-local -i width=0 w
+# (the exact pattern is the slow part: only where some row has its " -- " elsewhere, or is a file)
+local -a rows=("${(@)names%%$stx*}") rest
+if (( ${#${(@M)rows:#*[^[:space:]]*[[:space:]]--[[:space:]]*}} == $#names )) && [[ -z ${names[(r)*${nul}realdir${nul}*]} ]]; then
+  rows=("${(@)names}")
+else
+  rows=("${(@M)names:#${~isrow}}")
+fi
+(( $#rows > 1 )) || return 0
+names=("${(@)${(@)rows%%$stx*}%%[[:space:]]##--[[:space:]]*}") rest=("${(@)rows#*[[:space:]]--[[:space:]]}")
+local -a uniq=("${(@u)names}") padded
+widths=(${(nu)${(@)uniq/(#m)*/${(m)#MATCH}}})
+local -i width=0 w i=0
+local name
 for w in $widths; do (( w <= max )) && width=$w; done
 (( width )) || return 0
-# (each name once, with the blanks up to the column)
-local -A padded=()
-names=("${(@u)names}")
-local name
-for name in "${(@)names}"; do
-  (( ${(m)#name} < width )) && padded[$name]=${(mr:$width:)name} || padded[$name]=$name
-done
-# (a few rows of a long list are looked up instead)
-if (( $#few )); then
-  for name in "${(@)few}"; do
-    _ftb_compcap[(ie)$name]="${padded[${${name%%$stx*}%%[[:space:]]##--[[:space:]]*}]}  -- ${${name%%$stx*}#*[[:space:]]--[[:space:]]}$stx${name#*$stx}"
-  done
-  return 0
+# (each name with the blanks up to the column; one that is longer, as it is)
+local blanks=${(l:width:)${:-}}
+padded=("${(@)names/(#m)*/$MATCH${blanks[${(m)#MATCH}+1,-1]}}")
+rest=("${(@)rest/(#m)*/${padded[++i]}  -- $MATCH}")
+# (back in their places: all of the list, a few of it, or looked up by the old row)
+if (( $#rows == $#_ftb_compcap )); then
+  _ftb_compcap=("${(@)rest}")
+elif (( $#rows <= 100 )); then
+  i=0
+  for name in "${(@)rows}"; do _ftb_compcap[(ie)$name]=$rest[++i]; done
+else
+  local -A new=("${(@)rows:^rest}")
+  _ftb_compcap=("${(@)_ftb_compcap/(#m)*/${new[$MATCH]-$MATCH}}")
 fi
-_ftb_compcap=("${(@)_ftb_compcap/(#m)(#s)${~isrow}(#e)/${padded[${${MATCH%%$stx*}%%[[:space:]]##--[[:space:]]*}]}  -- ${${MATCH%%$stx*}#*[[:space:]]--[[:space:]]}$stx${MATCH#*$stx}}")
 return 0
