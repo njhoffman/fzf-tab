@@ -4579,6 +4579,22 @@
 >in order
 >fast
 
+  # an entry with $(...) in it is only unquoted: with an alias expanded there the module crashed zsh
+  (
+    [[ $FZF_TAB_NO_MODULE != 1 && -n $ZTST_srcdir/../modules/Src/aloxaf/fzftab.(so|bundle)(#qN) ]] || { print rows 3; return 0 }
+    zsh -f -c '
+      module_path=($1 $module_path); zmodload aloxaf/fzftab || exit
+      setopt aliases
+      alias pgrep="pgrep --ignore-case --list-name --and-more-than-fits-in-the-memory-of-the-entry"
+      typeset -a _ftb_compcap group_colors tcandidates; default_color= prefix=; integer colorful same_word
+      for w in "-p \"\$(pgrep -nx polybar)\" cmd restart" "\$(pgrep" "x\\ y"; do
+        _ftb_compcap+=("$w"$'\''\2word\0'\''"$w"$'\''\0'\'')
+      done
+      fzf-tab-candidates-generate; print rows $#tcandidates' zsh ${ZTST_srcdir:A}/../modules/Src
+  )
+0:an alias in a command substitution of an entry
+>rows 3
+
   # the module's sort is the shell's: symbols, capitals, wide characters, groups, reverse, the text first or second
   (
     module_path=($ZTST_srcdir/../modules/Src $module_path)

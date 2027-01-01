@@ -652,9 +652,14 @@ static int bin_fzf_tab_candidates_generate(char* nam, char** args, Options ops, 
                 word = info[j + 1];
                 // unquote word
                 // (fork) as zsh's (Q) flag: a lone quote is no error
-                int old_errflag = errflag, old_noerrs = noerrs;
+                int old_errflag = errflag, old_noerrs = noerrs, old_noaliases = noaliases;
                 noerrs = 1;
+                // (fork) zsh reads a $(...) in it as code and would expand an alias there: the text then
+                // outgrows its memory, which zsh can only enlarge when it is on its heap (a crash)
+                noaliases = 1;
+                word = dupstring(word);
                 parse_subst_string(word);
+                noaliases = old_noaliases;
                 noerrs = old_noerrs;
                 errflag = old_errflag | (errflag & ERRFLAG_INT);
                 remnulargs(word);

@@ -7,6 +7,12 @@ fork counter (`1.3.0+nj.N`, see CLAUDE.md).
 
 ## [Unreleased]
 
+## [1.3.0+nj.128] - 2027-01-01
+
+### Fixed
+
+- With the C module, Tab no longer crashes zsh when an entry contains `$(NAME ...)` and NAME is an alias (`polybar-msg`'s example with `pgrep`).
+
 ## [1.3.0+nj.127] - 2026-12-31
 
 ### Added
